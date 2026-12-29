@@ -2,13 +2,14 @@ import { makeBodies, type Bodies } from './body'
 import { makeBodyChoice } from './body-choice'
 import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
-import { dragHandle } from './drag'
+import { dragEnd, dragHandle } from './drag'
 import { editTools } from './edit-tools'
 import { openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
 import { clickBody } from './pick'
+import { makePlace } from './place'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
@@ -66,14 +67,17 @@ async function start() {
   const session = makeSession(editor, figure, store, viewport.draw)
   const stage = element('#stage')
   const panel = makePanel(element('#panel'), session)
+  const place = makePlace(session, panel.tell)
+  figure.showEnd(place.at)
   const rows = allRows(editor)
-  const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, viewport.draw)
+  const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, place, viewport.draw)
   const note = (text: string) => { element('#status').textContent = text }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
   element('#panel').hidden = false
   dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
 
+  dragEnd(stage, viewport, session, place)
   const picking = clickBody(element('#view'), viewport, editor, selection.select)
 
   const placeOf = (bone: string, frames = editor.frames()) => frames[editor.bones.findIndex(({ joint }) => joint === bone)]!.slice(0, 3)
@@ -132,6 +136,7 @@ async function start() {
     choice.tool,
     selection.tool,
     picking,
+    place.tool(selection.select),
     ranges.tool,
     ...editTools(session, rows),
     {

@@ -106,3 +106,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | F13 | On the page on 2026-12-29: a fingertip was found by name and selected with Enter, without settings or a camera movement. Parts within 11 pixels of a click show as buttons under Also here |
 | F02 | On the page on 2026-12-29 by keyboard alone: arrow keys on slider and number field in steps of 1 and 0.1, one undo step each, Reset by Tab and Enter. A locked movement shows its reason beside the controls |
 | F03 | core/mirror_tests.blood: mirrored twice the pose is the very same; a neck at 73 degrees to the right stops at 72 to the left and is named; parts that would touch change nothing |
+| F04 | core/reach_tests.blood: clear targets within 5 mm. On the page on 2026-12-29 in five bodies; the panel names the shoulder and the elbow before the first drag |
+| F05 | core/reach_tests.blood: straightened and back in steps of 5 mm no angle jumps by 16 degrees or more. The turn of the upper arm takes the place of the pole: it stays as set until the hand cannot get there otherwise |
+| F06 | core/reach_tests.blood: out of reach the arm is straight and the distance left is reported; behind the back every angle stays in its range |
+| F07 | On the page on 2026-12-29: both hands and both feet by typed place, arrow key and pointer, each moving only its own limb, in all five bodies |

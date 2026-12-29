@@ -1,0 +1,144 @@
+namespace limb
+
+/// Closer than this counts as arrived, and answers this alike are told apart by how little the limb has to turn.
+priv const ARRIVED_METRES: f64 = 0.0005
+priv const ROUNDS: u64 = 40
+/// Shorter than this across an axis, a turn about it moves nothing.
+priv const LEAST_ACROSS_METRES: f64 = 0.0001
+priv const FULL_TURN: f64 = 360.0
+/// The turn is tried in steps this wide to both sides, and the last step is then halved this often.
+priv const TURN_STEP: f64 = 6.0
+priv const HALVINGS: u64 = 8
+pub const TURN: u64 = 3
+
+/// A limb as it hangs from the body: all in the frame its first joint has before it turns. The movements are lift, side, bend
+/// and turn.
+@derive(Eq, Show)
+pub struct Lead { motions: [u64; 4], axes: [Vec3; 4], low: [f64; 4], high: [f64; 4], upper: Vec3, lower: Vec3, target: Vec3 }
+
+/// Where the end is for these angles.
+priv fn Lead.end(l: Lead, angles: [f64; 4]) -> Vec3 {
+    let swing = (Quat.about(l.axes[0], angles[0]) ?? NO_TURN).times(Quat.about(l.axes[1], angles[1]) ?? NO_TURN)
+    swing.turn(l.hanging(angles))
+}
+
+/// The same before the limb swings.
+priv fn Lead.hanging(l: Lead, angles: [f64; 4]) -> Vec3 {
+    let bent = l.upper.plus((Quat.about(l.axes[2], angles[2]) ?? NO_TURN).turn(l.lower))
+    (Quat.about(l.axes[TURN], angles[TURN]) ?? NO_TURN).turn(bent)
+}
+
+priv fn Lead.short(l: Lead, angles: [f64; 4]) -> f64 { l.end(angles).minus(l.target).length() }
+
+/// The angles that bring the end nearest to the target, with the least turn that does.
+pub fn Lead.reach(l: Lead, now: [f64; 4]) -> [f64; 4] {
+    let best = l.solve(now)
+    if l.short(best) < ARRIVED_METRES { return best }
+    let steps = ((l.high[TURN] - l.low[TURN]) / TURN_STEP).ceil().to_u64()
+    for i in 1..=steps {
+        for way in [0.0 - TURN_STEP, TURN_STEP] {
+            let tried = now
+            tried[TURN] = greater(l.low[TURN], lesser(l.high[TURN], now[TURN] + way * i.to_f64()))
+            let answer = l.solve(tried)
+            if l.short(answer) >= ARRIVED_METRES {
+                if l.short(answer) < l.short(best) - ARRIVED_METRES { best = answer }
+                continue
+            }
+            let (enough, less) = (answer[TURN], answer[TURN] - way)
+            for _half in 0..HALVINGS {
+                tried[TURN] = (enough + less) / 2.0
+                let between = l.solve(tried)
+                if l.short(between) < ARRIVED_METRES {
+                    enough = tried[TURN]
+                    answer = between
+                } else { less = tried[TURN] }
+            }
+            return answer
+        }
+    }
+    best
+}
+
+/// The angles for the turn that `now` has. The distance gives the bend, the way across the body gives the side,
+/// and what is left is the lift. Each of the first two has two answers.
+priv fn Lead.solve(l: Lead, now: [f64; 4]) -> [f64; 4] {
+    let (u, w, k) = (l.upper, l.lower, l.axes[2])
+    let along = u.dot(k) * w.dot(k)
+    let apart = (l.target.dot(l.target) - u.dot(u) - w.dot(w)) / 2.0 - along
+    let best = now
+    let first = true
+    for bend in turns_for(u.dot(w) - along, u.dot(k.cross(w)), apart) {
+        let angles = now
+        angles[2] = into(bend, l.low[2], l.high[2])
+        let v = l.hanging(angles)
+        for side in turns_for(v.x, l.axes[1].cross(v).x, l.target.x) {
+            angles[1] = into(side, l.low[1], l.high[1])
+            let turned = (Quat.about(l.axes[1], angles[1]) ?? NO_TURN).turn(v)
+            let (from, to) = (across(turned, l.axes[0]), across(l.target, l.axes[0]))
+            angles[0] = now[0]
+            if from.length() > LEAST_ACROSS_METRES && to.length() > LEAST_ACROSS_METRES {
+                angles[0] = into(std.f64.atan2(from.cross(to).dot(l.axes[0]), from.dot(to)) / RADIANS_PER_DEGREE, l.low[0], l.high[0])
+            }
+            let tried = l.nearer(angles)
+            if first || l.better(tried, best, now) { best = tried }
+            first = false
+        }
+    }
+    best
+}
+
+/// True when `a` ends clearly nearer to the target than `b`, or as near with less turning from the pose the body has.
+priv fn Lead.better(l: Lead, a: [f64; 4], b: [f64; 4], now: [f64; 4]) -> bool {
+    let (short_a, short_b) = (l.short(a), l.short(b))
+    if (short_a - short_b).abs() > ARRIVED_METRES { short_a < short_b } else { most_turned(a, now) < most_turned(b, now) }
+}
+
+priv fn most_turned(a: [f64; 4], b: [f64; 4]) -> f64 {
+    let most: f64 = 0.0
+    for k in 0..a.len() { most = greater(most, (a[k] - b[k]).abs()) }
+    most
+}
+
+/// Where a range cut an angle short, the others can still bring the end nearer. Takes the best angle of one at a time, except
+/// the turn.
+priv fn Lead.nearer(l: Lead, start: [f64; 4]) -> [f64; 4] {
+    let angles = start
+    for _round in 0..ROUNDS {
+        let before = l.short(angles)
+        if before < ARRIVED_METRES { return angles }
+        for k in 0..TURN { angles[k] = l.best_angle(angles, k) }
+        if before - l.short(angles) < ARRIVED_METRES / 100.0 { return angles }
+    }
+    angles
+}
+
+/// The square of the distance goes up and down once in a full turn, so three places tell where it is least.
+priv fn Lead.best_angle(l: Lead, angles: [f64; 4], k: u64) -> f64 {
+    let at = [0.0f64, 90.0, 180.0]
+    let square: [f64; 3] = [0.0; 3]
+    let tried = angles
+    for i in 0..at.len() {
+        tried[k] = at[i]
+        let short = l.short(tried)
+        square[i] = short * short
+    }
+    let middle = (square[0] + square[2]) / 2.0
+    let (ahead, up) = (middle - square[0], middle - square[1])
+    if (ahead * ahead + up * up).sqrt() < LEAST_ACROSS_METRES * LEAST_ACROSS_METRES { return angles[k] }
+    into(std.f64.atan2(up, ahead) / RADIANS_PER_DEGREE, l.low[k], l.high[k])
+}
+
+/// The two turns, in degrees, for which a·cos + b·sin gives `wanted`, or the nearest turn twice when none does.
+priv fn turns_for(a: f64, b: f64, wanted: f64) -> [f64; 2] {
+    let size = (a * a + b * b).sqrt()
+    if size == 0.0 { return [0.0, 0.0] }
+    let share = greater(-1.0, lesser(1.0, wanted / size))
+    let (middle, off) = (std.f64.atan2(b, a), std.f64.atan2((1.0 - share * share).sqrt(), share))
+    [(middle + off) / RADIANS_PER_DEGREE, (middle - off) / RADIANS_PER_DEGREE]
+}
+
+/// The same turn inside a range, or the end of the range that is nearest around the circle.
+priv fn into(degrees: f64, low: f64, high: f64) -> f64 {
+    let turn = degrees - FULL_TURN * ((degrees - (low + high) / 2.0) / FULL_TURN).round()
+    greater(low, lesser(high, turn))
+}

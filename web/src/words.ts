@@ -1,5 +1,5 @@
 // Every word an artist reads about a joint, a movement or a measurement.
-import type { Applied, Control, Editor, Mirrored, Motion, Touching } from './editor'
+import type { Applied, Control, Editor, Led, Mirrored, Motion, Touching } from './editor'
 import { baseOf, jointName, moveOf, partOf } from './names'
 import type { Kind } from './session'
 
@@ -117,10 +117,32 @@ export function mirrorText(rows: Row[], { touching, shortened }: Mirrored, value
   return ends.length ? `The pose is mirrored as far as the ranges allow. ${ends.join(' ')}` : ''
 }
 
+/** The joints an artist can lead a limb by. */
+export const ends = ['Wrist.L', 'Wrist.R', 'Ankle.L', 'Ankle.R']
+export const PLACE_LABELS = ['To the left', 'Height', 'Forward']
+/** Names the joints that will turn, before anything moves. */
+export const moveHint = (joint: string) =>
+  `Drag the blue point in the picture, or type a place. The ${joint.startsWith('Wrist') ? 'shoulder and the elbow' : 'hip and the knee'} on this side turn to follow.`
+export const moveTitle = (joint: string) => `Move the ${partOf(joint)}`
+const NEAR_METRES = 0.005
+const FURTHER = ' With Extended under Ranges the upper arm can also turn, which reaches more places.'
+
+/** Why a hand or a foot is not where it was asked to go; empty when it is. */
+export function leadText(joint: string, { stop, rule, touching, short }: Led, extended: boolean) {
+  const part = partOf(joint)
+  if (stop === 'blocked') return `${wouldTouch(touching!)} on the way there, so nothing has changed. Drag the blue point to see how far it goes.`
+  if (stop === 'touch') return `${meet(touching!, 'presses against itself', 'touch')}, so the ${part} stops here.`
+  if (stop === 'pose') return ruleText(rule)
+  if (short < NEAR_METRES) return ''
+  return `The ${part} stays ${(short * CENTIMETRES).toFixed(0)} cm from there, because the limb cannot reach it.${extended || !joint.startsWith('Wrist') ? '' : FURTHER}`
+}
+
 export const rangesText = (touching: Touching) =>
   `${wouldTouch(touching)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
 export const bodyText = (touching: Touching) =>
   `${meet(touching, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
+
+const ruleText = (rule = '') => RULES[baseOf(rule)] ?? 'The body cannot take that pose, so it stays where it was.'
 
 /** Why a request was not followed in full; empty when it was. `value` is the shown value the body kept. */
 export function stopText(row: Row, { stop, rule, touching }: Applied, value: number) {
@@ -128,7 +150,7 @@ export function stopText(row: Row, { stop, rule, touching }: Applied, value: num
   if (stop === 'blocked') return `${wouldTouch(touching!)} on the way to this value, so nothing has changed. Drag the slider to see how far it goes.`
   if (stop === 'touch') return touchText(touching!, `${value}${row.unit}`)
   if (stop === 'locked') return NEEDS_EXTENDED
-  if (stop === 'pose') return RULES[baseOf(rule ?? '')] ?? 'The body cannot take that pose, so it stays where it was.'
+  if (stop === 'pose') return ruleText(rule)
   return endText(row, value)
 }
 

@@ -1,5 +1,5 @@
 // One open project on screen: gestures in, drawing, saving and status out.
-import type { Applied, Editor } from './editor'
+import type { Applied, Editor, Led } from './editor'
 import type { Figure } from './figure'
 import type { Store } from './store'
 
@@ -73,6 +73,14 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       show()
       return applied
     },
+    /** Takes a hand or a foot along in a drag. */
+    lead(joint: string, target: number[]): Led | null {
+      const led = editor.lead(joint, target)
+      show()
+      return led
+    },
+    /** The same for a typed place. */
+    leadAlone: (joint: string, target: number[]) => alone(() => editor.lead(joint, target)),
     finish() {
       if (!active) return
       active = false

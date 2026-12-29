@@ -1,0 +1,68 @@
+namespace limb
+
+// Leading a limb by its end: the hand or the foot goes to a place, and the limb bends to follow.
+//
+// Lift, side and bend give the three numbers of a place. The turn of the upper arm or the thigh about its own length stays as
+// the artist set it, until the end cannot get there otherwise. Then it turns only as far as it has to, so nothing jumps.
+
+/// The end of a limb, the two joints it hangs from and the movements that lead it, for one side.
+priv const LEADS: [(str, str, str, str); 2] = [("Wrist", "Elbow", "Shoulder", "elbow-bend"), ("Ankle", "Knee", "Hip", "knee-bend")]
+
+/// What leading a limb came to: what stopped it, and how far the end stays from the target.
+@derive(Copy, Eq, Show)
+pub struct Led { pub stop: Stop, pub short: f64 }
+
+/// Takes the wrist or the ankle to a place in the world, as near as the ranges and `Editor.go` allow. None for another joint
+/// or a place that is not finite.
+pub fn Editor.lead(mut e: Editor, end: str, target: Vec3) -> Option<Led> {
+    if !target.length().is_finite() { return .None }
+    let l = e.lead_of(end, target) ?? return .None
+    let now: [f64; 4] = [0.0; 4]
+    for k in 0..now.len() { now[k] = e.doc.angles[l.motions[k]] }
+    let angles = l.reach(now)
+    let to = e.doc.clone()
+    for k in 0..angles.len() { to.angles[l.motions[k]] = angles[k] }
+    let stop = e.go(move to)
+    let at = bone_number(template(e.doc.kind), end) ?? return .None
+    .Some(Led { stop, short: e.frames()[at].at.minus(target).length() })
+}
+
+priv fn Editor.lead_of(e: Editor, end: str, target: Vec3) -> Option<Lead> {
+    for side in SIDES {
+        for (last, middle, first, bend) in LEADS {
+            if "$last$side" != end { continue }
+            let Stance { bones, frames } = e.doc.stance(e.motions)
+            let root = bone_number(bones, "$first$side") ?? return .None
+            let parent = frames[bones[root].parent ?? return .None]
+            let limb = if first == "Hip" { "hip" } else { "shoulder" }
+            let motions = [e.movement("$limb-lift$side") ?? return .None, e.movement("$limb-side$side") ?? return .None, e.movement("$bend$side") ?? return .None, e.movement("$limb-turn$side") ?? return .None]
+            let (axes, low, high): ([Vec3; 4], [f64; 4], [f64; 4]) = ([v3(0.0, 0.0, 0.0); 4], [0.0; 4], [0.0; 4])
+            for k in 0..motions.len() {
+                let m = e.motions[motions[k]]
+                axes[k] = m.axis.unit()
+                low[k] = m.low.degrees
+                high[k] = m.high.degrees
+            }
+            // NASA's ranges alone let the upper arm turn in one pose only.
+            if first == "Shoulder" && !e.doc.extended {
+                low[TURN] = e.doc.angles[motions[TURN]]
+                high[TURN] = low[TURN]
+            }
+            return .Some(Lead {
+                motions, axes, low, high
+                upper: bones[bone_number(bones, "$middle$side") ?? return .None].offset
+                lower: bones[bone_number(bones, end) ?? return .None].offset
+                target: parent.turn.back().turn(target.minus(frames[root].at))
+            })
+        }
+    }
+    .None
+}
+
+/// Where a line of sight meets the plane that faces the eye and holds `through`: what a pointer means when it drags that point.
+pub fn drag_point(eye: Vec3, toward: Vec3, through: Vec3) -> Option<Vec3> {
+    let facing = through.minus(eye)
+    let slope = toward.dot(facing)
+    if slope <= 0.0 { return .None }
+    .Some(eye.plus(toward.times(facing.dot(facing) / slope)))
+}

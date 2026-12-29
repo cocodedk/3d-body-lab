@@ -1,0 +1,102 @@
+namespace limb
+
+priv const FIVE_MM: f64 = 0.005
+
+priv fn led(mut e: Editor, end: str, target: Vec3) -> Led { e.lead(end, target) ?? Led { stop: .Locked, short: std.f64.NAN } }
+
+/// The place itself, or its mirror image on the right side.
+priv fn beside(side: str, x: f64, y: f64, z: f64) -> Vec3 { v3(if side == MIRRORED_SIDE { 0.0 - x } else { x }, y, z) }
+
+test "a hand and a foot reach a clear place on both sides, and only their own limb moves" {
+    for side in SIDES {
+        for (end, x, y, z) in [("Wrist", 0.3f64, 1.3f64, 0.35f64), ("Wrist", 0.1, 1.2, 0.3), ("Wrist", 0.6, 1.5, 0.05), ("Ankle", 0.2, 0.5, 0.4), ("Ankle", 0.3, 0.3, -0.1)] {
+            let e = extended()
+            let before = e.doc.clone()
+            let l = led(mut e, "$end$side", beside(side, x, y, z))
+            assert l.stop == .Free && l.short < FIVE_MM
+            let turned = [e.motions[i].joint.clone() for i in 0..e.motions.len() if e.doc.angles[i] != 0.0]
+            for joint in turned { assert joint.ends_with(side) && (joint.starts_with("Wrist") == false) }
+            assert e.undo() && e.doc == before
+        }
+    }
+}
+
+test "a turned body, an upper arm turned about its length and another size change nothing about reaching" {
+    let e = Editor.new()
+    turn(mut e, "torso-turn", 25.0)
+    turn(mut e, "torso-bend", -20.0)
+    turn(mut e, "shoulder-lift.L", 90.0)
+    turn(mut e, "shoulder-turn.L", 30.0)
+    assert e.choose_ranges(true) == .Free
+    let _ = e.reshape(e.control(SIZE) ?? 0, 1.15, false)
+    let from = place(e, "Shoulder.L").at
+    let turn_before = e.doc.angles[e.movement("shoulder-turn.L") ?? 0]
+    assert led(mut e, "Wrist.L", from.plus(v3(0.1, -0.1, 0.45))).short < FIVE_MM
+    assert e.doc.angles[e.movement("shoulder-turn.L") ?? 0] == turn_before
+}
+
+test "a hand beside the body needs the upper arm to turn, which it does only in Extended and only as far as it has to" {
+    let e = Editor.new()
+    let beside = v3(0.6, 1.5, 0.05)
+    assert led(mut e, "Wrist.L", beside).short > 0.1 && e.doc.angles[e.movement("shoulder-turn.L") ?? 0] == 0.0
+    let free = extended()
+    assert led(mut free, "Wrist.L", beside).short < FIVE_MM
+    let turned = free.doc.angles[free.movement("shoulder-turn.L") ?? 0]
+    assert turned.abs() > 1.0
+    // A turn that is enough already stays.
+    let ready = extended()
+    turn(mut ready, "shoulder-turn.L", turned * 1.1)
+    assert led(mut ready, "Wrist.L", beside).short < FIVE_MM && ready.doc.angles[ready.movement("shoulder-turn.L") ?? 0] == turned * 1.1
+}
+
+test "a place out of reach gives a straight limb toward it and the distance that is left" {
+    let e = Editor.new()
+    let shoulder = place(e, "Shoulder.L").at
+    let l = led(mut e, "Wrist.L", shoulder.plus(v3(0.0, 0.0, 1.0)))
+    assert l.stop == .Free && (l.short - 0.4).abs() < FIVE_MM
+    assert near(place(e, "Wrist.L").at, shoulder.plus(v3(0.0, 0.0, 0.6)))
+    // Behind the back the range ends first. The angles stay inside it and the hand comes as near as it can.
+    let behind = led(mut e, "Wrist.L", shoulder.plus(v3(0.0, 0.1, -0.5)))
+    assert behind.stop == .Free && behind.short > 0.1 && e.doc.angles[e.movement("shoulder-lift.L") ?? 0] >= -70.0
+    let around = e.doc.clone()
+    for id in ["shoulder-lift.L", "shoulder-side.L", "elbow-bend.L"] {
+        let i = e.movement(id) ?? 0
+        for step in [-3.0f64, 3.0] {
+            e.doc.angles[i] = around.angles[i] + step
+            let inside = e.doc.angles[i] >= e.motions[i].low.degrees && e.doc.angles[i] <= e.motions[i].high.degrees
+            assert !inside || place(e, "Wrist.L").at.minus(shoulder.plus(v3(0.0, 0.1, -0.5))).length() > behind.short - TENTH_MM
+            e.doc = around.clone()
+        }
+    }
+    assert e.lead("Head", shoulder).is_none() && e.lead("Wrist.L", v3(std.f64.NAN, 0.0, 0.0)).is_none()
+}
+
+test "pulling a limb straight and letting it come back makes no jump, and is one step to undo" {
+    let e = Editor.new()
+    let shoulder = place(e, "Shoulder.R").at
+    let way = v3(-0.25, -0.35, 1.0).unit()
+    let start = e.doc.clone()
+    assert led(mut e, "Wrist.R", shoulder.plus(way.times(0.45))).stop == .Free
+    e.begin()
+    let arm = [e.movement(id) ?? 0 for id in ["shoulder-lift.R", "shoulder-side.R", "elbow-bend.R"]]
+    let last = e.doc.clone()
+    for i in 0..=80 {
+        // Out by half a centimetre at a time, 5 cm past the length of the arm, and back.
+        let far = 0.65 - (40.0 - i.to_f64()).abs() * 0.005
+        let _ = led(mut e, "Wrist.R", shoulder.plus(way.times(far)))
+        for k in arm { assert (e.doc.angles[k] - last.angles[k]).abs() < 16.0 }
+        last = e.doc.clone()
+    }
+    assert led(mut e, "Wrist.R", shoulder.plus(way.times(0.4))).short < FIVE_MM
+    let _ = e.commit()
+    assert e.undo() && e.undo() && e.doc == start
+}
+
+test "a pointer drags a point in the plane that faces the eye" {
+    let (eye, through) = (v3(0.0, 1.0, 4.0), v3(0.3, 1.0, 0.0))
+    let .Some(same) = drag_point(eye, through.minus(eye), through) else { assert false; return }
+    assert near(same, through)
+    let .Some(up) = drag_point(eye, v3(0.3, 0.5, -4.0), through) else { assert false; return }
+    assert up.y > 1.4 && (up.minus(through).dot(through.minus(eye))).abs() < 0.000001
+    assert drag_point(eye, v3(0.0, 0.0, 1.0), through).is_none()
+}

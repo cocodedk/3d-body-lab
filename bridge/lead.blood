@@ -1,0 +1,29 @@
+namespace bridge
+
+priv const LED_VALUES: u64 = STOP_VALUES + 1
+
+/// Takes the wrist or the ankle with this place in the list of bones to a place in the world. Writes what stopped it, then how
+/// far it stays from there. BAD_REQUEST for any other joint.
+@export("studio_lead")
+pub fn lead(handle: u64, bone: u32, target: [f64], mut out: [f64]) -> i32 {
+    if target.len() != PLACE_VALUES || out.len() != LED_VALUES { return BAD_REQUEST }
+    let bones = limb.template(limb.NEUTRAL)
+    if bone.to_u64() >= bones.len() { return BAD_REQUEST }
+    let to = limb.v3(target[0], target[1], target[2])
+    let answer = std.hot.try_with_box_mut<limb.Editor, Option<limb.Led>>(handle) { mut e => e.lead(bones[bone.to_u64()].joint, to) } ?? return NO_PROJECT
+    let led = answer ?? return BAD_REQUEST
+    let _ = write_stop(led.stop, mut out[0..STOP_VALUES])
+    out[STOP_VALUES] = led.short
+    OK
+}
+
+/// Writes where a pointer takes a point it drags: in the plane that faces the eye and holds the point.
+@export("studio_drag_point")
+pub fn drag_point(ray: [f64], through: [f64], mut out: [f64]) -> i32 {
+    if ray.len() != RAY_VALUES || through.len() != PLACE_VALUES || out.len() != PLACE_VALUES { return BAD_REQUEST }
+    let at = limb.drag_point(limb.v3(ray[0], ray[1], ray[2]), limb.v3(ray[3], ray[4], ray[5]), limb.v3(through[0], through[1], through[2])) ?? return BAD_REQUEST
+    out[0] = at.x
+    out[1] = at.y
+    out[2] = at.z
+    OK
+}
