@@ -1,44 +1,63 @@
 namespace limb
 
-// Every way to another pose goes through here, so nothing that passes through itself is ever the open project.
-
 /// A changed length goes on in steps this long, a turn in steps of one degree.
 priv const STEP_METRES: f64 = 0.005
 
-/// Gives the editor the surface of one body. An editor without any surface has nothing to show and nothing to check; once it
-/// has one, a body without a surface cannot be chosen or opened.
+/// Makes `to` the open project, as far as that is allowed. Every change an artist makes goes through here, so nothing that
+/// breaks a rule or passes through itself is ever the open project.
+///
+/// Inside a drag the body follows until two parts touch. Outside one, and for another body, it is all or nothing. What
+/// changes outside a drag is an undo step of its own.
+pub fn Editor.go(mut e: Editor, move to: Doc) -> Stop {
+    if to == e.doc { return .Free }
+    if broken_rule(e.rules, e.motions, to.angles) is .Some(rule) { return .Pose { rule } }
+    let from = std.mem.replace(mut e.doc, move to)
+    let same_body = from.kind == e.doc.kind
+    let meeting = if same_body { e.arrive(from) } else { e.clash() }
+    if meeting is .Some((one, other)) {
+        if same_body && e.before.is_some() { return .Touch { one, other } }
+        e.doc = from
+        return .Blocked { one, other }
+    }
+    if e.before.is_none() { let _ = e.record(move from) }
+    .Free
+}
+
+/// Gives the editor the surface of one body.
 pub fn Editor.wear(mut e: Editor, kind: u64, move body: Body) { e.skins[kind] = .Some(Skin.new(move body)) }
 
-/// The surface of a body, when it has been given.
-pub fn Editor.worn(e: Editor, kind: u64) -> Option<Body> { if e.skins[kind] is .Some(s) { .Some(s.body.clone()) } else { .None } }
+/// An editor without any surface has nothing to show and nothing to check. Once it has one, a body without a surface cannot
+/// be chosen or opened.
+pub fn Editor.can_show(e: Editor, kind: u64) -> bool { e.skins[kind].is_some() || e.skins.all({ s => s.is_none() }) }
 
 /// Where every point of the open body is.
 pub fn Editor.surface(e: Editor) -> Option<Vec<Vec3>> { if e.skins[e.doc.kind] is .Some(s) { .Some(s.body.posed(e.frames())) } else { .None } }
 
-/// Goes from `from` toward the open project until two parts would meet, and leaves the project there. Says which bones
+/// Goes from `from` toward the open project until two parts would meet, and leaves the project there. Gives the bones that
 /// carry the two parts, or None when it arrived.
-pub fn Editor.arrive(mut e: Editor, from: Doc) -> Option<Stop> {
+priv fn Editor.arrive(mut e: Editor, from: Doc) -> Option<(u64, u64)> {
     let kind = e.doc.kind
     let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
     let to = e.doc.clone()
     let motions = e.motions.clone()
-    let stop = skin.follow(steps_between(motions, from, to), { share => from.toward(to, share).frames(motions) })
-    let touch: Option<Stop> = .None
-    if stop is .Some(m) {
+    let meeting = skin.follow(steps_between(motions, from, to), { share => from.toward(to, share).frames(motions) })
+    let touching: Option<(u64, u64)> = .None
+    if meeting is .Some(m) {
         e.doc = from.toward(to, m.share)
-        touch = .Some(.Touch { one: skin.bone_under(m.one), other: skin.bone_under(m.other) })
+        touching = .Some(skin.bones_of(m))
     }
     e.skins[kind] = .Some(move skin)
-    touch
+    touching
 }
 
-/// True when the open project does not pass through itself.
-pub fn Editor.stands_clear(mut e: Editor) -> bool {
+/// The bones of two parts that pass through each other in the open project as it stands.
+pub fn Editor.clash(mut e: Editor) -> Option<(u64, u64)> {
     let kind = e.doc.kind
-    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return e.skins.all({ s => s.is_none() }) }
-    let clear = skin.crossing(skin.body.posed(e.frames())).is_none()
+    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
+    let touching: Option<(u64, u64)> = .None
+    if skin.crossing(skin.body.posed(e.frames())) is .Some(m) { touching = .Some(skin.bones_of(m)) }
     e.skins[kind] = .Some(move skin)
-    clear
+    touching
 }
 
 pub fn Doc.frames(d: Doc, motions: [Motion]) -> Vec<Frame> { world_frames(bones(d.kind, d.shape), motions, d.angles) }
@@ -65,9 +84,11 @@ priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
     most.ceil().to_u64()
 }
 
+priv fn Skin.bones_of(s: Skin, m: Meeting) -> (u64, u64) { (s.bone_under(m.one), s.bone_under(m.other)) }
+
 /// The bone that carries most of a triangle's first corner.
-pub fn Skin.bone_under(s: Skin, triangle: u64) -> u64 {
-    let p = s.body.points[s.body.corners[triangle * 3].to_u64()]
+priv fn Skin.bone_under(s: Skin, triangle: u64) -> u64 {
+    let p = s.body.points[corners_of(s.body.corners, triangle)[0]]
     let best: u64 = 0
     for k in 1..p.shares.len() { if p.shares[k] > p.shares[best] { best = k } }
     p.bones[best]

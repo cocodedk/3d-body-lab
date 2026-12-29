@@ -36,78 +36,58 @@ pub fn Editor.begin(mut e: Editor) {
     if e.before.is_none() { e.before = .Some(e.doc.clone()) }
 }
 
-/// Bends a joint as far as its limit allows and until two parts of the body touch. A pose that breaks a rule is refused
-/// whole, so the joint stays where it was. None for an unknown movement or a number that is not finite.
-///
-/// Inside a drag the joint follows as far as it can. Outside one a value is all or nothing, and an undo step of its own.
+/// Bends a joint as far as its limit and `Editor.go` allow. None for an unknown movement or a number that is not finite.
 pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> {
     if motion >= e.motions.len() { return .None }
     let .Some(a) = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees) else { return .None }
-    let from = e.doc.clone()
-    let before = from.angles[motion]
-    if e.locked(motion) { return .Some(Applied { requested: degrees, value: before, stop: .Locked }) }
-    e.doc.angles[motion] = a.value
-    if broken_rule(e.rules, e.motions, e.doc.angles) is .Some(rule) {
-        e.doc = from
-        return .Some(Applied { requested: degrees, value: before, stop: .Pose { rule } })
-    }
-    let touch = e.take_step(move from) ?? return .Some(a)
-    .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: touch })
-}
-
-/// Checks the way from `from` to the project as it is now, and keeps what a drag or a single value may keep of it.
-priv fn Editor.take_step(mut e: Editor, move from: Doc) -> Option<Stop> {
-    let touch = e.arrive(from)
-    if e.before.is_none() {
-        e.before = .Some(from)
-        if touch.is_some() { e.cancel() } else { let _ = e.commit() }
-    }
-    touch
+    if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
+    let to = e.doc.clone()
+    to.angles[motion] = a.value
+    let stop = e.go(move to)
+    .Some(if stop == .Free { a } else { Applied { requested: degrees, value: e.doc.angles[motion], stop } })
 }
 
 pub fn Editor.locked(e: Editor, motion: u64) -> bool { !e.doc.extended && e.motions[motion].basis != .Nasa }
 
-/// Opens or locks the ranges from outside NASA, as one undo step. Locking takes every movement that uses one back to zero;
-/// when parts of the body touch on the way there, nothing changes.
-pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> bool {
-    let from = e.doc.clone()
-    e.begin()
-    e.doc.extended = extended
-    for i in 0..e.motions.len() { if e.locked(i) { e.doc.angles[i] = 0.0 } }
-    if e.arrive(from).is_none() { return e.commit() }
-    e.cancel()
-    false
+/// Opens or locks the ranges from outside NASA. Locking takes every movement that uses one back to zero.
+pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> Stop {
+    let to = e.doc.clone()
+    to.extended = extended
+    for i in 0..e.motions.len() { if !extended && e.motions[i].basis != .Nasa { to.angles[i] = 0.0 } }
+    e.go(move to)
 }
 
-/// Puts another body in the same pose, as one undo step. A changed length keeps its share of the length it starts from.
-/// Nothing changes when that body would pass through itself.
-pub fn Editor.choose_body(mut e: Editor, kind: u64) -> bool {
-    if kind >= BODIES.len() || kind == e.doc.kind { return false }
-    e.begin()
-    let before = e.controls()
-    e.doc.kind = kind
-    let now = e.controls()
+/// Puts another body in the same pose. A changed length keeps its share of the length it starts from. None for a body that
+/// is unknown or has no surface yet.
+pub fn Editor.choose_body(mut e: Editor, kind: u64) -> Option<Stop> {
+    if kind >= BODIES.len() || !e.can_show(kind) { return .None }
+    let (before, now) = (e.controls(), shape_controls(kind))
+    let to = e.doc.clone()
+    to.kind = kind
     for i in 0..now.len() {
-        if hold(e.doc.shape[i] / before[i].start * now[i].start, now[i].low, now[i].high) is .Some(a) { e.doc.shape[i] = a.value }
+        if hold(to.shape[i] / before[i].start * now[i].start, now[i].low, now[i].high) is .Some(a) { to.shape[i] = a.value }
     }
-    if e.stands_clear() { return e.commit() }
-    e.cancel()
-    false
+    .Some(e.go(move to))
 }
 
 pub fn Editor.reshape(mut e: Editor, control: u64, metres: f64) -> Option<Applied> {
     let controls = e.controls()
     if control >= controls.len() { return .None }
     let .Some(a) = hold(metres, controls[control].low, controls[control].high) else { return .None }
-    let from = e.doc.clone()
-    e.doc.shape[control] = a.value
-    let touch = e.take_step(move from) ?? return .Some(a)
-    .Some(Applied { requested: metres, value: e.doc.shape[control], stop: touch })
+    let to = e.doc.clone()
+    to.shape[control] = a.value
+    let stop = e.go(move to)
+    .Some(if stop == .Free { a } else { Applied { requested: metres, value: e.doc.shape[control], stop } })
 }
 
 /// Ends the drag. True when it changed something, which makes one undo step and clears redo.
 pub fn Editor.commit(mut e: Editor) -> bool {
     let .Some(before) = std.mem.replace(mut e.before, .None) else { return false }
+    e.record(move before)
+}
+
+/// Makes the way from `before` to the open project one undo step, when there is a difference.
+pub fn Editor.record(mut e: Editor, move before: Doc) -> bool {
     if before == e.doc { return false }
     e.done.push(before)
     e.undone.clear()
@@ -138,10 +118,11 @@ pub fn Editor.redo(mut e: Editor) -> bool {
     true
 }
 
-/// Replaces the project and starts a new history. False when it passes through itself; the open one then stays.
+/// Replaces the project and starts a new history. False when it cannot be shown or passes through itself; the open one then stays.
 pub fn Editor.open(mut e: Editor, move doc: Doc) -> bool {
+    if !e.can_show(doc.kind) { return false }
     let kept = std.mem.replace(mut e.doc, move doc)
-    if !e.stands_clear() {
+    if e.clash().is_some() {
         e.doc = kept
         return false
     }

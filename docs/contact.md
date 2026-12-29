@@ -28,12 +28,13 @@ Example feedback beside the active control — **Left forearm touches chest.** B
 
 ## How the core does it
 
+- **One gate.** Every change goes through `Editor.go`, which checks the pose rules and the way there. Nothing else changes the open project, except undo and redo, which only bring back what was checked before.
 - **One surface.** The core works out every point of the skin and the eyes, checks those points and hands the same ones to the page.
 - **Small steps.** A movement is followed in steps in which no bone turns more than one degree. Boxes around the triangles leave only the pairs that could meet.
 - **Stiff pieces.** Skin that moves as one piece cannot run into itself and is skipped. Two different pieces are followed over the whole step, and stop 0.2 mm apart.
 - **Folds.** Skin in a crease is pressed together, and some toes stand closer than a millimetre in neutral. There a movement stops before the first step in which they would cross.
 - **No waiting.** The check runs before the answer to an edit comes back. So there is never a pose on screen, in the history or in a save that was not checked.
-- **A drag** goes as far as it is clear. **A single value** is all or nothing. **Another body** and **an opened project** are checked as they stand.
+- **A drag** goes as far as it is clear. **A single value** is all or nothing. **Another body** and **an opened project** are checked as they stand. A refusal names the two parts.
 
 ## One path through the editor
 

@@ -10,20 +10,25 @@ priv const KEPT_METRES: f64 = 0.00015
 ///
 /// `pose_at` gives the bones at a share of the way. Each step may turn the joints by one degree at most.
 pub fn Skin.follow(mut s: Skin, steps: u64, pose_at: f64 -> Vec<Frame>) -> Option<Meeting> {
-    let pieces = s.pieces(pose_at(0.0), pose_at(1.0))
-    let before = s.body.posed(pose_at(0.0))
+    let from = pose_at(0.0)
+    let before = s.body.posed(from)
     for step in 0..steps {
-        let after = s.body.posed(pose_at((step + 1).to_f64() / steps.to_f64()))
+        let to = pose_at((step + 1).to_f64() / steps.to_f64())
+        let after = s.body.posed(to)
+        let pieces = s.pieces(from, before, to, after)
         s.tree.fit(s.body.corners, before, after)
         if s.first_meeting(pieces, before, after, KEEP_METRES) is .Some(m) {
+            let start = Meeting { share: step.to_f64() / steps.to_f64(), one: m.one, other: m.other }
+            if m.share == 0.0 { return .Some(start) }
             // The place itself is looked at once more, and the last clear step is the answer when it is not clear.
             let share = (step.to_f64() + m.share) / steps.to_f64()
             let there = s.body.posed(pose_at(share))
             s.tree.fit(s.body.corners, before, there)
-            let clear = m.share > 0.0 && s.first_meeting(pieces, before, there, KEPT_METRES).is_none()
-            return .Some(Meeting { share: if clear { share } else { step.to_f64() / steps.to_f64() }, one: m.one, other: m.other })
+            if s.first_meeting(pieces, before, there, KEPT_METRES).is_some() { return .Some(start) }
+            return .Some(Meeting { share, one: m.one, other: m.other })
         }
         before = after
+        from = to
     }
     .None
 }

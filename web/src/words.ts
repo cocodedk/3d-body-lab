@@ -1,5 +1,5 @@
 // Every word an artist reads about a joint, a movement or a measurement.
-import type { Applied, Control, Editor, Motion } from './editor'
+import type { Applied, Control, Editor, Motion, Touching } from './editor'
 import { baseOf, moveOf, partOf } from './names'
 import type { Kind } from './session'
 
@@ -70,20 +70,29 @@ export const allRows = (editor: Editor) => [...editor.motions.map(motionRow), ..
 
 export const rowLabel = ({ label, minus }: Row) => (minus ? `${label} / ${minus.toLowerCase()}` : label)
 
-/** What two parts do to each other. A part that folds can meet itself. */
-function touchText([one, other]: [string, string], value: string, blocked: boolean) {
+/** Two parts that touch, with the words for one part that folds onto itself and for two. */
+function meet([one, other]: Touching, itself: string, each: string) {
   const [first, second] = [partOf(one), partOf(other)]
-  const meet = first === second
-    ? `The skin of the ${first} ${blocked ? 'would press' : 'presses'} against itself`
-    : `The ${first} and the ${second} ${blocked ? 'would touch' : 'touch'}`
-  if (blocked) return `${meet} on the way to this value, so nothing has changed. Drag the slider to see how far it goes.`
-  return `${meet}, so this stops at ${value}.${first === second ? '' : ' To go further, move one of them away first.'}`
+  return first === second ? `The skin of the ${first} ${itself}` : `The ${first} and the ${second} ${each}`
 }
+
+const wouldTouch = (touching: Touching) => meet(touching, 'would press against itself', 'would touch')
+
+function touchText(touching: Touching, value: string) {
+  const hint = partOf(touching[0]) === partOf(touching[1]) ? '' : ' To go further, move one of them away first.'
+  return `${meet(touching, 'presses against itself', 'touch')}, so this stops at ${value}.${hint}`
+}
+
+export const rangesText = (touching: Touching) =>
+  `${wouldTouch(touching)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
+export const bodyText = (touching: Touching) =>
+  `${meet(touching, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
 
 /** Why a request was not followed in full; empty when it was. `value` is the shown value the body kept. */
 export function stopText(row: Row, { stop, rule, touching }: Applied, value: number) {
   if (stop === 'free') return ''
-  if (touching) return touchText(touching, `${value}${row.unit}`, stop === 'blocked')
+  if (stop === 'blocked') return `${wouldTouch(touching!)} on the way to this value, so nothing has changed. Drag the slider to see how far it goes.`
+  if (stop === 'touch') return touchText(touching!, `${value}${row.unit}`)
   if (stop === 'locked') return NEEDS_EXTENDED
   if (stop === 'pose') return RULES[baseOf(rule ?? '')] ?? 'The body cannot take that pose, so it stays where it was.'
   return value < 0 && row.minus ? `${row.minus} stops at ${-value}${row.unit}.` : `${row.label} stops at ${value}${row.unit}.`
@@ -101,6 +110,4 @@ export const STATUS = {
   saving: 'Saving…',
   failed: 'Not saved. This browser is not storing your work, so closing this page will lose it.',
 } as const
-export const BODY_BLOCKED = 'In this pose, parts of that body would pass through each other, so nothing has changed. Please change the pose and choose the body again.'
-export const RANGES_BLOCKED = 'On the way back to 0°, parts of the body would pass through each other, so nothing has changed. Please move them apart and try again.'
 export const NO_BODY = 'That body could not be loaded, so nothing has changed. Please check your internet connection and choose it again.'

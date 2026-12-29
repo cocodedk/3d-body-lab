@@ -2,7 +2,7 @@
 import { jointName } from './names'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import { RANGES_BLOCKED, rowLabel, type Row } from './words'
+import { rangesText, rowLabel, type Row } from './words'
 
 const NASA_ONLY = 'nasa'
 const EXTENDED = 'extended'
@@ -19,12 +19,13 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
       .map(row => `${jointName(row.joint)}, ${rowLabel(row).toLowerCase()}: ${Number((angles[row.index]! * row.scale).toFixed(1))}°`)
   }
 
-  /** False when parts of the body are in the way of going back to zero. */
+  /** Says what is in the way when a movement cannot go back to zero; empty when all went well. */
   function choose(extended: boolean) {
-    session.chooseRanges(extended)
-    if (editor.extended() === extended) return true
-    say(RANGES_BLOCKED)
-    return false
+    const { touching } = session.chooseRanges(extended)
+    if (!touching) return ''
+    const problem = rangesText(touching)
+    say(problem)
+    return problem
   }
 
   function change() {
@@ -62,7 +63,8 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
       if (ranges !== NASA_ONLY && ranges !== EXTENDED) return refuse('Unknown ranges.', { ranges: [NASA_ONLY, EXTENDED] })
       const lost = ranges === NASA_ONLY ? losses() : []
       if (lost.length && reset !== true) return refuse('These movements would go back to 0°. Send reset as true to go on.', { would_reset: lost })
-      if (!choose(ranges === EXTENDED)) return refuse(RANGES_BLOCKED, { ranges: chosen() })
+      const problem = choose(ranges === EXTENDED)
+      if (problem) return refuse(problem, { ranges: chosen() })
       return { ok: true, ranges: chosen(), reset: lost }
     },
   }

@@ -27,9 +27,14 @@ pub fn saved_body(bytes: [u8]) -> i32 {
     if limb.saved_body(text) is .Some(kind) { kind.to_i32() } else { -1 }
 }
 
-/// Opens saved JSON. On any problem the open project stays and the answer is BAD_REQUEST.
+priv const TOUCHING: i32 = 3
+
+/// Opens saved JSON. On any problem the open project stays; the answer is TOUCHING when the saved body passes through itself
+/// and BAD_REQUEST for everything else.
 @export("studio_load")
 pub fn load(handle: u64, bytes: [u8]) -> i32 {
     let text = std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => return BAD_REQUEST }
-    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => (try e.load(text)).is_ok() })
+    std.hot.try_with_box_mut<limb.Editor, i32>(handle) { mut e =>
+        match (try e.load(text)).err() { .None => OK, .Some(.Touching) => TOUCHING, .Some(_) => BAD_REQUEST }
+    } ?? NO_PROJECT
 }

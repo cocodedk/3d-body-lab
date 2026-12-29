@@ -47,7 +47,7 @@ test "a drag stops in front of a thin plate, holds, and comes back at once" {
 test "a single value that cannot be reached changes nothing, and one that can is an undo step" {
     let e = dressed()
     let blocked = asked(mut e, "elbow-bend.L", 130.0)
-    assert blocked.stop is .Touch { .. }
+    assert blocked.stop is .Blocked { .. }
     assert blocked.value == 0.0 && elbow_of(e) == 0.0 && !e.can_undo()
     let clear = asked(mut e, "elbow-bend.L", 30.0)
     assert clear.stop == .Free && elbow_of(e) == 30.0 && e.can_undo()
@@ -61,7 +61,7 @@ test "a saved pose that passes through itself is not opened, nor a body without 
     assert (try e.load(through.save())).err() == .Some(.Touching)
     turn(mut through, "elbow-bend.L", 130.0)
     assert (try e.load(through.save())).is_ok() && elbow_of(e) == 130.0
-    assert !e.choose_body(1) && e.doc.kind == NEUTRAL
+    assert e.choose_body(1).is_none() && e.doc.kind == NEUTRAL
     assert saved_body(through.save()) == .Some(NEUTRAL) && saved_body("{").is_none()
 }
 

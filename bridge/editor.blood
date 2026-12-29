@@ -1,7 +1,8 @@
 namespace bridge
 
 priv const NO_PROJECT: i32 = 2
-priv const APPLIED_VALUES: u64 = 4
+priv const STOP_VALUES: u64 = 3
+priv const APPLIED_VALUES: u64 = 1 + STOP_VALUES
 priv const FRAME_VALUES: u64 = 7
 
 /// Opens an empty project and returns its handle, 0 when there is no room.
@@ -53,16 +54,22 @@ pub fn can_undo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, boo
 @export("studio_can_redo")
 pub fn can_redo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.can_redo() }) }
 
-/// Writes the applied value, then -1, 0, 1, 2, 3 or 4 for the low end, no stop, the high end, a rule, a locked range or a
-/// touch, then which rule or the bones of the two parts that touch.
+/// Writes the applied value and what stopped it.
 priv fn write_applied(applied: Option<limb.Applied>, mut out: [f64]) -> bool {
     let .Some(a) = applied else { return false }
     if out.len() != APPLIED_VALUES { return false }
     out[0] = a.value
-    out[1] = match a.stop { .Low => -1.0, .Free => 0.0, .High => 1.0, .Pose { .. } => 2.0, .Locked => 3.0, .Touch { .. } => 4.0 }
-    let (one, other): (u64, u64) = match a.stop { .Pose { rule } => (rule, 0), .Touch { one, other } => (one, other), _ => (0, 0) }
-    out[2] = one.to_f64()
-    out[3] = other.to_f64()
+    write_stop(a.stop, mut out[1..])
+}
+
+/// Writes -1, 0, 1, 2, 3, 4 or 5 for the low end, no stop, the high end, a rule, a locked range, a touch or a change blocked
+/// by one, then which rule or the bones of the two parts that touch.
+priv fn write_stop(stop: limb.Stop, mut out: [f64]) -> bool {
+    if out.len() != STOP_VALUES { return false }
+    out[0] = match stop { .Low => -1.0, .Free => 0.0, .High => 1.0, .Pose { .. } => 2.0, .Locked => 3.0, .Touch { .. } => 4.0, .Blocked { .. } => 5.0 }
+    let (one, other): (u64, u64) = match stop { .Pose { rule } => (rule, 0), .Touch { one, other } => (one, other), .Blocked { one, other } => (one, other), _ => (0, 0) }
+    out[1] = one.to_f64()
+    out[2] = other.to_f64()
     true
 }
 
@@ -84,20 +91,23 @@ pub fn reshape(handle: u64, control: u32, metres: f64, mut out: [f64]) -> i32 {
 @export("studio_extended")
 pub fn extended(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.doc.extended }) }
 
-/// Opens (1) or locks (0) them as one undo step. BAD_REQUEST when nothing changed.
+/// Opens (1) or locks (0) them, and writes what stopped that.
 @export("studio_choose_ranges")
-pub fn choose_ranges(handle: u64, extended: u32) -> i32 {
-    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.choose_ranges(extended != 0) })
+pub fn choose_ranges(handle: u64, extended: u32, mut out: [f64]) -> i32 {
+    let .Some(stop) = std.hot.try_with_box_mut<limb.Editor, limb.Stop>(handle) { mut e => e.choose_ranges(extended != 0) } else { return NO_PROJECT }
+    done(.Some(write_stop(stop, mut out)))
 }
 
 /// The place of the open project's body in the catalogue, -1 when the handle is unknown.
 @export("studio_body")
 pub fn body(handle: u64) -> i32 { std.hot.try_with_box<limb.Editor, i32>(handle) { e => e.doc.kind.to_i32() } ?? -1 }
 
-/// Puts another body in the same pose as one undo step. BAD_REQUEST when nothing changed.
+/// Puts another body in the same pose, and writes what stopped that. BAD_REQUEST for a body that is unknown or not there yet.
 @export("studio_choose_body")
-pub fn choose_body(handle: u64, kind: u32) -> i32 {
-    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.choose_body(kind.to_u64()) })
+pub fn choose_body(handle: u64, kind: u32, mut out: [f64]) -> i32 {
+    let .Some(answer) = std.hot.try_with_box_mut<limb.Editor, Option<limb.Stop>>(handle) { mut e => e.choose_body(kind.to_u64()) } else { return NO_PROJECT }
+    let .Some(stop) = answer else { return BAD_REQUEST }
+    done(.Some(write_stop(stop, mut out)))
 }
 
 /// OK when the joint a movement belongs to uses movements together that were only measured one at a time.

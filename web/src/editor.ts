@@ -14,25 +14,27 @@ export interface Bone { joint: string; parent: number | null }
 /** The range and the start belong to one body; the measurements are the same in all. */
 export interface Control { id: string; joint: string; low: number; high: number; start: number }
 export interface BodyFacts { id: string; child: boolean; controls: Control[] }
-/** `rule` names what refused a whole pose; the joint then stays where it was. `touching` has the bones of
- * two parts that touch: a drag stops there, and a single value is blocked and changes nothing. */
-export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose' | 'locked' | 'touch' | 'blocked'; rule?: string; touching?: [string, string] }
+export type Touching = [string, string]
+/** What held a request back. `rule` names what refused a whole pose; the joint then stays where it was. `touching` has the
+ * bones of two parts that touch: a drag stops there, and any other change is blocked and changes nothing. */
+export interface Stop { stop: 'low' | 'free' | 'high' | 'pose' | 'locked' | 'touch' | 'blocked'; rule?: string; touching?: Touching }
+export interface Applied extends Stop { value: number }
 
 const FRAME_VALUES = 7
 export const PLACE_VALUES = 3
-const APPLIED_VALUES = 4
-const POSE_STOP = 2
-const LOCKED_STOP = 3
-const TOUCH_STOP = 4
+const STOP_VALUES = 3
+const APPLIED_VALUES = 1 + STOP_VALUES
+/** The numbers the core gives for them, from -1 on. */
+const STOPS = ['low', 'free', 'high', 'pose', 'locked', 'touch', 'blocked'] as const
+/** What the core answers when a saved body passes through itself. */
+const TOUCHING = 3
 const BODY_SIZES = 6
 
-function applied(numbers: number[] | null, { rules, bones }: { rules: string[]; bones: Bone[] }): Applied | null {
-  if (!numbers) return null
-  const [value = 0, stop = 0, first = 0, second = 0] = numbers
-  if (stop === POSE_STOP) return { value, stop: 'pose', rule: rules[first] }
-  if (stop === TOUCH_STOP) return { value, stop: 'touch', touching: [bones[first]!.joint, bones[second]!.joint] }
-  if (stop === LOCKED_STOP) return { value, stop: 'locked' }
-  return { value, stop: stop < 0 ? 'low' : stop > 0 ? 'high' : 'free' }
+function stopped([code = 0, first = 0, second = 0]: number[], { rules, bones }: { rules: string[]; bones: Bone[] }): Stop {
+  const stop = STOPS[code + 1]!
+  if (stop === 'pose') return { stop, rule: rules[first] }
+  if (stop === 'touch' || stop === 'blocked') return { stop, touching: [bones[first]!.joint, bones[second]!.joint] }
+  return { stop }
 }
 
 export function openEditor({ core, lend, read, readText }: Wasm) {
@@ -40,10 +42,14 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
   if (!handle) throw Error('No room for a project')
   const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[] }
   const boneCount = catalogue.bones.length
-  const withText = (text: string, use: (address: number, length: number) => void) => {
-    const bytes = new TextEncoder().encode(text)
-    lend(Uint8Array, bytes.length, address => use(address, bytes.length), bytes)
+  const applied = (numbers: number[] | null): Applied | null => numbers && { value: numbers[0]!, ...stopped(numbers.slice(1), catalogue) }
+  /** Lends bytes to the core for one call and returns its answer. */
+  function send(bytes: Uint8Array, ask: (address: number, length: number) => number) {
+    let answer = 0
+    lend(Uint8Array, bytes.length, address => { answer = ask(address, bytes.length) }, bytes)
+    return answer
   }
+  const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
 
   return {
     ...catalogue,
@@ -56,20 +62,19 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     canUndo: () => core.studio_can_undo(handle) === OK,
     canRedo: () => core.studio_can_redo(handle) === OK,
     bend: (motion: number, degrees: number) =>
-      applied(read(APPLIED_VALUES, (out, count) => core.studio_bend(handle, motion, degrees, out, count)), catalogue),
+      applied(read(APPLIED_VALUES, (out, count) => core.studio_bend(handle, motion, degrees, out, count))),
     reshape: (control: number, metres: number) =>
-      applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, metres, out, count)), catalogue),
+      applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, metres, out, count))),
     /** True when ranges from outside NASA are open. */
     extended: () => core.studio_extended(handle) === OK,
-    /** Opens or locks them as one undo step. Locking takes every movement that uses one back to zero. */
-    chooseRanges: (extended: boolean) => core.studio_choose_ranges(handle, Number(extended)) === OK,
+    /** Opens or locks them. Locking takes every movement that uses one back to zero. */
+    chooseRanges: (extended: boolean) => stopped(read(STOP_VALUES, (out, count) => core.studio_choose_ranges(handle, Number(extended), out, count))!, catalogue),
     /** The chosen body, by its place in `bodies`. */
     body: () => core.studio_body(handle),
     /** Gives the core the surface of a body and returns its triangles. The core refuses a file that does not fit its bones. */
     wear(kind: number, file: Uint8Array) {
-      let status = 0
-      lend(Uint8Array, file.length, at => { status = core.studio_wear(handle, kind, at, file.length) }, file)
-      const sizes = status === OK && read(BODY_SIZES, (out, count) => core.studio_body_sizes(handle, kind, out, count))
+      const taken = send(file, (at, length) => core.studio_wear(handle, kind, at, length)) === OK
+      const sizes = taken && read(BODY_SIZES, (out, count) => core.studio_body_sizes(handle, kind, out, count))
       if (!sizes) throw Error('The core refused the body')
       const [points = 0, ...parts] = sizes
       const count = parts.reduce((sum, corners) => sum + corners, 0)
@@ -81,8 +86,12 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
         parts,
       }
     },
-    /** Puts another body in the same pose as one undo step. False when it would pass through itself. */
-    chooseBody: (kind: number) => core.studio_choose_body(handle, kind) === OK,
+    /** Puts another body in the same pose. Its surface has to be there. */
+    chooseBody(kind: number) {
+      const answer = read(STOP_VALUES, (out, count) => core.studio_choose_body(handle, kind, out, count))
+      if (!answer) throw Error('That body is not there yet')
+      return stopped(answer, catalogue)
+    },
     /** True when the joint of a movement uses movements together that were only measured one at a time. */
     unverified: (motion: number) => core.studio_unverified(handle, motion) === OK,
     values() {
@@ -113,15 +122,13 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
     /** The body a saved project is about, or the open one when the text cannot be read. Its surface has to be there first. */
     savedBody(text: string) {
-      let kind = -1
-      withText(text, (address, length) => { kind = core.studio_saved_body(address, length) })
+      const kind = sendText(text, core.studio_saved_body)
       return kind < 0 ? core.studio_body(handle) : kind
     },
-    /** False when the text is not a project this version can open, or its body passes through itself; the open project then stays. */
+    /** Opens a saved project. When its body passes through itself or this version cannot read it, the open project stays. */
     load(text: string) {
-      let status = OK
-      withText(text, (address, length) => { status = core.studio_load(handle, address, length) })
-      return status === OK
+      const status = sendText(text, (address, length) => core.studio_load(handle, address, length))
+      return status === OK ? 'opened' : status === TOUCHING ? 'touching' : 'unreadable'
     },
   }
 }

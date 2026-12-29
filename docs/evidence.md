@@ -30,12 +30,12 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | B10 | Test `the sleeve stays joined at the elbow while it bends`, until the real body replaced the sleeve (issue 13) |
 | B11 | Test `a longer forearm moves the wrist out and leaves the elbow` |
 | B12 | Same test, 100 rounds, under 0.1 mm. Frame times 2026-12-29 on the A08 machine at 1920 × 1060: median 33.3 ms under headless Chrome’s own cap, 0.1 ms with the cap off. Neither is a speed result; K01 needs a visible window |
-| L01 | core/contact/contact_tests.blood and drag_tests.blood: boxes with hand-worked results, an edge through an edge, and fast passes with clear ends |
+| L01 | core/contact/contact_tests.blood and follow_tests.blood: boxes with hand-worked results, an edge through an edge, and fast passes with clear ends |
 | L02 | Tests `still solids are judged by how they stand` and `what cannot be decided is never called clear` |
 | L03 | Test `a joined seam passes and a fold through it fails` |
-| L04 | Tests `a fast straight pass stops before a thin slab`, `a curved sweep stops at the plate although both ends are clear` and `two parts that move toward each other stop before they meet` |
+| L04 | core/contact/follow_tests.blood: `a fast straight pass stops before a thin slab` and `two parts that move toward each other stop before they meet`. core/gate_tests.blood: `a drag stops in front of a thin plate, holds, and comes back at once`, a curved way past a plate with both ends clear |
 | L05 | Tests `pushing on holds still, turning back leaves at once` and `a tip slides along a surface it touches`. Escape is the editor test `cancel restores the start and keeps redo; a new edit clears it` |
-| L12 | scripts/bench-contact.sh on 2026-12-29, Ryzen AI 9 365, Node 24, 60,000 triangles against a 2,000 triangle tip: refit 1.0 ms, one frame with the whole body moving 3.3 ms, longest wait 11.4 ms for a 20 cm slide in one jump, no missed crossing and no false stop in 7 cases. The body against itself is not measured yet |
+| L12 | scripts/bench-contact.sh at commit 777fc73 on 2026-12-29, Ryzen AI 9 365, Node 24, 60,000 triangles against a 2,000 triangle tip: refit 1.0 ms, one frame with the whole body moving 3.3 ms, longest wait 11.4 ms for a 20 cm slide in one jump, no missed crossing and no false stop in 7 cases. That bench timed a first version and is gone. The check the studio uses, the whole body against itself, takes 6 to 9 ms for a drag event of 1.5 degrees of a limb, 15 ms of the neck and 17 to 30 ms of the torso |
 | P01 | fixtures/arm-landmarks.json: 4 joints and 8 marked points at rest and bent, each with its working |
 | P02 | scripts/check-exchange.sh on 2026-12-29: Khronos validator 2.0.0-dev.3.10 gives 0 errors and 0 warnings on both files; three.js 0.188.0 finds all joints and marked points at rest and bent, largest error 0.000025 mm |
 | I01 | scripts/probe-blender.sh on 2026-12-29, Blender 5.3.1 (6dba84d904e6), settings in probes/blender_arm.py: joints, parents, weights, material colour and the marks all survive opening; the exported file has 0 validator errors and 0 warnings |

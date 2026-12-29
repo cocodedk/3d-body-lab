@@ -1,6 +1,6 @@
 // Pushes skin apart where it goes through itself after the fit, such as a small toe pressed into the next one.
 import * as THREE from 'three'
-import { crossings, triangleOf } from './crossings.mjs'
+import { crossings, facing, triangleOf } from './crossings.mjs'
 import { distance } from './stitch.mjs'
 
 const MOST_ROUNDS = 200
@@ -9,7 +9,6 @@ const PUSH_METRES = 0.0002
 const SPREADS = 4
 const REACH_METRES = 0.03
 
-const facing = (points, triangle) => triangleOf(points, triangle).getNormal(new THREE.Vector3())
 const middle = (points, triangle) => triangleOf(points, triangle).getMidpoint(new THREE.Vector3())
 
 /**

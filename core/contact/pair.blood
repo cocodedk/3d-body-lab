@@ -5,14 +5,13 @@ pub struct Pair { pub start: Triangle, pub end: Triangle, pub other_start: Trian
 
 pub fn Skin.pair(s: Skin, one: u64, other: u64, before: [Vec3], after: [Vec3]) -> Pair {
     let corners = s.body.corners
-    let (a, b, c) = (corners[one * 3].to_u64(), corners[one * 3 + 1].to_u64(), corners[one * 3 + 2].to_u64())
-    let (d, e, f) = (corners[other * 3].to_u64(), corners[other * 3 + 1].to_u64(), corners[other * 3 + 2].to_u64())
+    let theirs = corners_of(corners, other)
     Pair {
-        start: Triangle { a: before[a], b: before[b], c: before[c] }
-        end: Triangle { a: after[a], b: after[b], c: after[c] }
-        other_start: Triangle { a: before[d], b: before[e], c: before[f] }
-        other_end: Triangle { a: after[d], b: after[e], c: after[f] }
-        joined: a == d || a == e || a == f || b == d || b == e || b == f || c == d || c == e || c == f
+        start: triangle_at(before, corners, one)
+        end: triangle_at(after, corners, one)
+        other_start: triangle_at(before, corners, other)
+        other_end: triangle_at(after, corners, other)
+        joined: corners_of(corners, one).any({ c => c == theirs[0] || c == theirs[1] || c == theirs[2] })
     }
 }
 
@@ -45,8 +44,11 @@ pub fn Pair.travel(p: Pair) -> f64 {
     most
 }
 
+/// Two that touch may slide along each other, and never come closer than this.
+priv const LEAST_GAP: f64 = 0.00001
 priv const CLOSE_ENOUGH: f64 = 0.000001
-priv const MOST_LOOKS: u64 = 60
+/// Enough to slide 20 mm along a surface that is 0.1 mm away.
+priv const MOST_LOOKS: u64 = 400
 
 /// How far the two can go before they are nearer than `keep`, looking no further than `far`. Two that start nearer may go on
 /// while their gap does not shrink, so a touch never locks them.

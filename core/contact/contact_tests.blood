@@ -89,22 +89,26 @@ test "what cannot be decided is never called clear" {
     assert !Contact.Unresolved.allowed() && Contact.Touching.allowed()
 }
 
-// "Straight sweep through a 10 mm slab" in docs/verification.md: contact at 40 % of the way, both ends clear.
-test "a fast straight pass stops before a thin slab" {
-    let slab = box(v3(0.0, -0.1, -0.1), v3(0.01, 0.1, 0.1))
-    let tip = box(v3(-0.022, -0.001, -0.001), v3(-0.02, 0.001, 0.001))
-    assert tip.meets(slab) == .Clear && moved(tip, v3(0.05, 0.0, 0.0)).meets(slab) == .Clear
-    let swept = sweep(0.05) { share => moved(tip, v3(0.05 * share, 0.0, 0.0)).gap(slab) }
-    assert swept.ending == .Stopped
-    assert swept.share < 0.4 && swept.share > 0.39
-    assert swept.gap > 0.0 && swept.gap <= 0.0005
+/// Two flaps joined along the X axis: one lies flat, the other is turned up by `degrees`.
+priv fn hinged(degrees: f64) -> Surface {
+    let turn = Quat.about(v3(1.0, 0.0, 0.0), degrees) ?? NO_TURN
+    let (left, right) = (v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0))
+    Surface {
+        // The seam is stored twice, as a renderer does where two materials meet.
+        points: [left, right, v3(0.5, -1.0, 0.0), left, right, turn.turn(v3(0.5, 1.0, 0.0))]
+        corners: [0, 2, 1, 3, 4, 5]
+    }
 }
 
-test "two parts that move toward each other stop before they meet" {
-    let left = box(v3(-0.1, 0.0, 0.0), v3(-0.09, 0.01, 0.01))
-    let right = moved(left, v3(0.19, 0.0, 0.0))
-    let swept = sweep(0.4) { share => moved(left, v3(0.2 * share, 0.0, 0.0)).gap(moved(right, v3(-0.2 * share, 0.0, 0.0))) }
-    assert swept.ending == .Stopped
-    // The faces start 180 mm apart and close 400 mm: they would meet at 45 %.
-    assert swept.share < 0.45 && swept.share > 0.448
+test "a joined seam passes and a fold through it fails" {
+    assert hinged(0.0).meets_itself() == .Clear
+    assert hinged(120.0).meets_itself() == .Clear
+    assert !hinged(180.0).meets_itself().allowed()
+    let through = hinged(90.0)
+    through.points.push(v3(0.5, -0.5, 0.5))
+    // A third face on the raised flap that dips through the flat one.
+    through.points.push(v3(0.5, -0.5, -0.5))
+    for corner in [5u32, 6, 7] { through.corners.push(corner) }
+    assert through.meets_itself() == .Crossing
+    assert box(v3(0.0, 0.0, 0.0), v3(1.0, 1.0, 1.0)).meets_itself() == .Clear
 }

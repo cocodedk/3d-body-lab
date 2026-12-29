@@ -2,7 +2,7 @@
 import type { Bodies } from './body'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import { BODIES, BODY_BLOCKED, NO_BODY } from './words'
+import { BODIES, bodyText, NO_BODY } from './words'
 
 export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session: Session, say: (text: string) => void) {
   const { editor } = session
@@ -22,10 +22,11 @@ export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session:
       return NO_BODY
     }
     if (wanted !== kind) return ''
-    session.chooseBody(kind)
-    if (editor.body() === kind) return ''
-    say(BODY_BLOCKED)
-    return BODY_BLOCKED
+    const { touching } = session.chooseBody(kind)
+    if (!touching) return ''
+    const problem = bodyText(touching)
+    say(problem)
+    return problem
   }
 
   const show = () => { list.value = chosen() }

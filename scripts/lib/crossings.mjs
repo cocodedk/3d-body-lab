@@ -7,6 +7,7 @@ const TOUCH_METRES = 1e-7
 const AXES = [0, 1, 2]
 
 export const triangleOf = (points, triangle) => new THREE.Triangle(...triangle.map(i => vector(points[i])))
+export const facing = (points, triangle) => triangleOf(points, triangle).getNormal(new THREE.Vector3())
 
 /** The cells of a grid that the box around a triangle reaches into. */
 function cells(places) {

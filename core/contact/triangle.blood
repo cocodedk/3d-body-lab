@@ -86,7 +86,6 @@ priv fn Triangle.straddled(t: Triangle, u: Triangle) -> bool {
 
 pub fn Triangle.crosses(t: Triangle, u: Triangle) -> bool {
     let (through_t, through_u) = (t.straddled(u), u.straddled(t))
-    if !through_t && !through_u { return false }
     (through_t && (t.pierced(u.a, u.b) || t.pierced(u.b, u.c) || t.pierced(u.c, u.a))) || (through_u && (u.pierced(t.a, t.b) || u.pierced(t.b, t.c) || u.pierced(t.c, t.a)))
 }
 
@@ -99,14 +98,6 @@ pub fn Triangle.gap(t: Triangle, u: Triangle) -> f64 {
     for (p, q) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] {
         for (r, s) in [(u.a, u.b), (u.b, u.c), (u.c, u.a)] { best = lesser(best, edge_distance(p, q, r, s)) }
     }
-    best
-}
-
-/// The gap between a triangle and the line piece p to q; 0 when it goes through.
-pub fn Triangle.edge_gap(t: Triangle, p: Vec3, q: Vec3) -> f64 {
-    if t.pierced(p, q) { return 0.0 }
-    let best = lesser(t.nearest(p).minus(p).length(), t.nearest(q).minus(q).length())
-    for (r, s) in [(t.a, t.b), (t.b, t.c), (t.c, t.a)] { best = lesser(best, edge_distance(p, q, r, s)) }
     best
 }
 

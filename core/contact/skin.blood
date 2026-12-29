@@ -20,26 +20,29 @@ priv const BENDS: u64 = 0
 /// cannot run into itself.
 pub struct Pieces { pub faces: Vec<u64>, pub boxes: Vec<u64> }
 
-/// Numbers the stiff pieces of a movement from one pose to another: bones that go the same way are one piece.
-pub fn Skin.pieces(s: Skin, from: [Frame], to: [Frame]) -> Pieces {
-    let (start, end) = (s.body.posed(from), s.body.posed(to))
+/// Numbers the stiff pieces of a short movement from one pose to another: bones that go the same way are one piece. The
+/// points are at `before` and `after` in the two poses.
+pub fn Skin.pieces(s: Skin, from: [Frame], before: [Vec3], to: [Frame], after: [Vec3]) -> Pieces {
     let ways: Vec<Frame> = []
     let numbers: Vec<u64> = []
     for b in 0..from.len() {
-        let turn = to[b].turn.times(from[b].turn.back())
-        let way = Frame { at: to[b].at.minus(turn.turn(from[b].at)), turn }
+        let way = from[b].way(to[b])
         numbers.push(1 + (ways.find_index({ w => w.same_way(way) }) ?? b))
         ways.push(way)
     }
     let points = [piece_of(p, numbers) for p in s.body.points]
     for c in s.body.creases {
         if numbers[c.joint] == numbers[c.parent] { continue }
-        // Seen from the plane a point only comes nearer or only goes away, so the two ends tell which points it presses.
-        for i in c.pressed(from, start) { points[i] = BENDS }
-        for i in c.pressed(to, end) { points[i] = BENDS }
+        // In a movement this short the two ends tell which points it presses.
+        for i in c.pressed(from, before) { points[i] = BENDS }
+        for i in c.pressed(to, after) { points[i] = BENDS }
     }
-    let corners = s.body.corners
-    s.tree.sorted([joined(joined(points[corners[i * 3].to_u64()], points[corners[i * 3 + 1].to_u64()]), points[corners[i * 3 + 2].to_u64()]) for i in 0..corners.len() / 3])
+    let faces: Vec<u64> = []
+    for i in 0..s.body.corners.len() / 3 {
+        let at = corners_of(s.body.corners, i)
+        faces.push(joined(joined(points[at[0]], points[at[1]]), points[at[2]]))
+    }
+    s.tree.sorted(move faces)
 }
 
 priv fn joined(a: u64, b: u64) -> u64 { if a == b { a } else { BENDS } }
@@ -78,10 +81,21 @@ pub fn Skin.crossing(mut s: Skin, points: [Vec3]) -> Option<Meeting> {
     s.first_meeting(soft, points, points, 0.0)
 }
 
-/// The first two triangles that come nearer than `keep` while every point goes straight from `before` to `after`.
+/// How much of the way two triangles can go before they come nearer than `keep`, looking no further than `far`.
 ///
 /// Skin that bends is pressed together in a crease, nearer than any fixed gap, and toes stand that near in neutral. There
 /// only the end counts: they may not cross. The skin is one closed surface, and in a step this short a crossing cannot come and go.
+priv fn Skin.clear_way(s: Skin, one: u64, other: u64, both_bend: bool, before: [Vec3], after: [Vec3], keep: f64, far: f64) -> f64 {
+    let pair = s.pair(one, other, before, after)
+    if !pair.near(keep) { return far }
+    if !both_bend && !pair.joined {
+        let share = pair.clear_share(keep, far)
+        if share >= far || !s.close_at_rest(one, other) { return share }
+    }
+    if pair.end.crosses(pair.other_end) { 0.0 } else { far }
+}
+
+/// The first two triangles that meet while every point goes straight from `before` to `after`.
 pub fn Skin.first_meeting(s: Skin, pieces: Pieces, before: [Vec3], after: [Vec3], keep: f64) -> Option<Meeting> {
     let t = s.tree
     let first: Option<Meeting> = .None
@@ -98,14 +112,12 @@ pub fn Skin.first_meeting(s: Skin, pieces: Pieces, before: [Vec3], after: [Vec3]
             let (start, end) = t.range(j + 1 - t.leaves)
             for a in from..to {
                 let one = t.order[a]
+                if i != j && around(triangle_at(before, s.body.corners, one), triangle_at(after, s.body.corners, one)).gap2(t.boxes[j]) > keep * keep { continue }
                 for b in (if i == j { a + 1 } else { start })..end {
                     let other = t.order[b]
                     let (p, q) = (pieces.faces[one], pieces.faces[other])
                     if p != BENDS && p == q { continue }
-                    let pair = s.pair(one, other, before, after)
-                    let may_press = (p == BENDS && q == BENDS) || pair.joined
-                    let share = if may_press || !pair.near(keep) { 1.0 } else { pair.clear_share(keep, clear) }
-                    if may_press || (share < clear && s.close_at_rest(one, other)) { share = if pair.end.crosses(pair.other_end) { 0.0 } else { 1.0 } }
+                    let share = s.clear_way(one, other, p == BENDS && q == BENDS, before, after, keep, clear)
                     if share >= clear { continue }
                     clear = share
                     first = .Some(Meeting { share, one, other })

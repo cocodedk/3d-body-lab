@@ -1,6 +1,9 @@
 // Closes the gap between two pieces of skin with a band of triangles, so they become one closed surface.
 export const distance = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]))
 
+export const mean = (list, axis) => list.reduce((sum, point) => sum + point[axis], 0) / list.length
+export const middleOf = list => [0, 1, 2].map(axis => mean(list, axis))
+
 /** Every edge of every face as [start, end], in the direction its face goes around. */
 export const edgesOf = faces => faces.flatMap(face => face.map((start, i) => [start, face[(i + 1) % face.length]]))
 
@@ -42,7 +45,7 @@ export function openings(faces) {
  * walk around it the other way would cut it into other triangles.
  */
 export function bands(seams, placeOf) {
-  const sideOf = ([edge]) => Math.sign(Math.round(edge.reduce((sum, point) => sum + placeOf(point)[0], 0) / edge.length))
+  const sideOf = ([edge]) => Math.sign(Math.round(mean(edge.map(placeOf), 0)))
   const right = seams.filter(seam => sideOf(seam) < 0).flat(2)
   const mirrored = point => {
     const [x, y, z] = placeOf(point)

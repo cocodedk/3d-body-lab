@@ -76,10 +76,12 @@ export function makeBody({ mesh, weights, joints, suited, pattern }) {
   const [skin, suit] = triangles.map(part => part.map(triangle => triangle.map(point => places.get(point))))
   const standing = points.map(({ place }) => place)
   const before = [...places.keys()].map(point => mesh.points[point])
-  untangle(standing, [...skin, ...suit], before)
-  unfold(standing, [...skin, ...suit])
-  untangle(standing, [...skin, ...suit], before)
-  evened(points.map(({ own }) => own), [...skin, ...suit]).forEach((own, i) => {
+  const outside = [...skin, ...suit]
+  untangle(standing, outside, before)
+  unfold(standing, outside)
+  // Smoothing can press skin together again. The audit makes sure that this leaves no new fold.
+  untangle(standing, outside, before)
+  evened(points.map(({ own }) => own), outside).forEach((own, i) => {
     const pulls = rounded(own)
     points[i] = { place: points[i].place, bones: fill(pulls.map(([joint]) => numbers.get(joint))), weights: fill(pulls.map(([, share]) => share)) }
   })

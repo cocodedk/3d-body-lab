@@ -21,6 +21,7 @@ const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
 const NOT_STARTED = 'Limb Studio could not start. Please reload the page to try again.'
 const KEPT = 'Your last project could not be opened, so this is a new one. A copy of the old one is kept in this browser.'
+const KEPT_TOUCHING = 'In your last project, parts of the body pass through each other. That is no longer possible, so this is a new project. A copy of the old one is kept in this browser.'
 const SELECTED_RADIUS_METRES = 0.5
 
 const element = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
@@ -39,13 +40,14 @@ async function openSaved(editor: Editor, bodies: Bodies) {
     saved = await store.read()
   } catch (error) {
     console.error(error)
-    return { store: null, unreadable: false }
+    return { store: null }
   }
-  if (saved === undefined) return { store, unreadable: false }
+  if (saved === undefined) return { store }
   await bodies.load(editor.savedBody(saved))
-  const unreadable = !editor.load(saved)
-  if (unreadable) await store.keep(saved)
-  return { store, unreadable }
+  const result = editor.load(saved)
+  if (result === 'opened') return { store }
+  await store.keep(saved)
+  return { store, problem: result === 'touching' ? KEPT_TOUCHING : KEPT }
 }
 
 async function start() {
@@ -54,7 +56,7 @@ async function start() {
   const editor = openEditor(wasm)
   const core = makeCore(wasm)
   const bodies = makeBodies(editor)
-  const { store, unreadable } = await openSaved(editor, bodies)
+  const { store, problem } = await openSaved(editor, bodies)
   await bodies.load(editor.body())
 
   const viewport = makeViewport(element<HTMLCanvasElement>('#view'), core)
@@ -100,7 +102,7 @@ async function start() {
   }
   session.onChange(showStatus)
   showStatus()
-  if (unreadable) note(KEPT)
+  if (problem) note(problem)
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
     button.addEventListener('click', () => isView(button.dataset.view) && viewport.look(button.dataset.view))

@@ -14,18 +14,24 @@ pub fn wear(handle: u64, kind: u32, bytes: [u8]) -> i32 {
 @export("studio_body_sizes")
 pub fn body_sizes(handle: u64, kind: u32, mut out: [f64]) -> i32 {
     if out.len() != BODY_SIZES { return BAD_REQUEST }
-    let .Some(.Some(body)) = std.hot.try_with_box<limb.Editor, Option<limb.Body>>(handle) { e => e.worn(kind.to_u64()) } else { return NO_PROJECT }
-    out[0] = body.points.len().to_f64()
-    for i in 0..limb.BODY_PARTS { out[1 + i] = body.parts[i].to_f64() }
+    let .Some(.Some(sizes)) = std.hot.try_with_box<limb.Editor, Option<Vec<u64>>>(handle) { e =>
+        let .Some(skin) = e.skins[kind.to_u64()] else { return .None }
+        let all: Vec<u64> = [skin.body.points.len()]
+        for corners in skin.body.parts { all.push(corners) }
+        .Some(all)
+    } else { return NO_PROJECT }
+    for i in 0..sizes.len() { out[i] = sizes[i].to_f64() }
     OK
 }
 
 /// Writes the triangle corners: one part after the other.
 @export("studio_body_corners")
 pub fn body_corners(handle: u64, kind: u32, mut out: [u32]) -> i32 {
-    let .Some(.Some(body)) = std.hot.try_with_box<limb.Editor, Option<limb.Body>>(handle) { e => e.worn(kind.to_u64()) } else { return NO_PROJECT }
-    if body.corners.len() != out.len() { return BAD_REQUEST }
-    for i in 0..out.len() { out[i] = body.corners[i] }
+    let .Some(.Some(corners)) = std.hot.try_with_box<limb.Editor, Option<Vec<u32>>>(handle) { e =>
+        if e.skins[kind.to_u64()] is .Some(skin) { .Some(skin.body.corners.clone()) } else { .None }
+    } else { return NO_PROJECT }
+    if corners.len() != out.len() { return BAD_REQUEST }
+    for i in 0..out.len() { out[i] = corners[i] }
     OK
 }
 
