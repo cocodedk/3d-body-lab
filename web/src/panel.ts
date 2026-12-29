@@ -1,6 +1,6 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
-import { jointName, rowLabel, stopText, type Row } from './words'
+import { jointName, LOCKED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
@@ -17,6 +17,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: object,
 export function makePanel(panel: HTMLElement, session: Session) {
   const { editor } = session
   const stop = make('p', { className: 'stop', role: 'status' })
+  const notice = make('p', { className: 'hint' }, UNVERIFIED)
   /** After Escape the pointer may still hold the slider; its moves are ignored until the next press. */
   let ignoring = false
   let stopped: { row: Row; value: number } | null = null
@@ -76,12 +77,13 @@ export function makePanel(panel: HTMLElement, session: Session) {
     stopped = null
     say('')
     inputs = rows.map(row => makeRow(row, use))
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), stop)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), notice, stop)
     refresh()
   }
 
   function refresh() {
     const { angles, shape } = editor.values()
+    notice.hidden = !inputs.some(({ row }) => row.kind === 'motion' && editor.unverified(row.index))
     for (const { row, slider, number } of inputs) {
       const value = round((row.kind === 'motion' ? angles : shape)[row.index]! * row.scale)
       slider.value = String(value)
@@ -105,6 +107,8 @@ export function makePanel(panel: HTMLElement, session: Session) {
   return {
     show,
     ask,
+    /** What the panel says besides its numbers. */
+    notes: () => [...panel.querySelectorAll<HTMLElement>('p.hint:not([hidden]), p.stop')].map(note => note.textContent).filter(Boolean),
     /** Marks the movement whose handle shows in the view. */
     mark(row: Row) {
       for (const input of inputs) input.group.classList.toggle('marked', input.row === row)

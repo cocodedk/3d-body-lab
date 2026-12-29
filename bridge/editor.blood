@@ -77,6 +77,14 @@ pub fn reshape(handle: u64, control: u32, metres: f64, mut out: [f64]) -> i32 {
     done(.Some(write_applied(a, mut out)))
 }
 
+/// OK when the joint a movement belongs to uses movements together that were only measured one at a time.
+@export("studio_unverified")
+pub fn unverified(handle: u64, motion: u32) -> i32 {
+    done(std.hot.try_with_box<limb.Editor, bool>(handle) { e =>
+        motion.to_u64() < e.motions.len() && e.unverified(e.motions[motion.to_u64()].joint)
+    })
+}
+
 /// Writes the angles, then the measurements.
 @export("studio_values")
 pub fn values(handle: u64, mut out: [f64]) -> i32 {

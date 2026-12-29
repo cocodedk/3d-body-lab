@@ -49,3 +49,7 @@ The last joint of each finger and toe stands for its whole chain: a slip in an e
 ## Helper bones
 
 Each forearm has two extra bones, `ForearmMiddle` halfway and `ForearmEnd` at the wrist. They take half and all of the forearm twist, so the skin turns evenly between elbow and hand. They add no movement of their own.
+
+## Shared turns
+
+The torso turns at `Spine` and `Chest`, the neck at `Neck` and `Head`. Each joint takes half of the whole turn, about the same line, so the chest and the head end up at exactly the angle the artist set.

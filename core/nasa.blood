@@ -11,6 +11,10 @@ priv const ANY_POSTURE: str = "any"
 priv const SWING_FORWARD: Vec3 = Vec3 { x: -1.0, y: 0.0, z: 0.0 }
 priv const SWING_INWARD: Vec3 = Vec3 { x: 0.0, y: 0.0, z: -1.0 }
 priv const TWIST_INWARD: Vec3 = Vec3 { x: 0.0, y: -1.0, z: 0.0 }
+// And for the middle of the body.
+priv const LEAN_RIGHT: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 }
+priv const LEAN_LEFT: Vec3 = Vec3 { x: 0.0, y: 0.0, z: -1.0 }
+priv const FACE_LEFT: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }
 
 /// Movements a left and a right side both have, written once, for the left. Turns at one joint stand in their fixed order.
 ///
@@ -18,6 +22,7 @@ priv const TWIST_INWARD: Vec3 = Vec3 { x: 0.0, y: -1.0, z: 0.0 }
 priv fn sided_movements() -> Vec<Motion> {
     let hanging = "arm straight, hanging down"
     let level = "upper arm level and pointing forward, elbow bent square, forearm pointing up"
+    let standing = "standing straight"
     let thumb_up = "thumb on the forward side of a hanging arm"
     [
         nasa("shoulder-lift", "Shoulder", 0, SWING_FORWARD, end("extension", -70.0), end("flexion", 145.0), 342, hanging)
@@ -31,6 +36,31 @@ priv fn sided_movements() -> Vec<Motion> {
         nasa("forearm-turn", "Wrist", 0, TWIST_INWARD, end("supination", -80.0), end("pronation", 80.0), 343, thumb_up)
         nasa("wrist-bend", "Wrist", 1, SWING_INWARD, end("extension", -90.0), end("flexion", 60.0), 343, "hand in line with the forearm")
         nasa("wrist-side", "Wrist", 2, SWING_FORWARD, end("ulnar deviation", -25.0), end("radial deviation", 30.0), 343, "hand in line with the forearm")
+        nasa("hip-lift", "Hip", 0, SWING_FORWARD, end("extension", -15.0), end("flexion", 165.0), 341, standing)
+        nasa("hip-side", "Hip", 1, SWING_INWARD, end("abduction", -65.0), end("adduction", 20.0), 341, standing)
+        nasa("hip-turn", "Hip", 2, TWIST_INWARD, end("external rotation", -35.0), end("internal rotation", 35.0), 341, standing)
+        nasa("knee-bend", "Knee", 0, SWING_FORWARD, end("flexion", -125.0), end("extension", 0.0), 340, standing)
+        nasa("ankle-bend", "Ankle", 0, SWING_FORWARD, end("plantar flexion", -50.0), end("dorsiflexion", 25.0), 340, "foot flat on the floor")
+    ]
+}
+
+/// Movements of the torso and the neck. Each is the total; the bones of `SHARED` take half of it each.
+///
+/// Neck forward and back is missing on purpose: the source prints two ranges that contradict each other (docs/coverage.md).
+priv fn midline_movements() -> Vec<Motion> {
+    let upright = "upright, facing forward"
+    [
+        nasa("torso-bend", "Spine", 0, SWING_FORWARD, end("flexion", -45.0), end("extension", 15.0), 341, upright)
+        nasa("torso-side", "Spine", 1, LEAN_RIGHT, end("left lean", -40.0), end("right lean", 40.0), 341, upright)
+        nasa("torso-turn", "Spine", 2, FACE_LEFT, end("clockwise", -30.0), end("counterclockwise", 30.0), 341, upright)
+        Motion {
+            source: source(342, STUDY_1979)
+            ..nasa("neck-side", "Neck", 1, LEAN_LEFT, end("bend right", -35.0), end("bend left", 29.0), 342, upright)
+        }
+        Motion {
+            source: source(342, STUDY_1979)
+            ..nasa("neck-turn", "Neck", 2, FACE_LEFT, end("rotation right", -73.0), end("rotation left", 72.0), 342, upright)
+        }
     ]
 }
 

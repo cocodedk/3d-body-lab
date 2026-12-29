@@ -100,7 +100,7 @@ async function start() {
       name: 'describe',
       description: 'Says what is on the page right now: the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', selected: selection.joint(), joints: selection.joints, camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', selected: selection.joint(), joints: selection.joints, notes: panel.notes(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
     selection.tool,
     ...editTools(session, rows),

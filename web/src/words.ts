@@ -18,13 +18,29 @@ const MOVES: Record<string, Move> = {
   'forearm-turn': { plus: 'Palm down', minus: 'Palm up' },
   'wrist-bend': { plus: 'Bend in', minus: 'Bend back' },
   'wrist-side': { plus: 'To thumb', minus: 'To little finger' },
+  'hip-lift': { plus: 'Forward', minus: 'Back' },
+  'hip-side': { plus: 'Out', minus: 'In', flipped: true },
+  'hip-turn': { plus: 'Turn in', minus: 'Turn out' },
+  'knee-bend': { plus: 'Bend', flipped: true },
+  'ankle-bend': { plus: 'Toes up', minus: 'Toes down' },
+  'torso-bend': { plus: 'Forward', minus: 'Back', flipped: true },
+  'torso-side': { plus: 'To the right', minus: 'To the left' },
+  'torso-turn': { plus: 'Turn left', minus: 'Turn right' },
+  'neck-side': { plus: 'To the right', minus: 'To the left', flipped: true },
+  'neck-turn': { plus: 'Turn left', minus: 'Turn right' },
 }
 const SHAPES: Record<string, string> = { 'forearm-length': 'Forearm length' }
 const RULES: Record<string, string> = {
   'level-arm': 'A level arm cannot swing that far, so it stays where it was.',
   'arm-turn': 'The upper arm can turn only while it points straight forward. Set Forward to 90° before you turn it. Set the turn back to 0° before you move the arm away.',
+  'level-thigh': 'A level thigh cannot swing that far, so it stays where it was.',
 }
-const JOINTS: Record<string, string> = { Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist' }
+export const UNVERIFIED = 'Each of these limits is checked on its own. How far they go together is not verified.'
+/** What a joint cannot do yet, and why. */
+export const LOCKED: Record<string, string> = {
+  Neck: 'Forward and back is locked, because the source gives two ranges that contradict each other.',
+}
+const JOINTS: Record<string, string> = { Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist', Hip: 'hip', Knee: 'knee', Ankle: 'ankle', Spine: 'Torso' }
 const SIDES: Record<string, string> = { L: 'Left', R: 'Right' }
 const CENTIMETRES = 100
 

@@ -25,6 +25,9 @@ priv fn left_offsets() -> Vec<(str, Vec3)> {
     ]
 }
 
+/// Two joints that share one measured movement, half each, so together they turn by exactly the total.
+priv const SHARED: [(str, str); 2] = [("Spine", "Chest"), ("Neck", "Head")]
+
 /// The whole body in neutral, in the order of `body_joints`, then the helper bones. The right side is the left one mirrored.
 pub fn template() -> Vec<Bone> {
     let places: Map<str, Vec3> = Map.new()
@@ -39,7 +42,14 @@ pub fn template() -> Vec<Bone> {
     for joint in body_joints() {
         let parent: Option<u64> = if joint.parent.is_empty() { .None } else { .Some(numbers.get(joint.parent) ?? 0) }
         let _ = numbers.insert(joint.id.clone(), bones.len())
-        bones.push(own_bone(joint.id, parent, places.get(joint.id) ?? v3(std.f64.NAN, 0.0, 0.0)))
+        let bone = own_bone(joint.id, parent, places.get(joint.id) ?? v3(std.f64.NAN, 0.0, 0.0))
+        for (lower, upper) in SHARED {
+            if joint.id == lower || joint.id == upper {
+                bone.follows = lower.clone()
+                bone.halved = true
+            }
+        }
+        bones.push(bone)
     }
     for side in SIDES {
         let parent: Option<u64> = .Some(numbers.get("Elbow$side") ?? 0)

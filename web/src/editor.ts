@@ -46,6 +46,8 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
       applied(read(APPLIED_VALUES, (out, count) => core.studio_bend(handle, motion, degrees, out, count)), catalogue.rules),
     reshape: (control: number, metres: number) =>
       applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, metres, out, count)), catalogue.rules),
+    /** True when the joint of a movement uses movements together that were only measured one at a time. */
+    unverified: (motion: number) => core.studio_unverified(handle, motion) === OK,
     values() {
       const all = read(catalogue.motions.length + catalogue.controls.length, (out, count) => core.studio_values(handle, out, count)) ?? []
       return { angles: all.slice(0, catalogue.motions.length), shape: all.slice(catalogue.motions.length) }

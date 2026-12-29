@@ -6,8 +6,8 @@ One row for every movement an artist will be able to control, with its NASA page
 |---|---|
 | Requested | 102 |
 | With a NASA range | 30 |
-| Reviewed and in use | 14 |
-| With a NASA range, still locked | 16 |
+| Reviewed and in use | 29 |
+| With a NASA range, still locked | 1 |
 | Without a NASA range, locked in NASA only | 72 |
 
 **Reviewed** means the printed diagram was compared with the control and its direction was tested. **Pending: frame not calibrated** means the numbers are known but the control’s direction and starting pose are not tested yet. Both kinds of pending stay locked in both profiles.
@@ -31,7 +31,7 @@ These rows describe a movement the body already has, seen from another starting 
 |---|---|---|---|---|---|
 | 342 | Shoulder, interior / exterior transverse, 1979 | Seen from above, arm level and pointing forward. The arm swings level across the chest or outward and back | −45 / +135 | shoulder-lift with shoulder-side | In use as the rule `level-arm` |
 | 342 | Shoulder, lateral / medial, 1979 | Seen from the front, upper arm level and forward, elbow bent square, forearm pointing up. The forearm tips outward or across the chest | −46 / +91 | shoulder-turn, in this pose only | In use as the rule `arm-turn` |
-| 344 | Hip, interior / exterior transverse, 1979 | Seen from above, thigh level and pointing forward. The thigh swings level inward or outward | −30 / +35 | hip-lift with hip-side | Pending until C13 |
+| 344 | Hip, interior / exterior transverse, 1979 | Seen from above, thigh level and pointing forward. The thigh swings level inward or outward | −30 / +35 | hip-lift with hip-side | In use as the rule `level-thigh` |
 
 The hip’s own turn on page 341 is a twist of a standing leg. It is a different movement from the level swing on page 344, even though both include 35°.
 
@@ -50,12 +50,12 @@ NASA gives no tolerance for these poses. The studio counts a limb as level, or a
 
 | Movement | What it does | Degrees in source order | Page | State |
 |---|---|---|---|---|
-| torso-bend | Torso forward / back | −45 / +15 | 341 | Pending: frame not calibrated |
-| torso-side | Torso right / left | +40 / −40 | 341 | Pending: frame not calibrated |
-| torso-turn | Torso counterclockwise / clockwise | +30 / −30 | 341 | Pending: frame not calibrated |
+| torso-bend | Torso forward / back | −45 / +15 | 341 | Reviewed |
+| torso-side | Torso right / left | +40 / −40 | 341 | Reviewed |
+| torso-turn | Torso counterclockwise / clockwise | +30 / −30 | 341 | Reviewed |
 | neck-bend | Neck forward / back, 1979 | −34 / +65 and −65 / +34 | 342, 343 | Pending: sources conflict |
-| neck-side | Neck right / left, 1979 | −35 / +29 | 342, 343 | Pending: frame not calibrated |
-| neck-turn | Head turn right / left, 1979 | −73 / +72 | 342, 343 | Pending: frame not calibrated |
+| neck-side | Neck right / left, 1979 | −35 / +29 | 342, 343 | Reviewed |
+| neck-turn | Head turn right / left, 1979 | −73 / +72 | 342, 343 | Reviewed |
 | shoulder-lift.L | Shoulder forward / back | +145 / −70 | 342 | Reviewed |
 | shoulder-side.L | Shoulder out / in | −165 / +45 | 342 | Reviewed |
 | shoulder-turn.L | Upper arm turn out / in, 1979 | −46 / +91 | 342 | Reviewed |
@@ -63,11 +63,11 @@ NASA gives no tolerance for these poses. The studio counts a limb as level, or a
 | forearm-turn.L | Palm up / down | −80 / +80 | 343 | Reviewed |
 | wrist-bend.L | Wrist back / forward | −90 / +60 | 343 | Reviewed |
 | wrist-side.L | Wrist to thumb / to little finger | +30 / −25 | 343 | Reviewed |
-| hip-lift.L | Hip forward / back | +165 / −15 | 341 | Pending: frame not calibrated |
-| hip-side.L | Hip out / in | −65 / +20 | 341 | Pending: frame not calibrated |
-| hip-turn.L | Thigh turn in / out | +35 / −35 | 341 | Pending: frame not calibrated |
-| knee-bend.L | Knee bend / straighten | −125 / 0 | 340 | Pending: frame not calibrated |
-| ankle-bend.L | Foot up / down | +25 / −50 | 340 | Pending: frame not calibrated |
+| hip-lift.L | Hip forward / back | +165 / −15 | 341 | Reviewed |
+| hip-side.L | Hip out / in | −65 / +20 | 341 | Reviewed |
+| hip-turn.L | Thigh turn in / out | +35 / −35 | 341 | Reviewed |
+| knee-bend.L | Knee bend / straighten | −125 / 0 | 340 | Reviewed |
+| ankle-bend.L | Foot up / down | +25 / −50 | 340 | Reviewed |
 | shoulder-lift.R | Shoulder forward / back | +145 / −70 | 342 | Reviewed |
 | shoulder-side.R | Shoulder out / in | −165 / +45 | 342 | Reviewed |
 | shoulder-turn.R | Upper arm turn out / in, 1979 | −46 / +91 | 342 | Reviewed |
@@ -75,11 +75,11 @@ NASA gives no tolerance for these poses. The studio counts a limb as level, or a
 | forearm-turn.R | Palm up / down | −80 / +80 | 343 | Reviewed |
 | wrist-bend.R | Wrist back / forward | −90 / +60 | 343 | Reviewed |
 | wrist-side.R | Wrist to thumb / to little finger | +30 / −25 | 343 | Reviewed |
-| hip-lift.R | Hip forward / back | +165 / −15 | 341 | Pending: frame not calibrated |
-| hip-side.R | Hip out / in | −65 / +20 | 341 | Pending: frame not calibrated |
-| hip-turn.R | Thigh turn in / out | +35 / −35 | 341 | Pending: frame not calibrated |
-| knee-bend.R | Knee bend / straighten | −125 / 0 | 340 | Pending: frame not calibrated |
-| ankle-bend.R | Foot up / down | +25 / −50 | 340 | Pending: frame not calibrated |
+| hip-lift.R | Hip forward / back | +165 / −15 | 341 | Reviewed |
+| hip-side.R | Hip out / in | −65 / +20 | 341 | Reviewed |
+| hip-turn.R | Thigh turn in / out | +35 / −35 | 341 | Reviewed |
+| knee-bend.R | Knee bend / straighten | −125 / 0 | 340 | Reviewed |
+| ankle-bend.R | Foot up / down | +25 / −50 | 340 | Reviewed |
 | foot-roll.L | Foot roll in / out | — | — | No NASA row |
 | index-base-bend.L | Index finger, knuckle bend | — | — | No NASA row |
 | index-base-spread.L | Index finger, spread | — | — | No NASA row |

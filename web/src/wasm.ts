@@ -15,6 +15,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_redo(handle: bigint): number
   studio_can_undo(handle: bigint): number
   studio_can_redo(handle: bigint): number
+  studio_unverified(handle: bigint, motion: number): number
   studio_bend(handle: bigint, motion: number, degrees: number, out: number, count: number): number
   studio_reshape(handle: bigint, control: number, metres: number, out: number, count: number): number
   studio_values(handle: bigint, out: number, count: number): number

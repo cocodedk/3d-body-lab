@@ -16,6 +16,7 @@ priv fn end_cases() -> Vec<EndCase> {
     for c in sided_cases() {
         for side in SIDES { all.push(on_side(c, side)) }
     }
+    for c in midline_cases() { all.push(c.clone()) }
     all
 }
 
@@ -62,7 +63,7 @@ test "a movement leaves its joint and everything it does not carry where they we
     for c in end_cases() {
         let e = start_of(c)
         let still = e.frames()
-        turn(mut e, c.id, c.high)
+        turn(mut e, c.id, if c.high == 0.0 { c.low } else { c.high })
         let moved = e.frames()
         let joint = e.motions[e.movement(c.id) ?? 0].joint
         let turning = bone_number(bones, joint) ?? 0

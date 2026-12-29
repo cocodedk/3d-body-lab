@@ -6,6 +6,7 @@ pub fn movements() -> Vec<Motion> {
     for m in sided_movements() {
         for side in SIDES { all.push(m.on(side)) }
     }
+    for m in midline_movements() { all.push(m.clone()) }
     all
 }
 

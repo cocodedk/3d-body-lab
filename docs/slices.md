@@ -73,14 +73,14 @@ If P05 proceeds with an unavailable tool, append “Deferred P03 — reason” o
 | ☑ C09 | C08 | Map shoulder rotation in reviewed postures | Overlapping allowances cannot accumulate |
 | ☑ C10 | C09 | Distribute forearm twist | Off-axis palm marker reaches the signed angle on both sides with elbow fixed |
 | ☑ C11 | C10 | Add wrist flexion and deviation | Radial movement follows the thumb |
-| ☐ C12 | C11 | Add hip flexion and abduction | Pelvis stays fixed through each sweep |
-| ☐ C13 | C12 | Add hip rotation and transverse checks | Only applicable rules activate |
-| ☐ C14 | C13 | Add knee hinge | Extension stops at neutral |
-| ☐ C15 | C14 | Add ankle pitch | Heel and toe follow the foot |
-| ☐ C16 | C15 | Distribute torso bending and twist | Measured totals match source limits |
-| ☐ C17 | C16 | Add reviewed neck axes | Asymmetric turns survive save and reload |
-| ☐ C18 | C17 | Validate combined rotations | Order independence, posture boundaries and atomic rejection pass the [combined rotation checks](motion.md#combined-rotation-decisions) |
-| ☐ C19 | C18 | Distinguish combined reach from independent checks | Unverified combinations display the notice without claiming anatomical validity |
+| ☑ C12 | C11 | Add hip flexion and abduction | Pelvis stays fixed through each sweep |
+| ☑ C13 | C12 | Add hip rotation and transverse checks | Only applicable rules activate |
+| ☑ C14 | C13 | Add knee hinge | Extension stops at neutral |
+| ☑ C15 | C14 | Add ankle pitch | Heel and toe follow the foot |
+| ☑ C16 | C15 | Distribute torso bending and twist | Measured totals match source limits |
+| ☑ C17 | C16 | Add reviewed neck axes | Asymmetric turns survive save and reload |
+| ☑ C18 | C17 | Validate combined rotations | Order independence, posture boundaries and atomic rejection pass the [combined rotation checks](motion.md#combined-rotation-decisions) |
+| ☑ C19 | C18 | Distinguish combined reach from independent checks | Unverified combinations display the notice without claiming anatomical validity |
 
 ## D Hands, feet and coverage
 

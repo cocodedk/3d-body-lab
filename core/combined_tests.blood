@@ -1,0 +1,58 @@
+namespace limb
+
+test "two movements of one joint give the same pose in either order" {
+    let one = Editor.new()
+    turn(mut one, "wrist-bend.R", 20.0)
+    turn(mut one, "wrist-side.R", 10.0)
+    let two = Editor.new()
+    turn(mut two, "wrist-side.R", 10.0)
+    turn(mut two, "wrist-bend.R", 20.0)
+    assert one.frames() == two.frames()
+    assert place(one, "Wrist.R").turn != place(Editor.new(), "Wrist.R").turn
+}
+
+test "a set pose counts up to ten degrees away and no further" {
+    let edges: Vec<(f64, bool)> = [(80.01, true), (79.99, false), (99.99, true), (100.01, false)]
+    for (lift, free) in edges {
+        let e = Editor.new()
+        turn(mut e, "shoulder-lift.L", lift)
+        assert (asked(mut e, "shoulder-turn.L", 20.0).stop == .Free) == free
+    }
+}
+
+test "a level thigh keeps to the level-thigh range and a standing leg to its own" {
+    for side in SIDES {
+        let e = Editor.new()
+        assert asked(mut e, "hip-side$side", -65.0).stop == .Free
+        assert asked(mut e, "hip-turn$side", 35.0).stop == .Free
+        turn(mut e, "hip-side$side", 0.0)
+        turn(mut e, "hip-lift$side", 90.0)
+        assert asked(mut e, "hip-side$side", -35.0).stop == .Free
+        let far = asked(mut e, "hip-side$side", -36.0)
+        assert refused(e, far, "level-thigh$side") && far.value == -35.0
+    }
+}
+
+test "movements measured one at a time are called unverified together" {
+    let e = Editor.new()
+    turn(mut e, "hip-lift.L", 40.0)
+    assert !e.unverified("Hip.L")
+    turn(mut e, "hip-side.L", -20.0)
+    assert e.unverified("Hip.L") && !e.unverified("Hip.R")
+    // Measured as a level thigh, and as an upper arm that points ahead.
+    turn(mut e, "hip-lift.L", 90.0)
+    turn(mut e, "shoulder-lift.L", 90.0)
+    turn(mut e, "shoulder-turn.L", 30.0)
+    assert !e.unverified("Hip.L") && !e.unverified("Shoulder.L")
+}
+
+test "uneven neck limits survive saving" {
+    let e = Editor.new()
+    turn(mut e, "neck-turn", -80.0)
+    turn(mut e, "neck-side", 40.0)
+    let opened = Editor.new()
+    opened.load(e.save())?
+    assert opened.doc == e.doc
+    assert opened.doc.angles[opened.movement("neck-turn") ?? 0] == -73.0
+    assert opened.doc.angles[opened.movement("neck-side") ?? 0] == 29.0
+}
