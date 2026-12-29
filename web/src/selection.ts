@@ -4,12 +4,14 @@ import type { Panel } from './panel'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
 import { jointName, regionOf } from './names'
-import type { Row } from './words'
+import { ALSO_HERE, NO_PART, type Row } from './words'
 
 const FIRST_JOINT = 'Elbow.R'
 const WHOLE_BODY = 'Pelvis'
 
-export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Session, figure: Figure, panel: Panel, redraw: () => void) {
+interface Parts { list: HTMLSelectElement; find: HTMLInputElement; nothing: HTMLElement }
+
+export function makeSelection({ list, find, nothing }: Parts, rows: Row[], session: Session, figure: Figure, panel: Panel, redraw: () => void) {
   const movements = rows.filter(row => row.kind === 'motion')
   const joints = [...new Set([WHOLE_BODY, ...rows.map(row => row.joint)])]
   let selected = FIRST_JOINT
@@ -23,16 +25,29 @@ export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Ses
     redraw()
   }
 
+  /** A button for each of the parts that lie close together, except the selected one. */
+  function alsoHere(together: string[]) {
+    const also = Object.assign(document.createElement('div'), { className: 'also', hidden: together.length < 2 })
+    const buttons = together.slice(1).map(joint => {
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: jointName(joint) })
+      button.addEventListener('click', () => select(joint, together.filter(other => other !== joint)))
+      return button
+    })
+    also.append(ALSO_HERE, ...buttons)
+    return also
+  }
+
   /** A measurement has no handle, so the last movement keeps it. */
   const use = (row: Row) => { if (row.kind === 'motion') give(row) }
 
-  function select(joint: string) {
+  /** `others` are parts that lie beside the one an artist clicked. */
+  function select(joint: string, others: string[] = []) {
     session.finish()
     // A turn of the upper arm swings the bent forearm, so an artist looks for it at the elbow too.
     const swing = joint.replace('Elbow', 'shoulder-turn')
     selected = joint
     list.value = joint
-    panel.show(joint, rows.filter(row => row.joint === joint || row.id === swing), use)
+    panel.show(joint, rows.filter(row => row.joint === joint || row.id === swing), alsoHere([joint, ...others]), use)
     give(movements.find(row => row.joint === joint))
   }
 
@@ -43,6 +58,26 @@ export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Ses
     region.append(new Option(jointName(joint), joint))
   }
   list.addEventListener('change', () => select(list.value))
+
+  const shown = () => [...list.options].filter(option => !option.hidden)
+  /** Hides the parts whose side and name do not hold every typed word. The selection stays. */
+  function filter() {
+    const words = find.value.toLowerCase().split(/\s+/)
+    for (const region of list.querySelectorAll('optgroup')) {
+      const options = [...region.querySelectorAll('option')]
+      for (const option of options) {
+        const name = `${region.label} ${option.text}`.toLowerCase()
+        option.hidden = !words.every(word => name.includes(word))
+      }
+      region.hidden = options.every(option => option.hidden)
+    }
+    nothing.textContent = shown().length ? '' : NO_PART
+  }
+  find.addEventListener('input', filter)
+  find.addEventListener('keydown', event => {
+    const first = shown()[0]
+    if (event.key === 'Enter' && first) select(first.value)
+  })
   select(FIRST_JOINT)
 
   const tool: Tool = {
@@ -56,5 +91,5 @@ export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Ses
       return { ok: true, selected }
     },
   }
-  return { joints, joint: () => selected, movement: () => movement, tool }
+  return { joints, select, joint: () => selected, movement: () => movement, tool }
 }

@@ -22,6 +22,7 @@ export interface Stop { stop: 'low' | 'free' | 'high' | 'pose' | 'locked' | 'tou
 export interface Applied extends Stop { value: number }
 
 const FRAME_VALUES = 7
+const RAY_VALUES = 6
 export const PLACE_VALUES = 3
 const STOP_VALUES = 3
 const APPLIED_VALUES = 1 + STOP_VALUES
@@ -114,6 +115,15 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     },
     /** Where every one of the points of the open body is, three numbers each. */
     surface: (points: number) => lend(Float32Array, points * PLACE_VALUES, at => { core.studio_surface(handle, at, points * PLACE_VALUES) }),
+    /** The joints whose skin shows along lines of sight, six numbers each; what the first line meets comes first. */
+    pick(lines: number[]) {
+      let found: number[] | null = null
+      lend(Float64Array, lines.length, address => {
+        found = read(1 + lines.length / RAY_VALUES, (out, count) => core.studio_pick(handle, address, lines.length, out, count))
+      }, lines)
+      const [count = 0, ...bones] = (found as number[] | null) ?? []
+      return bones.slice(0, count).map(bone => catalogue.bones[bone]!.joint)
+    },
     /** The degrees a pointer ray asks for, or null when it runs along the plane the joint turns in. */
     point(motion: number, eye: number[], toward: number[], previous: number) {
       let degrees: number[] | null = null

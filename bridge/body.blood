@@ -46,6 +46,22 @@ pub fn height(handle: u64) -> f64 {
 @export("studio_place_on_floor")
 pub fn place_on_floor(handle: u64) -> i32 { done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.place_on_floor() }) }
 
+/// Writes how many joints show along lines of sight, then their places in the list of bones. A line is an eye and a way.
+@export("studio_pick")
+pub fn pick(handle: u64, lines: [f64], mut out: [f64]) -> i32 {
+    let count = lines.len() / RAY_VALUES
+    if lines.len() % RAY_VALUES != 0 || out.len() != 1 + count { return BAD_REQUEST }
+    let rays: Vec<(limb.Vec3, limb.Vec3)> = []
+    for i in 0..count {
+        let at = i * RAY_VALUES
+        rays.push((limb.v3(lines[at], lines[at + 1], lines[at + 2]), limb.v3(lines[at + 3], lines[at + 4], lines[at + 5])))
+    }
+    let .Some(joints) = std.hot.try_with_box_mut<limb.Editor, Vec<u64>>(handle) { mut e => e.picked(rays) } else { return NO_PROJECT }
+    out[0] = joints.len().to_f64()
+    for i in 0..joints.len() { out[1 + i] = joints[i].to_f64() }
+    OK
+}
+
 /// Writes where every point of the open body is, three numbers each.
 @export("studio_surface")
 pub fn surface(handle: u64, mut out: [f32]) -> i32 {

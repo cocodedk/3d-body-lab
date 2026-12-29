@@ -10,6 +10,8 @@ const SHAPES: Record<string, string> = {
   'torso-length': 'Torso length', 'shoulder-width': 'Shoulder width', 'hip-width': 'Hip width', size: 'Size',
   'hand-size': 'Hand size', 'foot-size': 'Foot size', 'head-size': 'Head size', 'chest-girth': 'Chest', 'waist-girth': 'Waist', 'hip-girth': 'Hips', muscle: 'Arm and leg muscle',
 }
+export const ALSO_HERE = 'Also here:'
+export const NO_PART = 'No body part has that name. Try “left hand” or “knee”.'
 export const LINK_SIDES = 'Link sides'
 export const LINK_HINT = 'While this is on, the left and the right side change by the same amount.'
 export const ON_FLOOR = 'The body already stands on the floor.'

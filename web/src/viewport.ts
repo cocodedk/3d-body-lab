@@ -43,6 +43,8 @@ export function makeViewport(canvas: HTMLCanvasElement, core: Core) {
   function moveEye(eye: number[]) {
     camera.position.fromArray(eye)
     controls.update()
+    // A click can come before the next picture is drawn.
+    camera.updateMatrixWorld()
     draw()
   }
 

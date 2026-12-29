@@ -13,7 +13,6 @@
     <button type="button" id="undo" disabled>Undo</button>
     <button type="button" id="redo" disabled>Redo</button>
     <label>Body <select id="body"></select></label>
-    <label>Body part <select id="part"></select></label>
     <label>Ranges
       <select id="ranges">
         <option value="nasa">NASA only</option>
@@ -23,10 +22,17 @@
     <span class="hint" id="status" role="status"></span>
   </header>
   <main>
-    <div id="stage">
-      <canvas id="view" aria-label="3D view. Drag to look around, scroll to zoom, right-drag to move sideways."></canvas>
-      <section id="panel" aria-label="Selected part" hidden></section>
-      <p id="message" role="alert" hidden></p>
+    <div class="work">
+      <aside id="parts" aria-label="Body parts">
+        <input type="search" id="find" placeholder="Find a body part" aria-label="Find a body part">
+        <select id="part" size="2" aria-label="Body part"></select>
+        <p class="hint" id="no-part" role="status"></p>
+      </aside>
+      <div id="stage">
+        <canvas id="view" aria-label="3D view. Click a part of the body to select it, drag to look around, scroll to zoom, right-drag to move sideways."></canvas>
+        <section id="panel" aria-label="Selected part" hidden></section>
+        <p id="message" role="alert" hidden></p>
+      </div>
     </div>
     <nav class="bar" aria-label="View">
       <button type="button" data-view="front">Front</button>

@@ -1,0 +1,49 @@
+namespace limb
+
+/// How many times `toward` a ray goes before it meets the triangle, from either side. None when it goes past.
+pub fn Triangle.met(t: Triangle, eye: Vec3, toward: Vec3) -> Option<f64> {
+    let (ab, ac) = (t.b.minus(t.a), t.c.minus(t.a))
+    let across = toward.cross(ac)
+    let slope = ab.dot(across)
+    if slope == 0.0 { return .None }
+    let from = eye.minus(t.a)
+    let u = from.dot(across) / slope
+    let around = from.cross(ab)
+    let v = toward.dot(around) / slope
+    let ahead = ac.dot(around) / slope
+    if u < 0.0 || v < 0.0 || u + v > 1.0 || ahead <= 0.0 { .None } else { .Some(ahead) }
+}
+
+/// The joints whose skin shows along lines of sight, in the order of the lines and each one once.
+pub fn Editor.picked(mut e: Editor, rays: [(Vec3, Vec3)]) -> Vec<u64> {
+    let joints: Vec<u64> = []
+    let points = e.surface() ?? return joints
+    let .Some(skin) = e.skins[e.doc.kind] else { return joints }
+    let bones = template(e.doc.kind)
+    let movable = [e.motions.any({ m => m.joint == b.joint }) for b in bones]
+    for (eye, toward) in rays {
+        let (nearest, seen): (f64, Option<u64>) = (std.f64.INFINITY, .None)
+        for i in 0..skin.body.corners.len() / 3 {
+            if triangle_at(points, skin.body.corners, i).met(eye, toward) is .Some(ahead) && ahead < nearest {
+                nearest = ahead
+                seen = .Some(i)
+            }
+        }
+        if seen is .Some(i) {
+            let joint = joint_for(bones, movable, skin.bone_under(i))
+            if !joints.contains(joint) { joints.push(joint) }
+        }
+    }
+    joints
+}
+
+/// The joint an artist bends to move the skin of a bone. The helper in a shoulder stands for the shoulder. Any other bone
+/// without a movement of its own belongs to the one it hangs from, and in the end to the whole body.
+priv fn joint_for(bones: [Bone], movable: [bool], bone: u64) -> u64 {
+    let at = bone
+    loop {
+        let followed = bone_number(bones, bones[at].follows) ?? at
+        if movable[followed] && bones[at].turns == ALL_TURNS && bones[followed].parent == bones[at].parent { return followed }
+        at = bones[at].parent ?? return at
+    }
+}

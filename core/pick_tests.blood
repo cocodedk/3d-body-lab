@@ -1,0 +1,42 @@
+namespace limb
+
+priv const STRAIGHT_BACK: Vec3 = Vec3 { x: 0.0, y: 0.0, z: -1.0 }
+
+/// A line of sight from in front of the body, straight back.
+priv fn sight(x: f64, y: f64) -> (Vec3, Vec3) { (v3(x, y, 3.0), STRAIGHT_BACK) }
+
+priv fn seen(mut e: Editor, rays: [(Vec3, Vec3)]) -> Vec<str> {
+    let bones = template(NEUTRAL)
+    [bones[i].joint.clone() for i in e.picked(rays)]
+}
+
+/// Plates of 10 cm, one above the other, each on a bone of its own. The first is at the height of 10 cm.
+priv fn stack(joints: [str]) -> Editor {
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
+    for i in 0..joints.len() {
+        let low = 0.1 + i.to_f64() * 0.1
+        add_box(mut body, joints[i], v3(0.0, low, 0.0), v3(0.1, low + 0.1, 0.1))
+    }
+    let e = Editor.new()
+    e.wear(NEUTRAL, body)
+    e
+}
+
+test "the skin under a line of sight gives the joint an artist bends there" {
+    let cases: [(str, str); 10] = [
+        ("Elbow.L", "Elbow.L"), ("ForearmMiddle.L", "Elbow.L"), ("ForearmEnd.R", "Elbow.R"), ("ShoulderMiddle.R", "Shoulder.R"), ("Wrist.L", "Wrist.L")
+        ("IndexTip.L", "Index3.L"), ("Chest", "Spine"), ("Head", "Neck"), ("EyeFront.R", "Eye.R"), ("Pelvis", "Pelvis")
+    ]
+    let e = stack([c.0.clone() for c in cases])
+    for i in 0..cases.len() { assert seen(mut e, [sight(0.05, 0.15 + i.to_f64() * 0.1)]) == [cases[i].1.clone()] }
+}
+
+test "the nearest skin wins, each joint comes once and a line past the body gives nothing" {
+    let e = stack(["Knee.L", "Ankle.L"])
+    assert seen(mut e, [sight(0.05, 0.05)]).is_empty() && seen(mut e, [(v3(0.05, 0.15, -3.0), STRAIGHT_BACK)]).is_empty()
+    assert seen(mut e, [sight(0.05, 0.05), sight(0.05, 0.22), sight(0.05, 0.18), sight(0.05, 0.25)]) == ["Ankle.L", "Knee.L"]
+    // Along the stack only the first plate shows.
+    assert seen(mut e, [(v3(0.05, 1.0, 0.04), v3(0.0, -1.0, 0.0))]) == ["Ankle.L"]
+    let bare = Editor.new()
+    assert bare.picked([sight(0.0, 1.0)]).is_empty()
+}

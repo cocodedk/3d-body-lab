@@ -82,11 +82,11 @@ export function makePanel(panel: HTMLElement, session: Session) {
   }
   let inputs: ReturnType<typeof makeRow>[] = []
 
-  /** Fills the panel with the controls of one joint. `use` hears which one the artist works with. */
-  function show(joint: string, rows: Row[], use: (row: Row) => void) {
+  /** Fills the panel with the controls of one joint, `also` under its name. `use` hears which one the artist works with. */
+  function show(joint: string, rows: Row[], also: HTMLElement, use: (row: Row) => void) {
     say('')
     inputs = rows.map(row => makeRow(row, use))
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, stop)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), also, ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, stop)
     refresh()
   }
 
