@@ -1,7 +1,7 @@
 namespace bridge
 
 priv const NO_PROJECT: i32 = 2
-priv const APPLIED_VALUES: u64 = 2
+priv const APPLIED_VALUES: u64 = 3
 priv const FRAME_VALUES: u64 = 7
 
 /// Opens an empty project and returns its handle, 0 when there is no room.
@@ -53,12 +53,14 @@ pub fn can_undo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, boo
 @export("studio_can_redo")
 pub fn can_redo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.can_redo() }) }
 
-/// Writes the applied value, then -1, 0 or 1 for the low end, no stop or the high end.
+/// Writes the applied value, then -1, 0, 1, 2 or 3 for the low end, no stop, the high end, a rule or a
+/// locked range, then which rule.
 priv fn write_applied(applied: Option<limb.Applied>, mut out: [f64]) -> bool {
     let .Some(a) = applied else { return false }
     if out.len() != APPLIED_VALUES { return false }
     out[0] = a.value
-    out[1] = match a.stop { .Low => -1.0, .Free => 0.0, .High => 1.0 }
+    out[1] = match a.stop { .Low => -1.0, .Free => 0.0, .High => 1.0, .Pose { .. } => 2.0, .Locked => 3.0 }
+    out[2] = match a.stop { .Pose { rule } => rule.to_f64(), _ => 0.0 }
     true
 }
 
@@ -74,6 +76,24 @@ pub fn reshape(handle: u64, control: u32, metres: f64, mut out: [f64]) -> i32 {
     let applied = std.hot.try_with_box_mut<limb.Editor, Option<limb.Applied>>(handle) { mut e => e.reshape(control.to_u64(), metres) }
     let .Some(a) = applied else { return NO_PROJECT }
     done(.Some(write_applied(a, mut out)))
+}
+
+/// OK when ranges from outside NASA are open.
+@export("studio_extended")
+pub fn extended(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.doc.extended }) }
+
+/// Opens (1) or locks (0) them as one undo step. BAD_REQUEST when nothing changed.
+@export("studio_choose_ranges")
+pub fn choose_ranges(handle: u64, extended: u32) -> i32 {
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.choose_ranges(extended != 0) })
+}
+
+/// OK when the joint a movement belongs to uses movements together that were only measured one at a time.
+@export("studio_unverified")
+pub fn unverified(handle: u64, motion: u32) -> i32 {
+    done(std.hot.try_with_box<limb.Editor, bool>(handle) { e =>
+        motion.to_u64() < e.motions.len() && e.unverified(e.motions[motion.to_u64()].joint)
+    })
 }
 
 /// Writes the angles, then the measurements.

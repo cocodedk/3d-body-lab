@@ -62,41 +62,41 @@ If P05 proceeds with an unavailable tool, append “Deferred P03 — reason” o
 |---|---|---|---|
 | ☑ C01 | B12 | Create coverage register from motion ledger | Every row has a status and page |
 | ☑ C02 | C01 | Review neck discrepancy and transverse starting poses | Document evidence or explicit pending flags |
-| ☐ C03 | C02 | Build pelvis, spine and head chain | Moving root carries every child once |
-| ☐ C20 | C03 | Define neutral mannequin landmark coordinates | Independent reference records crown, soles, pivots, side markers and metre scale |
-| ☐ C04 | C20 | Add bilateral arm and leg chains | Neutral landmarks match C20 |
-| ☐ C21 | C04 | Toggle floor, skeleton and timing readout | Visibility changes preserve world coordinates and authored values |
-| ☐ C05 | C21 | Calibrate mirrored joint frames | Named flexion follows the correct direction on both sides |
-| ☐ C06 | C05 | Generate endpoint tests from reviewed records | Assert expected signed angles using independently reviewed cases as each control lands |
-| ☐ C07 | C06 | Clone elbow controls to left side | Either elbow can move independently |
-| ☐ C08 | C07 | Apply shoulder elevation in both planes | Front and side landmark tests pass |
-| ☐ C09 | C08 | Map shoulder rotation in reviewed postures | Overlapping allowances cannot accumulate |
-| ☐ C10 | C09 | Distribute forearm twist | Off-axis palm marker reaches the signed angle on both sides with elbow fixed |
-| ☐ C11 | C10 | Add wrist flexion and deviation | Radial movement follows the thumb |
-| ☐ C12 | C11 | Add hip flexion and abduction | Pelvis stays fixed through each sweep |
-| ☐ C13 | C12 | Add hip rotation and transverse checks | Only applicable rules activate |
-| ☐ C14 | C13 | Add knee hinge | Extension stops at neutral |
-| ☐ C15 | C14 | Add ankle pitch | Heel and toe follow the foot |
-| ☐ C16 | C15 | Distribute torso bending and twist | Measured totals match source limits |
-| ☐ C17 | C16 | Add reviewed neck axes | Asymmetric turns survive save and reload |
-| ☐ C18 | C17 | Validate combined rotations | Order independence, posture boundaries and atomic rejection pass the [combined rotation checks](motion.md#combined-rotation-decisions) |
-| ☐ C19 | C18 | Distinguish combined reach from independent checks | Unverified combinations display the notice without claiming anatomical validity |
+| ☑ C03 | C02 | Build pelvis, spine and head chain | Moving root carries every child once |
+| ☑ C20 | C03 | Define neutral mannequin landmark coordinates | Independent reference records crown, soles, pivots, side markers and metre scale |
+| ☑ C04 | C20 | Add bilateral arm and leg chains | Neutral landmarks match C20 |
+| ☑ C21 | C04 | Toggle floor, skeleton and timing readout | Visibility changes preserve world coordinates and authored values |
+| ☑ C05 | C21 | Calibrate mirrored joint frames | Named flexion follows the correct direction on both sides |
+| ☑ C06 | C05 | Generate endpoint tests from reviewed records | Assert expected signed angles using independently reviewed cases as each control lands |
+| ☑ C07 | C06 | Clone elbow controls to left side | Either elbow can move independently |
+| ☑ C08 | C07 | Apply shoulder elevation in both planes | Front and side landmark tests pass |
+| ☑ C09 | C08 | Map shoulder rotation in reviewed postures | Overlapping allowances cannot accumulate |
+| ☑ C10 | C09 | Distribute forearm twist | Off-axis palm marker reaches the signed angle on both sides with elbow fixed |
+| ☑ C11 | C10 | Add wrist flexion and deviation | Radial movement follows the thumb |
+| ☑ C12 | C11 | Add hip flexion and abduction | Pelvis stays fixed through each sweep |
+| ☑ C13 | C12 | Add hip rotation and transverse checks | Only applicable rules activate |
+| ☑ C14 | C13 | Add knee hinge | Extension stops at neutral |
+| ☑ C15 | C14 | Add ankle pitch | Heel and toe follow the foot |
+| ☑ C16 | C15 | Distribute torso bending and twist | Measured totals match source limits |
+| ☑ C17 | C16 | Add reviewed neck axes | Asymmetric turns survive save and reload |
+| ☑ C18 | C17 | Validate combined rotations | Order independence, posture boundaries and atomic rejection pass the [combined rotation checks](motion.md#combined-rotation-decisions) |
+| ☑ C19 | C18 | Distinguish combined reach from independent checks | Unverified combinations display the notice without claiming anatomical validity |
 
 ## D Hands, feet and coverage
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ D01 | C19 | Inventory missing independent axes | Every digit and unsupported motion has a register entry |
-| ☐ D02 | D01 | Research supplemental ranges per missing axis | Each entry has a reviewed source or explicit gap |
-| ☐ D03 | D02 | Build one index finger chain | Knuckle motion carries its descendants |
-| ☐ D04 | D03 | Expand fingers across both hands | Each finger bends independently with labelled Extended test bounds |
-| ☐ D05 | D04 | Build opposed thumb frames | Thumb movement mirrors anatomically |
-| ☐ D06 | D05 | Build individual toe chains | Each toe moves without its neighbour |
-| ☐ D10 | D06 | Bind individual finger and toe controls | Every listed segment can move under its allowed profile or has an explicit locked reason |
-| ☐ D11 | D10 | Bind finger spread and thumb opposition | Check direction, bounds and isolation on each side |
-| ☐ D07 | D11 | Expose reviewed or artist-defined foot roll | Unsupported roll locks in NASA only |
-| ☐ D08 | D07 | Add source badges and profile switching | Preview changes before resetting unsupported axes |
-| ☐ D09 | D08 | Audit coverage on both sides | Report unverified axes separately from verified ones |
+| ☑ D01 | C19 | Inventory missing independent axes | Every digit and unsupported motion has a register entry |
+| ☑ D02 | D01 | Research supplemental ranges per missing axis | Each entry has a reviewed source or explicit gap |
+| ☑ D03 | D02 | Build one index finger chain | Knuckle motion carries its descendants |
+| ☑ D04 | D03 | Expand fingers across both hands | Each finger bends independently with labelled Extended test bounds |
+| ☑ D05 | D04 | Build opposed thumb frames | Thumb movement mirrors anatomically |
+| ☑ D06 | D05 | Build individual toe chains | Each toe moves without its neighbour |
+| ☑ D10 | D06 | Bind individual finger and toe controls | Every listed segment can move under its allowed profile or has an explicit locked reason |
+| ☑ D11 | D10 | Bind finger spread and thumb opposition | Check direction, bounds and isolation on each side |
+| ☑ D07 | D11 | Expose reviewed or artist-defined foot roll | Unsupported roll locks in NASA only |
+| ☑ D08 | D07 | Add source badges and profile switching | Preview changes before resetting unsupported axes |
+| ☑ D09 | D08 | Audit coverage on both sides | Report unverified axes separately from verified ones |
 
 ## L Body contact
 

@@ -4,6 +4,10 @@ namespace limb
 @derive(Eq, Show, std.Json)
 pub struct Source { pub document: str, pub table: str, pub page: u64, pub study: str }
 
+/// Who stands behind a range. Only NASA's own ranges are open from the start.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Basis { Nasa, Published, Studio }
+
 @derive(Copy, Eq, Show, std.Json)
 pub enum Review { Reviewed, Pending }
 
@@ -24,8 +28,17 @@ pub struct Motion {
     pub neutral: str
     pub posture: str
     pub condition: str
+    pub basis: Basis
     pub source: Source
     pub review: Review
+}
+
+/// The same movement on one side of the body. The mirror flips the part of a turning axis that lies in the mirror plane,
+/// so the same positive degrees are the same anatomical direction on both sides.
+pub fn Motion.on(m: Motion, side: str) -> Motion {
+    let a = m.axis
+    let axis = if side == MIRRORED_SIDE { v3(a.x, 0.0 - a.y, 0.0 - a.z) } else { a }
+    Motion { id: "${m.id}$side", joint: "${m.joint}$side", axis, ..m.clone() }
 }
 
 @derive(Copy, Eq, Show)
@@ -33,7 +46,7 @@ pub enum BadMotion { MissingSource, BadRange, BadAxis }
 
 pub fn Motion.check(m: Motion) fails { BadMotion } {
     let s = m.source
-    if s.document.is_empty() || s.table.is_empty() || s.page == 0 { fail .MissingSource }
+    if s.document.is_empty() || s.table.is_empty() || (m.basis == .Nasa && s.page == 0) { fail .MissingSource }
     let low = m.low.degrees
     let high = m.high.degrees
     if !low.is_finite() || !high.is_finite() || low >= high || low > 0.0 || high < 0.0 { fail .BadRange }

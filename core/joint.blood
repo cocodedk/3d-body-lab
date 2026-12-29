@@ -8,6 +8,8 @@ pub struct Joint { pub id: str, pub parent: str }
 pub enum BadJoints { Duplicate { id: str }, UnknownParent { id: str } }
 
 pub const SIDES: [str; 2] = [".L", ".R"]
+/// The body is written down for the left; this side is made from it.
+pub const MIRRORED_SIDE: str = ".R"
 priv const FINGERS: [str; 4] = ["Index", "Middle", "Ring", "Little"]
 priv const SMALL_TOES: [str; 4] = ["Toe2", "Toe3", "Toe4", "Toe5"]
 priv const DIGIT_JOINTS: u64 = 3

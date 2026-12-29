@@ -1,0 +1,111 @@
+namespace limb
+
+/// Both ends of one movement, worked out by hand from the printed diagram and docs/body.md, not from the code.
+///
+/// The line between two joints that the movement carries must point this way at each end. Only the part across `about`,
+/// the line the limb turns around, counts. `pose` is what the body does first.
+priv struct EndCase {
+    id: str, page: u64, pose: Vec<(str, f64)>, from: str, to: str, about: Vec3
+    low: f64, low_way: Vec3, high: f64, high_way: Vec3
+}
+
+/// For the left side. The right side is the mirror image: X negated.
+priv fn sided_cases() -> Vec<EndCase> {
+    let sideways = v3(1.0, 0.0, 0.0)
+    let ahead = v3(0.0, 0.0, 1.0)
+    let up = v3(0.0, 1.0, 0.0)
+    [
+        // The arm hangs along -Y. Flexion swings it forward and up, extension back.
+        EndCase {
+            id: "shoulder-lift", page: 342, pose: [], from: "Shoulder", to: "Elbow", about: sideways
+            low: -70.0, low_way: v3(0.0, -0.342020, -0.939693), high: 145.0, high_way: v3(0.0, 0.819152, 0.573576)
+        },
+        // Abduction swings it outward and up past the ear, adduction across the front.
+        EndCase {
+            id: "shoulder-side", page: 342, pose: [], from: "Shoulder", to: "Elbow", about: ahead
+            low: -165.0, low_way: v3(0.258819, 0.965926, 0.0), high: 45.0, high_way: v3(-0.707107, -0.707107, 0.0)
+        },
+        // Upper arm forward, forearm up. Lateral tips the forearm outward, medial lays it across the chest.
+        EndCase {
+            id: "shoulder-turn", page: 342, pose: [("shoulder-lift", 90.0), ("elbow-bend", 90.0)], from: "Elbow", to: "Wrist", about: ahead
+            low: -46.0, low_way: v3(0.719340, 0.694658, 0.0), high: 91.0, high_way: v3(-0.999848, -0.017452, 0.0)
+        },
+        // Straight down at 0; at 130 the forearm has passed level and points forward and up.
+        EndCase {
+            id: "elbow-bend", page: 343, pose: [], from: "Elbow", to: "Wrist", about: sideways
+            low: 0.0, low_way: v3(0.0, -1.0, 0.0), high: 130.0, high_way: v3(0.0, 0.642788, 0.766044)
+        },
+        // The index knuckle lies on the thumb side, straight ahead. Pronation takes it inward, supination outward.
+        EndCase {
+            id: "forearm-turn", page: 343, pose: [], from: "Wrist", to: "Index1", about: up
+            low: -80.0, low_way: v3(0.984808, 0.0, 0.173648), high: 80.0, high_way: v3(-0.984808, 0.0, 0.173648)
+        },
+        // The palm faces the thigh. Flexion takes the hand toward the palm, extension toward its back.
+        EndCase {
+            id: "wrist-bend", page: 343, pose: [], from: "Wrist", to: "Middle3", about: ahead
+            low: -90.0, low_way: v3(1.0, 0.0, 0.0), high: 60.0, high_way: v3(-0.866025, -0.5, 0.0)
+        },
+        // From the wrist the middle knuckle lies 95 mm down and 8 mm ahead. Radial takes it toward the thumb.
+        EndCase {
+            id: "wrist-side", page: 343, pose: [], from: "Wrist", to: "Middle1", about: sideways
+            low: -25.0, low_way: v3(0.0, -0.089480, -0.032898), high: 30.0, high_way: v3(0.0, -0.078272, 0.054428)
+        },
+        // The thigh hangs along -Y. Flexion lifts the knee forward and up.
+        EndCase {
+            id: "hip-lift", page: 341, pose: [], from: "Hip", to: "Knee", about: sideways
+            low: -15.0, low_way: v3(0.0, -0.965926, -0.258819), high: 165.0, high_way: v3(0.0, 0.965926, 0.258819)
+        },
+        EndCase {
+            id: "hip-side", page: 341, pose: [], from: "Hip", to: "Knee", about: ahead
+            low: -65.0, low_way: v3(0.906308, -0.422618, 0.0), high: 20.0, high_way: v3(-0.342020, -0.939693, 0.0)
+        },
+        // The ankle lies 10 mm behind the hip. When the toes turn inward it goes outward.
+        EndCase {
+            id: "hip-turn", page: 341, pose: [], from: "Hip", to: "Ankle", about: up
+            low: -35.0, low_way: v3(-0.573576, 0.0, -0.819152), high: 35.0, high_way: v3(0.573576, 0.0, -0.819152)
+        },
+        // Flexion takes the heel back and up. The ankle rests 410 mm below the knee and 10 mm behind it.
+        EndCase {
+            id: "knee-bend", page: 340, pose: [], from: "Knee", to: "Ankle", about: sideways
+            low: -125.0, low_way: v3(0.0, 0.243358, -0.330117), high: 0.0, high_way: v3(0.0, -0.41, -0.01)
+        },
+        // The tip joint of the big toe rests 65 mm below the ankle and 160 mm ahead. Dorsiflexion lifts it.
+        EndCase {
+            id: "ankle-bend", page: 340, pose: [], from: "Ankle", to: "BigToe2", about: sideways
+            low: -50.0, low_way: v3(0.0, -0.164348, 0.053053), high: 25.0, high_way: v3(0.0, 0.008709, 0.172480)
+        },
+    ]
+}
+
+/// The chest carries the whole turn of the torso, the head the whole turn of the neck.
+priv fn midline_cases() -> Vec<EndCase> {
+    let sideways = v3(1.0, 0.0, 0.0)
+    let ahead = v3(0.0, 0.0, 1.0)
+    let up = v3(0.0, 1.0, 0.0)
+    [
+        // The neck rests 250 mm above the chest and 10 mm behind. Flexion takes it forward.
+        EndCase {
+            id: "torso-bend", page: 341, pose: [], from: "Chest", to: "Neck", about: sideways
+            low: -45.0, low_way: v3(0.0, 0.183848, 0.169706), high: 15.0, high_way: v3(0.0, 0.238893, -0.074364)
+        },
+        // The character's right is -X.
+        EndCase {
+            id: "torso-side", page: 341, pose: [], from: "Chest", to: "Neck", about: ahead
+            low: -40.0, low_way: v3(0.642788, 0.766044, 0.0), high: 40.0, high_way: v3(-0.642788, 0.766044, 0.0)
+        },
+        // Seen from above. The neck lies behind the chest, so it goes right when the chest faces left.
+        EndCase {
+            id: "torso-turn", page: 341, pose: [], from: "Chest", to: "Neck", about: up
+            low: -30.0, low_way: v3(0.5, 0.0, -0.866025), high: 30.0, high_way: v3(-0.5, 0.0, -0.866025)
+        },
+        // The left eye rests 32 mm left of the head joint, 70 mm above and 85 mm ahead.
+        EndCase {
+            id: "neck-side", page: 342, pose: [], from: "Head", to: "Eye.L", about: ahead
+            low: -35.0, low_way: v3(-0.013937, 0.075695, 0.0), high: 29.0, high_way: v3(0.061925, 0.045710, 0.0)
+        },
+        EndCase {
+            id: "neck-turn", page: 342, pose: [], from: "Head", to: "Eye.L", about: up
+            low: -73.0, low_way: v3(-0.071930, 0.0, 0.055453), high: 72.0, high_way: v3(0.090728, 0.0, -0.004167)
+        },
+    ]
+}

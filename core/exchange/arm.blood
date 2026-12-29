@@ -21,10 +21,10 @@ priv fn arm_rings() -> Vec<Ring> {
 
 priv fn arm_bones() -> Vec<Bone> {
     [
-        Bone { joint: "Shoulder", parent: .None, offset: v3(-0.2, 1.4, 0.0) },
-        Bone { joint: "Elbow", parent: .Some(0), offset: v3(0.0, -0.3, 0.0) },
-        Bone { joint: "Wrist", parent: .Some(1), offset: v3(0.0, -0.25, 0.0) },
-        Bone { joint: "Finger", parent: .Some(2), offset: v3(0.02, -0.09, 0.01) },
+        own_bone("Shoulder", .None, v3(-0.2, 1.4, 0.0)),
+        own_bone("Elbow", .Some(0), v3(0.0, -0.3, 0.0)),
+        own_bone("Wrist", .Some(1), v3(0.0, -0.25, 0.0)),
+        own_bone("Finger", .Some(2), v3(0.02, -0.09, 0.01)),
     ]
 }
 

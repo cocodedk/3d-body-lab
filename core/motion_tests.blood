@@ -4,7 +4,7 @@ priv fn sample(page: u64, low: f64, high: f64) -> Motion {
     Motion {
         id: "test-bend", joint: "Elbow.R", axis: v3(1.0, 0.0, 0.0), order: 0
         low: End { name: "extend", degrees: low }, high: End { name: "flex", degrees: high }
-        neutral: "straight", posture: "any", condition: "unsuited"
+        neutral: "straight", posture: "any", condition: "unsuited", basis: .Nasa
         source: Source { document: "test", table: "1", page, study: "test" }, review: .Pending
     }
 }

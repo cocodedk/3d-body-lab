@@ -12,6 +12,13 @@
     <h1>Limb Studio</h1>
     <button type="button" id="undo" disabled>Undo</button>
     <button type="button" id="redo" disabled>Redo</button>
+    <label>Body part <select id="part"></select></label>
+    <label>Ranges
+      <select id="ranges">
+        <option value="nasa">NASA only</option>
+        <option value="extended">Extended</option>
+      </select>
+    </label>
     <span class="hint" id="status" role="status"></span>
   </header>
   <main>
@@ -20,14 +27,28 @@
       <section id="panel" aria-label="Selected part" hidden></section>
       <p id="message" role="alert" hidden></p>
     </div>
-    <nav class="bar" aria-label="Camera">
+    <nav class="bar" aria-label="View">
       <button type="button" data-view="front">Front</button>
       <button type="button" data-view="side">Side</button>
       <button type="button" data-view="back">Back</button>
       <button type="button" id="frame">Frame selected</button>
+      <span class="split"></span>
+      <button type="button" data-show="floor">Floor</button>
+      <button type="button" data-show="skeleton">Skeleton</button>
+      <button type="button" data-show="speed">Speed</button>
+      <span class="hint" id="speed" hidden></span>
       <span class="hint">One grid square is one metre.</span>
     </nav>
   </main>
+  <dialog id="ranges-dialog" aria-labelledby="ranges-title">
+    <form method="dialog">
+      <h2 id="ranges-title">Go back to NASA only?</h2>
+      <p>NASA gives no range for these movements, so they would go back to 0°. You can undo this.</p>
+      <ul></ul>
+      <button value="extended" autofocus>Keep Extended</button>
+      <button value="nasa">Go back to NASA only</button>
+    </form>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -45,3 +45,33 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | P05 | docs/files.md, Probe results and chosen routes: rigged GLB for Blender, posed GLB plus companion data for Bloodshot |
 | C01 | docs/coverage.md: 102 movements, 30 with a NASA page, 1 in use; every row has a state |
 | C02 | docs/coverage.md: pages 342 to 344 compared as pictures on 2026-12-29. Neck forward and back stays pending, the three set-pose rows are pending with their poses described |
+| C03 | Test `moving and turning the pelvis carries every joint once`, all 77 joints |
+| C20 | docs/body.md: crown, soles, side and front markers, metre scale and the joints, worked out from the floor |
+| C04 | Test `every joint stands where the body reference puts it`, both sides |
+| C21 | Driven in Chrome 159 on 2026-12-29: floor, skeleton and speed switched on and off by button and by the set_display tool; every value of the body and the undo step stayed the same |
+| C05 | core/motion.blood `Motion.on` mirrors one written rule; endpoint cases pass on both sides |
+| C06 | core/endpoint_tests.blood: both ends, one degree inside and one outside, against directions worked out by hand; a movement without a case fails |
+| C07 | Test `a movement leaves its joint and everything it does not carry where they were`; in Chrome 159 the left elbow went to 130 while the right stayed at 40 |
+| C08 | core/end_cases_tests.blood: both shoulder movements reach both ends in the hand-worked direction on both sides |
+| C09 | core/posture_tests.blood: a level arm stops at 135 outward, a hanging one at 165; the upper arm turns only while it points forward; a refused pose changes nothing |
+| C10 | The index knuckle reaches -80 and +80 on both sides with the elbow fixed; test `the forearm twists evenly and keeps its width` |
+| C11 | core/end_cases_tests.blood: radial takes the knuckle toward the thumb on both sides |
+| C12 | core/end_cases_tests.blood, both sides; the pelvis and the other leg keep their places |
+| C13 | core/combined_tests.blood: a level thigh stops at 35 outward, a standing leg at 65 and still turns 35 |
+| C14 | Knee: 0 and 125 degrees of bend, one degree past neutral is held at 0 |
+| C15 | Ankle: the big toe follows both ends on both sides, worked out by hand |
+| C16 | Spine and chest take half each; the line from chest to neck ends at the source angle for all three movements |
+| C17 | Neck side and turn reach 35 right and 29 left, 73 right and 72 left, and survive saving; forward and back stays locked because the source contradicts itself |
+| C18 | core/combined_tests.blood and core/posture_tests.blood: same pose in either order, the ten degree edge inside and outside, and a test-only rule that allows two wrist movements alone but refuses the pair, with both old values kept. Import follows at H14 |
+| C19 | The panel shows the notice when one joint uses movements measured one at a time, seen in Chrome 159 for the torso and the neck; it does not claim the pose is possible |
+| D01 | docs/coverage.md lists 102 movements; the test in core/ranges_tests.blood counts 29 from NASA and 72 others, the last one is the locked neck row |
+| D02 | docs/coverage.md, Extended ranges: 70 from one published table, thumb opposition is an explicit gap filled by Limb Studio |
+| D03 | core/extended_cases_tests.blood: the knuckle carries every bone after it, both sides |
+| D04 | Four fingers on both hands, each joint alone; every range carries its source |
+| D05 | Thumb cases mirrored left and right, including the slanted opposition axis |
+| D06 | Fourteen toe joints a side; nothing outside the moved toe changes place |
+| D10 | All finger and toe controls work in Extended and are locked with a reason in NASA only, seen in Chrome 159 |
+| D11 | Spread and opposition reach both ends in the worked-out direction on both sides |
+| D07 | foot-roll: 30 in, 20 out in Extended; locked in NASA only |
+| D08 | Badge beside each control; going back to NASA only lists what resets first, Escape keeps the pose, one undo brings it back |
+| D09 | docs/coverage.md counts NASA, published, chosen and locked apart, 102 in all |

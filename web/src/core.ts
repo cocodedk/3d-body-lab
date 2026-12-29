@@ -25,7 +25,7 @@ export const makeCore = ({ core, lend, read }: Wasm) => ({
       })
     }, gaps)
     if (status !== OK) return null
-    const [median, p95, worst, within] = numbers
+    const [median = 0, p95 = 0, worst = 0, within] = numbers
     return { median, p95, worst, withinBudget: within === 1 }
   },
 })

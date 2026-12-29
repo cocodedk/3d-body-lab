@@ -1,38 +1,60 @@
 namespace limb
 
 /// A joint with its place in the parent's frame while the body stands in neutral.
+///
+/// A bone takes the turns of the joint it follows, normally its own. A helper bone spreads a twist along a limb: it takes
+/// only the first turn of another joint, whole or halved, and so adds no movement of its own.
 @derive(Eq, Show)
-pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3 }
+pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3, pub follows: str, pub turns: u64, pub halved: bool }
 
-priv const RIGHT_SHOULDER: Vec3 = Vec3 { x: -0.19, y: 1.42, z: 0.0 }
-priv const UPPER_ARM_METRES: f64 = 0.3
+/// A bone that takes every turn of its own joint.
+pub fn own_bone(joint: str, parent: Option<u64>, offset: Vec3) -> Bone {
+    Bone { joint: joint.clone(), parent, offset, follows: joint.clone(), turns: ALL_TURNS, halved: false }
+}
+
+pub const ALL_TURNS: u64 = 3
+pub const FIRST_TURN: u64 = 1
 
 /// The bones for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
 pub fn bones(shape: [f64]) -> Vec<Bone> {
-    let forearm = shape[0]
-    [
-        Bone { joint: "Shoulder.R", parent: .None, offset: RIGHT_SHOULDER },
-        Bone { joint: "Elbow.R", parent: .Some(0), offset: v3(0.0, 0.0 - UPPER_ARM_METRES, 0.0) },
-        Bone { joint: "Wrist.R", parent: .Some(1), offset: v3(0.0, 0.0 - forearm, 0.0) },
-    ]
+    let all = template()
+    for i in 0..SIDES.len() {
+        let side = SIDES[i]
+        stretch(mut all, "Wrist$side", shape[i])
+        stretch(mut all, "ForearmEnd$side", shape[i])
+        stretch(mut all, "ForearmMiddle$side", shape[i] * 0.5)
+    }
+    all
 }
+
+priv fn stretch(mut all: Vec<Bone>, joint: str, metres: f64) {
+    if bone_number(all, joint) is .Some(at) { all[at].offset = v3(0.0, 0.0 - metres, 0.0) }
+}
+
+/// Where a joint sits in the list.
+pub fn bone_number(bones: [Bone], joint: str) -> Option<u64> { bones.find_index({ b => b.joint == joint }) }
 
 /// Where every joint is for these angles, in the order of `bones`.
 pub fn world_frames(bones: [Bone], motions: [Motion], angles: [f64]) -> Vec<Frame> {
     let frames: Vec<Frame> = []
     for bone in bones {
-        let local = Frame { at: bone.offset, turn: joint_turn(bone.joint, motions, angles) }
+        let local = Frame { at: bone.offset, turn: bone.own_turn(motions, angles) }
         let world = if bone.parent is .Some(p) { frames[p].child(local) } else { local }
         frames.push(world)
     }
     frames
 }
 
-/// Turns at one joint, each about the axis left by the one before it.
-priv fn joint_turn(joint: str, motions: [Motion], angles: [f64]) -> Quat {
+priv fn Bone.own_turn(bone: Bone, motions: [Motion], angles: [f64]) -> Quat {
+    let turn = joint_turn(bone.follows, motions, angles, bone.turns)
+    if bone.halved { turn.half() } else { turn }
+}
+
+/// The first `turns` turns at one joint, each about the axis left by the one before it.
+pub fn joint_turn(joint: str, motions: [Motion], angles: [f64], turns: u64) -> Quat {
     let turn = NO_TURN
     for i in 0..motions.len() {
-        if motions[i].joint == joint {
+        if motions[i].joint == joint && motions[i].order < turns {
             turn = turn.times(Quat.about(motions[i].axis, angles[i]) ?? NO_TURN)
         }
     }

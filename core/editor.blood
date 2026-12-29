@@ -1,13 +1,15 @@
 namespace limb
 
-/// What the artist authored: one angle per movement, one value per shape control.
+/// What the artist authored: one angle per movement, one value per shape control, and whether ranges from outside NASA
+/// may be used.
 @derive(Eq, Show)
-pub struct Doc { pub angles: Vec<f64>, pub shape: Vec<f64> }
+pub struct Doc { pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool }
 
 /// The open project with its history. A drag is one gesture and becomes one undo step.
 pub struct Editor {
     pub motions: Vec<Motion>
     pub controls: Vec<ShapeControl>
+    pub rules: Vec<PostureRule>
     pub doc: Doc
     priv before: Option<Doc>
     priv undone: Vec<Doc>
@@ -17,21 +19,42 @@ pub struct Editor {
 pub fn Editor.new() -> Editor {
     let motions = movements()
     let controls = shape_controls()
-    let doc = Doc { angles: [0.0 for _m in motions], shape: [c.start for c in controls] }
-    Editor { motions, controls, doc, before: .None, undone: [], done: [] }
+    let doc = Doc { angles: [0.0 for _m in motions], shape: [c.start for c in controls], extended: false }
+    Editor { motions, controls, rules: posture_rules(), doc, before: .None, undone: [], done: [] }
 }
+
+/// Where a movement sits in the list.
+pub fn Editor.movement(e: Editor, id: str) -> Option<u64> { e.motions.find_index({ m => m.id == id }) }
+
+pub fn Editor.control(e: Editor, id: str) -> Option<u64> { e.controls.find_index({ c => c.id == id }) }
 
 /// Starts a drag. A second start inside a drag keeps the first.
 pub fn Editor.begin(mut e: Editor) {
     if e.before.is_none() { e.before = .Some(e.doc.clone()) }
 }
 
-/// Bends a joint as far as its limit allows. None for an unknown movement or a number that is not finite.
+/// Bends a joint as far as its limit allows. A pose that breaks a rule is refused whole, so the joint stays where it was.
+/// None for an unknown movement or a number that is not finite.
 pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> {
     if motion >= e.motions.len() { return .None }
     let applied = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees)
-    if applied is .Some(a) { e.doc.angles[motion] = a.value }
-    applied
+    let .Some(a) = applied else { return .None }
+    let before = e.doc.angles[motion]
+    if e.locked(motion) { return .Some(Applied { requested: degrees, value: before, stop: .Locked }) }
+    e.doc.angles[motion] = a.value
+    let .Some(rule) = broken_rule(e.rules, e.motions, e.doc.angles) else { return applied }
+    e.doc.angles[motion] = before
+    .Some(Applied { requested: degrees, value: before, stop: .Pose { rule } })
+}
+
+pub fn Editor.locked(e: Editor, motion: u64) -> bool { !e.doc.extended && e.motions[motion].basis != .Nasa }
+
+/// Opens or locks the ranges from outside NASA, as one undo step. Locking takes every movement that uses one back to zero.
+pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> bool {
+    e.begin()
+    e.doc.extended = extended
+    for i in 0..e.motions.len() { if e.locked(i) { e.doc.angles[i] = 0.0 } }
+    e.commit()
 }
 
 pub fn Editor.reshape(mut e: Editor, control: u64, metres: f64) -> Option<Applied> {
@@ -82,6 +105,6 @@ pub fn Editor.open(mut e: Editor, move doc: Doc) {
     e.undone.clear()
 }
 
-pub fn Editor.skin(e: Editor) -> Skin { sleeve(bones(e.doc.shape)) }
+pub fn Editor.skin(e: Editor) -> Skin { sleeves(bones(e.doc.shape)) }
 
 pub fn Editor.frames(e: Editor) -> Vec<Frame> { world_frames(bones(e.doc.shape), e.motions, e.doc.angles) }

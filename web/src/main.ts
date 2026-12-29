@@ -3,21 +3,23 @@ import { makeCore, VIEWS } from './core'
 import { dragHandle } from './drag'
 import { editTools } from './edit-tools'
 import { openEditor, type Editor } from './editor'
+import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
+import { makeRanges } from './ranges'
 import { makeSession } from './session'
+import { makeSelection } from './selection'
 import { openStore } from './store'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
-import { STATUS } from './words'
+import { allRows, STATUS } from './words'
 
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
 const NOT_STARTED = 'Limb Studio could not start. Please reload the page to try again.'
 const KEPT = 'Your last project could not be opened, so this is a new one. A copy of the old one is kept in this browser.'
 const SELECTED_RADIUS_METRES = 0.5
-const SELECTED_JOINT = 'Elbow.R'
 
 const element = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 
@@ -52,22 +54,23 @@ async function start() {
   viewport.scene.add(figure.group)
   const session = makeSession(editor, figure, store, viewport.draw)
   const stage = element('#stage')
-  const panel = makePanel(element('#panel'), session, SELECTED_JOINT)
+  const panel = makePanel(element('#panel'), session)
+  const rows = allRows(editor)
+  const selection = makeSelection(element<HTMLSelectElement>('#part'), rows, session, figure, panel, viewport.draw)
+  const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session)
   element('#panel').hidden = false
-  const bend = panel.rows.find(row => row.kind === 'motion')!
-  figure.select(bend.index)
-  dragHandle(stage, viewport, session, panel, bend, () => figure.handle.position.toArray())
+  dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
 
-  const elbow = editor.bones.indexOf(SELECTED_JOINT)
-  const selectedAt = () => editor.frames()[elbow]!.slice(0, 3)
+  const selectedAt = () => editor.frames()[editor.bones.findIndex(({ joint }) => joint === selection.joint())]!.slice(0, 3)
   const frameSelected = () => viewport.frame(selectedAt(), SELECTED_RADIUS_METRES)
   function placePanel() {
     if (session.active()) return
-    const [x = 0, y = 0] = viewport.toScreen(selectedAt())
-    const [handleX = 0, handleY = 0] = viewport.toScreen(figure.handle.position.toArray())
-    panel.place(x, y, handleX, handleY, stage.clientWidth, stage.clientHeight)
+    const body = editor.frames()[0]!.slice(0, 3)
+    const [joint, limb, middle] = [selectedAt(), figure.handle.position.toArray(), body].map(viewport.toScreen)
+    panel.place(joint!, limb!, middle!, stage.clientWidth, stage.clientHeight)
   }
   viewport.onDraw(placePanel)
+  const display = makeDisplay(viewport, figure, core, element('#speed'))
   viewport.draw()
 
   const undo = element<HTMLButtonElement>('#undo')
@@ -97,12 +100,15 @@ async function start() {
   registerTools([
     {
       name: 'describe',
-      description: 'Says what is on the page right now: the selected joint, the camera and the views you can ask for.',
+      description: 'Says what is on the page right now: the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', selected: SELECTED_JOINT, camera: viewport.camera(), views: VIEWS }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', selected: selection.joint(), joints: selection.joints, notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
-    ...editTools(session, panel.rows),
+    selection.tool,
+    ranges.tool,
+    ...editTools(session, rows),
     ...cameraTools(viewport, core, frameSelected),
+    display.tool,
   ])
 }
 

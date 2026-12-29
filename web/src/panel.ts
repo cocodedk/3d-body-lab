@@ -1,6 +1,7 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
-import { controlRow, jointName, motionRow, stopText, type Row } from './words'
+import { jointName } from './names'
+import { LOCKED, NEEDS_EXTENDED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
@@ -14,21 +15,22 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: object,
   return element
 }
 
-export function makePanel(panel: HTMLElement, session: Session, joint: string) {
+export function makePanel(panel: HTMLElement, session: Session) {
   const { editor } = session
-  const rows: Row[] = [
-    ...editor.motions.map(motionRow).filter(row => editor.motions[row.index]!.joint === joint),
-    ...editor.controls.map(controlRow).filter(row => editor.controls[row.index]!.joint === joint),
-  ]
   const stop = make('p', { className: 'stop', role: 'status' })
+  const notice = make('p', { className: 'hint' }, UNVERIFIED)
+  const locked = make('p', { className: 'hint' }, NEEDS_EXTENDED)
   /** After Escape the pointer may still hold the slider; its moves are ignored until the next press. */
   let ignoring = false
-  let stopped: { row: Row; value: number } | null = null
+  /** The body as it was when the stop notice came up. Any other body, after Undo or an edit from elsewhere, ends the notice. */
+  let stoppedAt = ''
+  const snapshot = () => JSON.stringify([editor.values(), editor.extended()])
 
   function ask(row: Row, shown: number, via: 'set' | 'edit') {
     const applied = session[via](row.kind, row.index, shown / row.scale)
-    stopped = applied && applied.stop !== 'free' ? { row, value: round(applied.value * row.scale) } : null
-    say(stopped ? stopText(row, stopped.value) : '')
+    const value = applied && round(applied.value * row.scale)
+    stoppedAt = snapshot()
+    say(applied && value !== null ? stopText(row, applied, value) : '')
   }
 
   /** Changes the text only when it differs, so a screen reader hears a stop once. */
@@ -36,11 +38,12 @@ export function makePanel(panel: HTMLElement, session: Session, joint: string) {
     if (stop.textContent !== text) stop.textContent = text
   }
 
-  const inputs = rows.map(row => {
+  function makeRow(row: Row, use: (row: Row) => void) {
+    const label = rowLabel(row)
     const range = { min: String(row.low), max: String(row.high), step: String(STEP) }
-    const slider = make('input', { type: 'range', ...range, ariaLabel: `${row.label} slider` })
-    const number = make('input', { type: 'number', step: range.step, ariaLabel: `${row.label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
-    const reset = make('button', { type: 'button', ariaLabel: `Reset ${row.label.toLowerCase()}` }, 'Reset')
+    const slider = make('input', { type: 'range', ...range, ariaLabel: `${label} slider` })
+    const number = make('input', { type: 'number', step: range.step, ariaLabel: `${label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
+    const reset = make('button', { type: 'button', ariaLabel: `Reset ${label.toLowerCase()}` }, 'Reset')
 
     slider.addEventListener('pointerdown', () => { ignoring = false })
     slider.addEventListener('keydown', event => { if (event.key !== 'Escape') ignoring = false })
@@ -61,27 +64,38 @@ export function makePanel(panel: HTMLElement, session: Session, joint: string) {
     number.addEventListener('keydown', event => { if (event.key === 'Escape') refresh() })
     reset.addEventListener('click', () => ask(row, row.start, 'edit'))
 
-    panel.append(
-      make('div', { className: 'row' }, make('span', { className: 'name' }, row.label), number, make('span', {}, row.unit), reset),
+    const group = make(
+      'section',
+      { className: 'movement' },
+      make('div', { className: 'row' }, make('span', { className: 'name' }, label), number, make('span', {}, row.unit), reset),
       slider,
       make('details', {}, make('summary', {}, 'Range details'), make('p', {}, row.details)),
     )
-    return { row, slider, number }
-  })
-  panel.prepend(make('h2', {}, jointName(joint)))
-  panel.append(stop)
+    if (row.badge) group.prepend(make('span', { className: 'badge' }, row.badge))
+    group.addEventListener('focusin', () => use(row))
+    return { row, slider, number, reset, group }
+  }
+  let inputs: ReturnType<typeof makeRow>[] = []
+
+  /** Fills the panel with the controls of one joint. `use` hears which one the artist works with. */
+  function show(joint: string, rows: Row[], use: (row: Row) => void) {
+    say('')
+    inputs = rows.map(row => makeRow(row, use))
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, stop)
+    refresh()
+  }
 
   function refresh() {
     const { angles, shape } = editor.values()
-    for (const { row, slider, number } of inputs) {
+    notice.hidden = !inputs.some(({ row }) => row.kind === 'motion' && editor.unverified(row.index))
+    if (stop.textContent && stoppedAt !== snapshot()) say('')
+    const extended = editor.extended()
+    locked.hidden = extended || !inputs.some(({ row }) => row.badge)
+    for (const { row, slider, number, reset } of inputs) {
+      slider.disabled = number.disabled = reset.disabled = Boolean(row.badge) && !extended
       const value = round((row.kind === 'motion' ? angles : shape)[row.index]! * row.scale)
       slider.value = String(value)
       number.value = String(value)
-      // Undo, or any edit from elsewhere, can leave the limit; the notice must go with it.
-      if (stopped?.row === row && stopped.value !== value) {
-        stopped = null
-        say('')
-      }
     }
   }
 
@@ -92,18 +106,27 @@ export function makePanel(panel: HTMLElement, session: Session, joint: string) {
     say('')
   })
   session.onChange(refresh)
-  refresh()
 
   return {
-    rows,
+    show,
     ask,
-    /** Puts the panel beside a joint and inside the stage; when neither side has room, on the side away from the limb. */
-    place(x: number, y: number, limbX: number, limbY: number, width: number, height: number) {
-      const clearance = Math.hypot(limbX - x, limbY - y)
-      const right = x + clearance + GAP_PIXELS
-      const left = x - clearance - GAP_PIXELS - panel.offsetWidth
-      const fitsRight = right + panel.offsetWidth <= width - GAP_PIXELS
-      const wanted = fitsRight || (left < GAP_PIXELS && limbX < x) ? right : left
+    /** What the panel says besides its numbers. */
+    notes: () => [...panel.querySelectorAll<HTMLElement>('p.hint:not([hidden]), p.stop')].map(note => note.textContent).filter(Boolean),
+    /** Marks the movement whose handle shows in the view. */
+    mark(row: Row) {
+      for (const input of inputs) input.group.classList.toggle('marked', input.row === row)
+    },
+    /** Puts the panel beside a joint, on the side away from its limb and the body when there is room, inside the stage. */
+    place(at: number[], limb: number[], body: number[], width: number, height: number) {
+      const [x = 0, y = 0] = at
+      const [limbX = 0, limbY = 0] = limb
+      const [bodyX = 0] = body
+      const clearance = Math.hypot(limbX - x, limbY - y) + GAP_PIXELS
+      const right = x + clearance
+      const left = x - clearance - panel.offsetWidth
+      const fits = { left: left >= GAP_PIXELS, right: right + panel.offsetWidth <= width - GAP_PIXELS }
+      const awayIsLeft = limbX - x + bodyX - x > 0
+      const wanted = (awayIsLeft ? fits.left || !fits.right : fits.left && !fits.right) ? left : right
       const within = (value: number, room: number) => Math.max(GAP_PIXELS, Math.min(value, room - GAP_PIXELS))
       panel.style.left = `${within(wanted, width - panel.offsetWidth)}px`
       panel.style.top = `${within(y - panel.offsetHeight / 2, height - panel.offsetHeight)}px`

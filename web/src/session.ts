@@ -86,6 +86,11 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       session.finish()
       return applied
     },
+    /** Ends a drag first, so the choice is an undo step of its own. */
+    chooseRanges(extended: boolean) {
+      session.finish()
+      return step(editor.chooseRanges(extended))
+    },
     undo: () => step(editor.undo()),
     redo: () => step(editor.redo()),
   }

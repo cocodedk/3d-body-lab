@@ -1,0 +1,79 @@
+namespace limb
+
+priv const HUNDREDTH_DEGREE: f64 = 0.01
+
+priv fn seen_from(side: str, v: Vec3) -> Vec3 { v3(if side == ".R" { 0.0 - v.x } else { v.x }, v.y, v.z) }
+
+priv fn on_side(c: EndCase, side: str) -> EndCase {
+    EndCase {
+        id: "${c.id}$side", from: "${c.from}$side", to: "${c.to}$side", pose: [("$id$side", degrees) for (id, degrees) in c.pose]
+        low_way: seen_from(side, c.low_way), high_way: seen_from(side, c.high_way), page: c.page, about: seen_from(side, c.about), low: c.low, high: c.high
+    }
+}
+
+priv fn end_cases() -> Vec<EndCase> {
+    let all: Vec<EndCase> = []
+    for cases in [sided_cases(), extended_cases()] {
+        for c in cases { for side in SIDES { all.push(on_side(c, side)) } }
+    }
+    for c in midline_cases() { all.push(c.clone()) }
+    all
+}
+
+priv fn start_of(c: EndCase) -> Editor {
+    let e = Editor.new()
+    let _opened = e.choose_ranges(true)
+    for (id, degrees) in c.pose { turn(mut e, id, degrees) }
+    e
+}
+
+/// Degrees between two directions, seen along the line the limb turns around.
+priv fn degrees_between(a: Vec3, b: Vec3, about: Vec3) -> f64 {
+    let p = across(a, about)
+    let q = across(b, about)
+    std.f64.atan2(p.cross(q).length(), p.dot(q)) / RADIANS_PER_DEGREE
+}
+
+test "every movement has a hand-worked case that names the same page and ends" {
+    let cases = end_cases()
+    let motions = movements()
+    assert cases.len() == motions.len()
+    for c in cases {
+        assert [other.page for other in cases if other.id == c.id].len() == 1
+        let m = motions[motions.find_index({ m => m.id == c.id }) ?? motions.len()]
+        assert m.source.page == c.page && m.low.degrees == c.low && m.high.degrees == c.high
+    }
+}
+
+test "each movement reaches both ends in the direction the source shows, and stops there" {
+    for c in end_cases() {
+        let ends: Vec<(f64, f64, Vec3)> = [(c.low, -1.0, c.low_way), (c.high, 1.0, c.high_way)]
+        for (end, outward, wanted) in ends {
+            for (request, kept) in [(end, end), (end + outward, end), (end - outward, end - outward)] {
+                let e = start_of(c)
+                turn(mut e, c.id, request)
+                assert e.doc.angles[e.movement(c.id) ?? 0] == kept
+                let way = place(e, c.to).at.minus(place(e, c.from).at)
+                assert (degrees_between(way, wanted, c.about) - (kept - end).abs()).abs() < HUNDREDTH_DEGREE
+            }
+        }
+    }
+}
+
+test "a movement leaves its joint and everything it does not carry where they were" {
+    let bones = template()
+    for c in end_cases() {
+        let e = start_of(c)
+        let still = e.frames()
+        turn(mut e, c.id, if c.high == 0.0 { c.low } else { c.high })
+        let moved = e.frames()
+        let joint = e.motions[e.movement(c.id) ?? 0].joint
+        let turning = bone_number(bones, joint) ?? 0
+        let carried: Vec<bool> = []
+        for i in 0..bones.len() {
+            carried.push(bones[i].follows == joint || (if bones[i].parent is .Some(p) { carried[p] } else { false }))
+            if !carried[i] { assert moved[i] == still[i] }
+        }
+        assert near(moved[turning].at, still[turning].at) && moved[turning].turn != still[turning].turn
+    }
+}

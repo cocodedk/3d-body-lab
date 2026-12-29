@@ -1,0 +1,78 @@
+namespace limb
+
+/// How far from the measured pose a limb may stand while a measurement still counts. NASA gives none; this is ours.
+priv const POSE_DEGREES: f64 = 10.0
+/// Keeps rounding from refusing the very end of a range.
+priv const SLACK_DEGREES: f64 = 0.000001
+/// A limb is swung by its first two turns; a later one only twists it.
+priv const SWINGS: u64 = 2
+priv const HANGING: Vec3 = Vec3 { x: 0.0, y: -1.0, z: 0.0 }
+
+@derive(Eq, Show)
+pub enum Condition {
+    /// While the limb is level, it may point this far inward and outward of straight ahead.
+    Level { inward: f64, outward: f64 }
+    /// This movement may leave zero only while the limb points straight ahead.
+    OnlyAhead { motion: str }
+}
+
+/// A measurement NASA took in one set pose. It limits what the other movements of the joint add up to, and gives no
+/// extra range of its own.
+@derive(Eq, Show)
+pub struct PostureRule { pub id: str, pub joint: str, pub condition: Condition, pub page: u64 }
+
+pub fn posture_rules() -> Vec<PostureRule> {
+    let all: Vec<PostureRule> = []
+    for side in SIDES {
+        all.push(PostureRule { id: "level-arm$side", joint: "Shoulder$side", condition: .Level { inward: 45.0, outward: 135.0 }, page: 342 })
+        all.push(PostureRule { id: "arm-turn$side", joint: "Shoulder$side", condition: .OnlyAhead { motion: "shoulder-turn$side" }, page: 342 })
+        all.push(PostureRule { id: "level-thigh$side", joint: "Hip$side", condition: .Level { inward: 30.0, outward: 35.0 }, page: 344 })
+    }
+    all
+}
+
+/// The first rule a whole pose breaks, by its place in the list.
+pub fn broken_rule(rules: [PostureRule], motions: [Motion], angles: [f64]) -> Option<u64> {
+    rules.find_index({ r => !r.allows(motions, angles) })
+}
+
+priv fn PostureRule.allows(r: PostureRule, motions: [Motion], angles: [f64]) -> bool {
+    let limb = limb_way(r.joint, motions, angles)
+    let outward = if r.joint.ends_with(MIRRORED_SIDE) { 0.0 - limb.x } else { limb.x }
+    match r.condition {
+        .Level { inward, outward: most } => {
+            if !is_level(limb) { return true }
+            let swing = arc_degrees(outward, limb.z)
+            swing <= most + SLACK_DEGREES && swing >= 0.0 - inward - SLACK_DEGREES
+        }
+        .OnlyAhead { motion } => {
+            let at = motions.find_index({ m => m.id == motion }) ?? return true
+            angles[at] == 0.0 || arc_degrees(flat(limb.x, limb.y), limb.z) <= POSE_DEGREES
+        }
+    }
+}
+
+priv fn limb_way(joint: str, motions: [Motion], angles: [f64]) -> Vec3 { joint_turn(joint, motions, angles, ALL_TURNS).turn(HANGING) }
+
+priv fn is_level(limb: Vec3) -> bool { arc_degrees(limb.y, flat(limb.x, limb.z)).abs() <= POSE_DEGREES }
+
+/// True when a joint uses movements together that were only measured one at a time.
+///
+/// The two swings of a level limb were measured as one, and a movement tied to a set pose was measured in it.
+pub fn Editor.unverified(e: Editor, joint: str) -> bool {
+    let level = false
+    for r in e.rules {
+        if r.joint == joint && r.condition is .Level { .. } && is_level(limb_way(joint, e.motions, e.doc.angles)) { level = true }
+    }
+    let used: u64 = if level { 1 } else { 0 }
+    for i in 0..e.motions.len() {
+        let m = e.motions[i]
+        if m.joint != joint || m.posture != ANY_POSTURE || e.doc.angles[i] == 0.0 { continue }
+        if !level || m.order >= SWINGS { used = used + 1 }
+    }
+    used > 1
+}
+
+priv fn flat(a: f64, b: f64) -> f64 { (a * a + b * b).sqrt() }
+
+priv fn arc_degrees(up: f64, along: f64) -> f64 { std.f64.atan2(up, along) / RADIANS_PER_DEGREE }
