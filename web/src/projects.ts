@@ -1,24 +1,25 @@
 // The projects this browser keeps: choose one, begin one, name it, or open a file as another one. None is ever replaced.
 import type { Bodies } from './body'
+import type { KeptCharacter } from './character'
 import { FILE_TEXTS, FIRST_NAME, IN_USE, savedText, UNSAVED } from './file-words'
 import { make } from './make'
 import { LOADED } from './portable'
 import { makePoseFile } from './pose-file'
-import { download, exportPose, fileFrom, nameOf, POSE_ENDING, readFile } from './project-file'
+import { download, fileFrom, nameOf, POSE_ENDING, readFile } from './project-file'
 import { makeReference } from './reference'
 import type { Session } from './session'
 import type { Store } from './store'
 import type { Viewport } from './viewport'
-import { given, refuse, type Tool } from './webmcp'
+import { given, refuse, textIn, type Tool } from './webmcp'
 
 const LEAVE = 'leave'
 
 interface Parts { dialog: HTMLDialogElement; unsaved: HTMLDialogElement; pose: HTMLDialogElement; beside: HTMLElement; choose: HTMLInputElement }
 
-export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null) {
+export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null, character: KeptCharacter) {
   const { editor } = session
   const reference = makeReference(beside, editor, viewport)
-  const poseFile = makePoseFile(pose, session, reference)
+  const poseFile = makePoseFile(pose, session, reference, character)
   const [list, name, problem] = [dialog.querySelector('ul')!, dialog.querySelector('input')!, dialog.querySelector<HTMLElement>('.stop')!]
   const nameNow = () => store?.name() ?? FIRST_NAME
   const showName = () => { document.title = `${nameNow()} · Limb Studio` }
@@ -31,7 +32,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
   }
 
   /** Goes to another project once the open one is saved. In words why not; empty when it is open, null when the artist stays. */
-  async function go(text: string, take: () => void, { surface, sure }: { surface?: Uint8Array; sure?: boolean } = {}) {
+  async function go(text: string, take: () => void, { surface, sent, sure }: { surface?: Uint8Array; sent?: Uint8Array; sure?: boolean } = {}) {
     try {
       await bodies.load(editor.savedBody(text), surface)
     } catch (error) {
@@ -43,6 +44,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
     if (session.status() !== 'saved' && !sure && !(await mayLeave())) return null
     const result = session.open(text, take)
     if (result !== LOADED) return FILE_TEXTS[result]
+    await character.find(sent)
     viewport.place(editor.camera() ?? viewport.start)
     showName()
     return ''
@@ -51,7 +53,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
   const begin = (wanted: string, sure?: boolean) => go(blank, () => store?.begin(wanted), { sure })
   async function openFile(file: Blob, wanted: string, sure?: boolean) {
     const found = await readFile(editor, file)
-    return typeof found === 'string' ? found : go(found.text, () => store?.begin(wanted), { surface: found.surface, sure })
+    return typeof found === 'string' ? found : go(found.text, () => store?.begin(wanted), { surface: found.surface, sent: found.character, sure })
   }
   async function openSaved(id: string, sure?: boolean) {
     const saved = (await store?.list())?.find(known => known.id === id)
@@ -104,11 +106,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
   })
   const save = () => {
     session.finish()
-    return download(editor, bodies.file(editor.body()), nameNow())
-  }
-  const savePose = (skeleton: boolean) => {
-    session.finish()
-    return exportPose(editor, nameNow(), skeleton)
+    return download(editor, bodies.file(editor.body()), character.bytes(), nameNow())
   }
   const open = async () => {
     session.finish()
@@ -146,7 +144,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
         if (typeof file !== 'string') return refuse('Give the id of a kept project, or a file as base64.')
         const bytes = await fileFrom(file)
         if (!bytes) return refuse('Give the file as base64.')
-        const called = typeof wanted === 'string' && wanted.trim() ? wanted.trim() : await nextName()
+        const called = textIn(wanted) || await nextName()
         return answer(given(input), sure => openFile(bytes, called, sure))
       },
     },
@@ -162,8 +160,8 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
       inputSchema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
       execute: async input => {
         const { name: wanted } = given(input)
-        if (typeof wanted !== 'string' || !wanted.trim()) return refuse('Give a name.')
-        await rename(wanted.trim())
+        if (!textIn(wanted)) return refuse('Give a name.')
+        await rename(textIn(wanted))
         return { ok: true, name: nameNow() }
       },
     },
@@ -175,12 +173,6 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
         return typeof file === 'string' ? refuse(file) : { ok: true, ...file }
       },
     },
-    {
-      name: 'export_pose',
-      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose; otherwise it is a still shape.',
-      inputSchema: { type: 'object', properties: { skeleton: { type: 'boolean' } } },
-      execute: async input => ({ ok: true, ...savePose(given(input).skeleton === true) }),
-    },
   ]
-  return { tools, open, save, savePose, nextName }
+  return { tools, open, save, nameNow, nextName }
 }

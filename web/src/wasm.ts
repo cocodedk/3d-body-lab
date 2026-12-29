@@ -27,7 +27,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_look_ahead(handle: bigint, out: number, count: number): number
   studio_set_camera(handle: bigint, camera: number, cameraCount: number): number
   studio_camera(handle: bigint, out: number, count: number): number
-  studio_pack(handle: bigint, surface: number, surfaceBytes: number, out: number, bytes: number): number
+  studio_pack(handle: bigint, surface: number, surfaceBytes: number, character: number, characterBytes: number, out: number, bytes: number): number
   studio_posed_glb(handle: bigint, out: number, bytes: number): number
   studio_rigged_glb(handle: bigint, out: number, bytes: number): number
   studio_pose_file(file: number, fileBytes: number): bigint
@@ -35,6 +35,10 @@ export interface Exports extends WebAssembly.Exports {
   studio_close_pose_file(file: bigint): void
   studio_see_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, bytes: number): number
   studio_open_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, count: number): number
+  studio_keep_character(handle: bigint, file: bigint, content: number, contentBytes: number, name: number, nameBytes: number): number
+  studio_drop_character(handle: bigint): number
+  studio_character(handle: bigint, out: number, bytes: number): number
+  studio_character_glb(handle: bigint, file: number, fileBytes: number, out: number, bytes: number): number
   studio_still(handle: bigint, file: number, fileBytes: number): bigint
   studio_close_still(still: bigint): void
   studio_see_still(still: bigint, out: number, bytes: number): number
@@ -120,10 +124,16 @@ export async function loadWasm(file: Response | Promise<Response> = fetch('/core
     return status === OK ? [...numbers] : null
   }
 
-  /** Reads bytes from a call that writes when they fit and always answers with how many it needs; that number when it is below zero. */
-  function readBytes(ask: (address: number, bytes: number) => number) {
-    const bytes = ask(0, 0)
-    return bytes < 0 ? bytes : lend(Uint8Array, bytes, address => ask(address, bytes))
+  /** Reads bytes from a call that writes when they fit and always answers with how many it needs; that number when it is below
+   * zero. With room for `likely` bytes a call that does much work is made only one time. */
+  function readBytes(ask: (address: number, bytes: number) => number, likely = 0) {
+    const attempt = (space: number) =>
+      room(Math.max(1, space), address => {
+        const needs = ask(address, space)
+        return needs < 0 || needs > space ? needs : new Uint8Array(core.memory.buffer, address, needs).slice()
+      })
+    const first = attempt(likely)
+    return typeof first === 'number' && first > 0 ? attempt(first) : first
   }
   const readText = (ask: (address: number, bytes: number) => number) => new TextDecoder().decode(readBytes(ask) as Uint8Array)
 

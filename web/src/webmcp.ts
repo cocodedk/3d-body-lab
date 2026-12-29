@@ -20,6 +20,9 @@ export const refuse = (error: string, extra: object = {}) => ({ ok: false, error
 export const given = (input: unknown): Record<string, unknown> =>
   input && typeof input === 'object' && !Array.isArray(input) ? { ...input } : {}
 
+/** The text in one field of the input; empty when it is none. */
+export const textIn = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+
 export function registerTools(tools: Tool[]) {
   for (const tool of tools) {
     // One refused tool must not take the page or the other tools with it.

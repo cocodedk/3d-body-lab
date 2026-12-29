@@ -1,0 +1,63 @@
+namespace limb
+
+/// The file in this pose, without a clip.
+priv fn stood(mut file: PoseFile, e: Editor) {
+    file.clips = []
+    for (node, turn) in file.turns_for(template(e.doc.kind), e.doc.stance(e.motions).frames) { file.nodes[node].turn = turn }
+}
+
+test "a character with other names, another rest and another way up takes our pose" {
+    let (e, plain) = (in_a_pose(), dressed())
+    let file = stranger(mut plain)?
+    stood(mut file, e)
+    let fitted = e.pose_at(file, at(.None, 0.0))?
+    assert fitted.off.is_empty()
+    for i in 0..e.motions.len() { assert (fitted.angles[i] - e.doc.angles[i]).abs() < 0.01 }
+}
+
+test "a joint of another program between two of ours keeps its own turn, and the one below makes up for it" {
+    let (e, plain) = (in_a_pose(), dressed())
+    let file = read_glb(plain.rigged_glb() ?? [])?
+    let (elbow, upper) = (node_called(file, "Elbow.L"), node_called(file, "Shoulder.L"))
+    let own = Quat.about(v3(0.3, 1.0, 0.2), 35.0) ?? NO_TURN
+    file.nodes.push(NodeIn { name: "helper", parent: .Some(upper), turn: own })
+    let helper = file.nodes.len() - 1
+    file.nodes[elbow].parent = .Some(helper)
+    stood(mut file, e)
+    assert file.nodes[helper].turn == own
+    let fitted = e.pose_at(file, at(.None, 0.0))?
+    assert fitted.off.is_empty()
+    for i in 0..e.motions.len() { assert (fitted.angles[i] - e.doc.angles[i]).abs() < 0.01 }
+}
+
+test "the file comes back with its data untouched, one clip of ours however often it is written, and the pose" {
+    let (e, plain) = (in_a_pose(), dressed())
+    let file = plain.rigged_glb() ?? []
+    let pairs = read_glb(file)?.pairs
+    let once = e.give_pose(file, pairs)?
+    let again = e.give_pose(once, pairs)?
+    for given in [once, again] {
+        let read = read_glb(given)?
+        assert read.clips.len() == 1 && read.clips[0].name == "LimbPose"
+        let fitted = e.pose_at(read, at(.None, 0.02))?
+        assert fitted.off.is_empty()
+        for i in 0..e.motions.len() { assert (fitted.angles[i] - e.doc.angles[i]).abs() < 0.01 }
+        let (old, new) = (chunks(file)?, chunks(given)?)
+        assert new.1[0..old.1.len()] == old.1
+        assert list_in(new.0, "meshes")? == list_in(old.0, "meshes")? && list_in(new.0, "skins")? == list_in(old.0, "skins")? && list_in(new.0, "nodes")? == list_in(old.0, "nodes")?
+    }
+    pairs[0].to = .Some(10000)
+    assert (try e.give_pose(file, pairs)).err() == .Some(.Damaged)
+}
+
+test "what the studio does not know stays, and only a joint written as a matrix is written anew" {
+    let node = r#"{"name":"a \"b\"","matrix":[0,2,0,0,-2,0,0,0,0,0,2,0,1,2,3,1],"extras":{"x":[1, 2]}}"#
+    let read = std.json.decode<GltfNode>(node)?
+    let made = without_matrix(node, read)?
+    let back = std.json.decode<GltfNode>(made)?
+    assert back.matrix.is_none() && back.name == read.name && place_in(back)?.at == place_in(read)?.at
+    assert place_in(back)?.x.minus(v3(0.0, 2.0, 0.0)).length() < 0.000001 && place_in(back)?.y.minus(v3(-2.0, 0.0, 0.0)).length() < 0.000001
+    assert with_fields(node, [])? == node
+    assert with_fields(node, [("matrix", ""), ("more", "true")])? == r#"{"name":"a \"b\"","extras":{"x":[1, 2]},"more":true}"#
+    assert list_in(r#"{"a":[ {"b": 1} , 2]}"#, "a")? == ["{\"b\": 1}", "2"] && list_in("{}", "a")?.is_empty()
+}

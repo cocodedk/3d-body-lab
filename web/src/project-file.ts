@@ -1,6 +1,6 @@
 // A project, or the pose in it, as a file an artist can take along.
 import type { Editor } from './editor'
-import { FILE_TEXTS } from './file-words'
+import { CHARACTER_UNREAD, FILE_TEXTS } from './file-words'
 import { FILE_PROBLEMS } from './portable'
 
 const ENDING = '.limb'
@@ -8,7 +8,7 @@ export const POSE_ENDING = '.glb'
 const FILE_TYPE = 'application/zip'
 
 /** Hands bytes to the browser as a download called after the project. */
-function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, ending: string) {
+export function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, ending: string) {
   const file = new Blob([bytes], { type })
   // Letters and digits of any language; the rest can mean something to a file system.
   const safe = project.replace(/[^\p{L}\p{M}\p{N} _-]+/gu, '_')
@@ -18,22 +18,11 @@ function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, end
   return { name: link.download, bytes: file.size }
 }
 
-/** `surface` is the surface file of the open body. In words why not, when the file would be too large to open again. */
-export function download(editor: Editor, surface: Uint8Array, name: string) {
-  const file = editor.pack(surface)
-  return file ? give(file, FILE_TYPE, name, ENDING) : FILE_TEXTS.full
-}
-export const exportPose = (editor: Editor, name: string, skeleton: boolean) => give(editor.glb(skeleton), 'model/gltf-binary', name, POSE_ENDING)
-
-const SKELETON = 'skeleton'
-
-/** Asks which export is wanted. Cancel and Escape save nothing. */
-export function offerExport(button: HTMLElement, dialog: HTMLDialogElement, save: (skeleton: boolean) => void) {
-  button.addEventListener('click', () => {
-    dialog.returnValue = ''
-    dialog.showModal()
-  })
-  dialog.addEventListener('close', () => { if (dialog.returnValue) save(dialog.returnValue === SKELETON) })
+/** `surface` is the surface file of the open body, and `character` the file of the one the project keeps. In words why not. */
+export function download(editor: Editor, surface: Uint8Array, character: Uint8Array, name: string) {
+  const file = editor.pack(surface, character)
+  if (typeof file === 'string') return file === 'large' ? FILE_TEXTS.full : CHARACTER_UNREAD
+  return give(file, FILE_TYPE, name, ENDING)
 }
 
 /** A file an agent sends as base64; null when it is not. */

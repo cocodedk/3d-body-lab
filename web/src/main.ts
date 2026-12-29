@@ -1,11 +1,13 @@
 import { makeBodies, type Bodies } from './body'
 import { makeBodyChoice } from './body-choice'
 import { cameraTools, isView } from './camera-tools'
+import { makeCharacter } from './character'
 import { makeCore, VIEWS } from './core'
 import { grab, handleGrip, pointGrip } from './drag'
 import { editTools } from './edit-tools'
 import { openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
+import { makeExport } from './export'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
 import { makeGaze } from './gaze'
@@ -14,12 +16,12 @@ import { makePlace } from './place'
 import type { Point } from './place-fields'
 import { FIRST_NAME } from './file-words'
 import { LOADED } from './portable'
-import { offerExport } from './project-file'
 import { makeProjects } from './projects'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
 import { openStore, type Saved, type Store } from './store'
+import { offerUndo } from './undo'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
@@ -105,11 +107,13 @@ async function start() {
   }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
-  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), beside: element('#reference'), choose: element('#file') }, blank, bodies, session, viewport, store)
+  const character = makeCharacter(editor, store, session.save, panel.tell)
+  await character.find()
+  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), beside: element('#reference'), choose: element('#file') }, blank, bodies, session, viewport, store, character)
   if (problem) store.begin(await projects.nextName())
   element('#projects').addEventListener('click', projects.open)
   element('#download').addEventListener('click', () => { const file = projects.save(); if (typeof file === 'string') panel.tell(file) })
-  offerExport(element('#export'), element('#export-dialog'), projects.savePose)
+  const exporting = makeExport(element('#export'), element('#export-dialog'), session, character, projects.nameNow, panel.tell)
   element('#panel').hidden = false
   grab(stage, viewport, session, [handleGrip(session, panel, selection.movement, () => figure.handle.position.toArray()), pointGrip(session, point)])
   const picking = clickBody(element('#view'), viewport, editor, selection.select)
@@ -119,19 +123,8 @@ async function start() {
   const display = makeDisplay(viewport, figure, core, element('#speed'))
   viewport.draw()
 
-  const undo = element<HTMLButtonElement>('#undo')
-  const redo = element<HTMLButtonElement>('#redo')
-  undo.addEventListener('click', session.undo)
-  redo.addEventListener('click', session.redo)
-  addEventListener('keydown', event => {
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return
-    event.preventDefault()
-    if (event.shiftKey) session.redo()
-    else session.undo()
-  })
+  offerUndo(element('#undo'), element('#redo'), session)
   function showStatus() {
-    undo.disabled = !editor.canUndo()
-    redo.disabled = !editor.canRedo()
     element('#status').textContent = STATUS[session.status()]
     element('#status').dataset.save = session.status()
   }
@@ -164,11 +157,11 @@ async function start() {
   registerTools([
     {
       name: 'describe',
-      description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for, what is shown and whether a shape to compare with stands beside the body.',
+      description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for, what is shown and whether a shape to compare with stands beside the body, and which character of another program the project keeps.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown, reference: !element('#reference').hidden }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown, reference: !element('#reference').hidden, character: character.name() }),
     },
-    ...projects.tools,
+    ...projects.tools, ...exporting.tools,
     choice.tool,
     selection.tool,
     picking,

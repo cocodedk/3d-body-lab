@@ -20,12 +20,14 @@ pub struct Editor {
     pub skins: Vec<Option<Skin>>
     /// None until the artist has moved it.
     pub camera: Option<Camera>
+    /// Like the camera it is not part of what undo takes back.
+    pub character: Option<Character>
 }
 
 pub fn Editor.new() -> Editor {
     let motions = movements()
     let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false, lift: 0.0, kept: [.None for _e in ENDS], eyes_apart: false, gaze: .None }
-    Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], touched: .None, skins: [.None for _b in 0..BODIES.len()], camera: .None }
+    Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], touched: .None, skins: [.None for _b in 0..BODIES.len()], camera: .None, character: .None }
 }
 
 /// Where a movement sits in the list.

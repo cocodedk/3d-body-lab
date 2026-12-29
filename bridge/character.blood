@@ -1,0 +1,35 @@
+namespace bridge
+
+/// Keeps the character of an open pose file with the project, by the joints chosen there. `bytes` are the file itself. Fails
+/// when the name is no text or the file holds no character.
+@export("studio_keep_character")
+pub fn keep_character(handle: u64, file: u64, bytes: [u8], name: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(name) catch { std.Malformed { .. } => return BAD_REQUEST }
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e =>
+        std.hot.try_with_box<Result<limb.PoseFile, limb.BadGlb>, bool>(file) { read =>
+            let .Ok(f) = read else { return false }
+            e.keep_character(text, bytes, f)
+            true
+        } ?? false
+    })
+}
+
+/// Lets go of it.
+@export("studio_drop_character")
+pub fn drop_character(handle: u64) -> i32 { done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.character = .None; true }) }
+
+/// Writes the name and the hash of the kept character as JSON, or null. The answer is the bytes it needs; 0 when the handle is
+/// unknown.
+@export("studio_character")
+pub fn character(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(kept) = std.hot.try_with_box<limb.Editor, Option<limb.Character>>(handle) { e => e.character.clone() } else { return 0 }
+    write_text(std.json.encode(kept), mut out)
+}
+
+/// Writes the kept character in the pose of the body as a GLB file; `file` is its own file. The answer is the bytes it needs;
+/// 0 when that is not the kept file.
+@export("studio_character_glb")
+pub fn character_glb(handle: u64, file: [u8], mut out: [u8]) -> u32 {
+    let .Some(.Ok(made)) = std.hot.try_with_box<limb.Editor, Result<Vec<u8>, limb.BadGlb>>(handle) { e => try e.character_glb(file) } else { return 0 }
+    write_bytes(made, mut out)
+}

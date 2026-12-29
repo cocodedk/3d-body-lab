@@ -1,0 +1,87 @@
+namespace limb
+
+// Gives the pose of the open body to a character of another program: its own file, with the pose as one more clip. Its text and
+// its data are kept as they are and only added to, so nothing in it is lost that the studio does not know.
+
+/// Keeps a character with the project. `file` is what `read` was read from.
+pub fn Editor.keep_character(mut e: Editor, name: str, file: [u8], read: PoseFile) {
+    e.character = .Some(Character { name: name.clone(), hash: hash_of(file), joints: [p.clone() for p in read.pairs] })
+}
+
+/// The kept character in the pose of the open body. Another file than the kept one is refused.
+pub fn Editor.character_glb(e: Editor, file: [u8]) -> Vec<u8> fails { BadGlb } {
+    let .Some(kept) = e.character else { fail .Damaged }
+    if hash_of(file) != kept.hash { fail .Damaged }
+    e.give_pose(file, kept.joints)?
+}
+
+/// The file with the pose as its clip `LimbPose`, in place of one it had by that name.
+pub fn Editor.give_pose(e: Editor, file: [u8], pairs: [Link]) -> Vec<u8> fails { BadGlb } {
+    let read = read_glb(file)?
+    if pairs.any({ p => p.to is .Some(j) && j >= read.joints.len() }) { fail .Damaged }
+    read.pairs = [p.clone() for p in pairs]
+    let (text, binary) = chunks(file)?
+    let turns = read.turns_for(template(e.doc.kind), e.doc.stance(e.motions).frames)
+    with_clip(text, binary, turns)?
+}
+
+/// The turn each joint of the file needs against the node it hangs from, so that it stands as ours does in this pose. It is
+/// `turns_at` the other way round. A node that is none of ours keeps its own turn, and what hangs from it makes up for it.
+pub fn PoseFile.turns_for(f: PoseFile, bones: [Bone], pose: [Frame]) -> Vec<(u64, Quat)> {
+    let partners = f.partners(bones)
+    // How the nodes that are ours have to stand in the world.
+    let goals: Vec<Option<Quat>> = [.None for _n in f.nodes]
+    for b in 0..bones.len() { if partners[b] is .Some((node, over)) { goals[node] = .Some(pose[b].turn.times(over.back())) } }
+    let all: Vec<(u64, Quat)> = []
+    for node in 0..goals.len() {
+        let goal = goals[node] ?? continue
+        all.push((node, if f.nodes[node].parent is .Some(p) { f.stands(goals, p).back().times(goal) } else { goal }))
+    }
+    all
+}
+
+/// How a node stands in the world when the ones with a goal stand as they have to.
+priv fn PoseFile.stands(f: PoseFile, goals: [Option<Quat>], node: u64) -> Quat {
+    let (turn, up): (Quat, Option<u64>) = (NO_TURN, .Some(node))
+    while up is .Some(n) {
+        if goals[n] is .Some(goal) { return goal.times(turn) }
+        turn = f.nodes[n].turn.times(turn)
+        up = f.nodes[n].parent
+    }
+    turn
+}
+
+priv fn with_clip(text: str, binary: [u8], turns: [(u64, Quat)]) -> Vec<u8> fails { BadGlb } {
+    let raw = (try std.json.decode<Gltf>(text)).ok() ?? fail .NotGlb
+    let (views, accessors) = ((raw.bufferViews ?? []).len(), (raw.accessors ?? []).len())
+    let parts = Parts { bytes: binary.to_vec(), slices: [], accessors: [] }
+    while parts.bytes.len() % 4 != 0 { parts.bytes.push(0) }
+    let clip = Clip { name: CLIP, channels: [], samplers: [] }
+    let input = accessors + parts.numbers(CLIP_SECONDS)
+    for (node, turn) in turns { add_channel(mut clip, node, "rotation", input, accessors + parts.turns([turn, turn])) }
+    for i in 0..parts.accessors.len() { parts.accessors[i].bufferView += views }
+
+    let (clips, known) = (list_in(text, "animations")?, raw.animations ?? [])
+    clips = [clips[i].clone() for i in 0..clips.len() if known[i].name != .Some(CLIP)]
+    clips.push(std.json.encode(clip))
+    let nodes = list_in(text, "nodes")?
+    for (node, _turn) in turns { nodes[node] = without_matrix(nodes[node], (raw.nodes ?? [])[node])? }
+    let slices = list_in(text, "bufferViews")?
+    for s in parts.slices { slices.push(std.json.encode(s)) }
+    let numbers = list_in(text, "accessors")?
+    for a in parts.accessors { numbers.push(std.json.encode(a)) }
+    let buffers = list_in(text, "buffers")?
+    if buffers.is_empty() { buffers.push("{}") }
+    buffers[0] = with_fields(buffers[0], [("byteLength", "${parts.bytes.len()}")])?
+    let whole = with_fields(text, [("animations", listed(clips)), ("nodes", listed(nodes)), ("bufferViews", listed(slices)), ("accessors", listed(numbers)), ("buffers", listed(buffers))])?
+    packed(whole, parts.bytes)
+}
+
+/// A clip may not turn a node that is written as a matrix, so such a node gets the same place, turn and size in three parts.
+priv fn without_matrix(node: str, read: GltfNode) -> str fails { BadGlb } {
+    let m = read.matrix ?? return node.clone()
+    let place = place_in(read)?
+    let (q, size) = (turn_of(m) ?? fail .Damaged, place.x.length())
+    let (at, turn, sizes): (Vec<f64>, Vec<f64>, Vec<f64>) = ([place.at.x, place.at.y, place.at.z], [q.x, q.y, q.z, q.w], [size, size, size])
+    with_fields(node, [("matrix", ""), ("translation", std.json.encode(at)), ("rotation", std.json.encode(turn)), ("scale", std.json.encode(sizes))])?
+}

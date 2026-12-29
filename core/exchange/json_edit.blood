@@ -1,0 +1,34 @@
+namespace limb
+
+// Changes single fields of a JSON text and leaves every other letter of it alone, so that what other programs wrote into a file
+// stays there.
+
+/// The text of an object with these fields put in place of its own, or added. A field without text is taken out.
+priv fn with_fields(object: str, fields: [(str, str)]) -> str fails { BadGlb } {
+    let all: Vec<str> = []
+    try {
+        let c = std.json.Cursor.new(std.bytes.of_str(object))
+        while c.next_field()? is .Some(field) {
+            let key = std.text.from_utf8_slice(field.key_raw)?
+            if fields.any({ f => f.0 == key }) { continue }
+            let value = std.text.from_utf8_slice(field.value.raw()?)?
+            all.push("\"$key\":$value")
+        }
+    } catch { _ => fail .Damaged }
+    for (key, value) in fields { if !value.is_empty() { all.push("\"$key\":$value") } }
+    "{${std.text.join(all, ",")}}"
+}
+
+/// The texts of all that is in one list of an object; none when it has no such list.
+priv fn list_in(object: str, key: str) -> Vec<str> fails { BadGlb } {
+    let all: Vec<str> = []
+    try {
+        let c = std.json.Cursor.new(std.bytes.of_str(object))
+        let .Some(list) = c.get_field(key)? else { return [] }
+        let at = list
+        while at.next_elem()? is .Some(item) { all.push(std.text.from_utf8_slice(item.raw()?)?.clone()) }
+    } catch { _ => fail .Damaged }
+    all
+}
+
+priv fn listed(all: Vec<str>) -> str { "[${std.text.join(all, ",")}]" }

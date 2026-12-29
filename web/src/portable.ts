@@ -4,6 +4,7 @@ import { OK, PLACE_VALUES, type Wasm } from './wasm.ts'
 /** Why the core refuses a project file: it answers -1, -2 or -3. */
 export const FILE_PROBLEMS = ['other', 'large', 'damaged'] as const
 export type FileProblem = (typeof FILE_PROBLEMS)[number]
+const problemOf = (answer: number) => FILE_PROBLEMS[-answer - 1]!
 /** One moment of a GLB file on the open body. `names` are the joints of the file, and `pairs` say which of them are ours. `off` are the joints that are not quite where the file has them; `problem` says
  * why it has no pose for this body; some name the joint or the extension that is about. */
 export interface PoseSeen {
@@ -21,6 +22,8 @@ export type GlbProblem = 'NotGlb' | 'TooLarge' | 'Damaged' | 'NotAlone' | 'Needs
 /** Which moment of a file is meant. `clip` is null while none is chosen; without `fingers` ours stay as they are. */
 export interface Moment { clip: number | null; seconds: number; fingers: boolean }
 export const TRIANGLE_CORNERS = 3
+/** Bytes that are more than the core adds to a file: the text of a project, a clip and the lists of both. */
+const ROOM = 1 << 16
 /** What the core takes for no clip and for no joint. */
 export const NONE = -1
 /** What `load` answers when the project is open. */
@@ -33,10 +36,11 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
   const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
   return {
     mostFileBytes: core.studio_most_file_bytes() >>> 0,
-    /** The open project as a file; `surface` is the surface file of its body. Null when it would be too large to open again. */
-    pack(surface: Uint8Array) {
-      const file = send(surface, (at, length) => readBytes((out, bytes) => core.studio_pack(handle, at, length, out, bytes)))
-      return typeof file === 'number' ? null : file
+    /** The open project as a file; `surface` is the surface file of its body, and `character` the file of the one it keeps. Or
+     * why not: too large to open again, or that is not the kept character. */
+    pack(surface: Uint8Array, character: Uint8Array) {
+      const file = send(surface, (at, length) => send(character, (its, size) => readBytes((out, bytes) => core.studio_pack(handle, at, length, its, size, out, bytes), length + size + ROOM)))
+      return typeof file === 'number' ? problemOf(file) : file
     },
     /** The body as it stands, as a GLB file for other 3D programs; with `skeleton` it rests and the pose is a clip. */
     glb: (skeleton: boolean) => readBytes((out, bytes) => (skeleton ? core.studio_rigged_glb : core.studio_posed_glb)(handle, out, bytes)) as Uint8Array<ArrayBuffer>,
@@ -52,6 +56,13 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
     /** Shows one moment of it and changes nothing. */
     seePose: (file: bigint, { clip, seconds, fingers }: Moment = { clip: null, seconds: 0, fingers: true }): PoseSeen =>
       JSON.parse(readText((out, bytes) => core.studio_see_pose(handle, file, clip ?? NONE, seconds, Number(fingers), out, bytes))),
+    /** Keeps the character of an open pose file with the project; `content` are the bytes of that file. */
+    keepCharacter: (file: bigint, content: Uint8Array, name: string) =>
+      send(content, (at, length) => sendText(name, (its, size) => core.studio_keep_character(handle, file, at, length, its, size))) === OK,
+    dropCharacter: () => core.studio_drop_character(handle),
+    character: (): { name: string; hash: string } | null => JSON.parse(readText((out, bytes) => core.studio_character(handle, out, bytes))),
+    /** The kept character in the pose of the body; `file` is its own file. Empty when that is not the kept one. */
+    characterGlb: (file: Uint8Array) => send(file, (at, length) => readBytes((out, bytes) => core.studio_character_glb(handle, at, length, out, bytes), length + ROOM)) as Uint8Array<ArrayBuffer>,
     /** Reads a GLB file without a skeleton as a shape beside the body, or says why there is none. The core keeps nothing of it. */
     still(file: Uint8Array): Still | Pick<PoseSeen, 'problem'> {
       const still = send(file, (at, length) => core.studio_still(handle, at, length))
@@ -68,10 +79,10 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
       }
     },
     /** What is in a project file, or why it is refused. Nothing is opened. */
-    unpack(file: Uint8Array): { text: string; surface: Uint8Array } | { problem: FileProblem } {
-      const [text, surface] = send(file, (at, length) => [0, 1].map(which => readBytes((out, bytes) => core.studio_unpack(at, length, which, out, bytes))))
-      if (typeof text === 'number' || typeof surface === 'number') return { problem: FILE_PROBLEMS[-(text as number) - 1]! }
-      return { text: new TextDecoder().decode(text), surface: surface! }
+    unpack(file: Uint8Array): { text: string; surface: Uint8Array; character: Uint8Array } | { problem: FileProblem } {
+      const [text, surface, character] = send(file, (at, length) => [0, 1, 2].map(which => readBytes((out, bytes) => core.studio_unpack(at, length, which, out, bytes), length)))
+      if (typeof text === 'number' || typeof surface === 'number' || typeof character === 'number') return { problem: problemOf(text as number) }
+      return { text: new TextDecoder().decode(text), surface: surface!, character: character! }
     },
     save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
     /** The body a saved project is about, or the open one when the text cannot be read. Its surface has to be there first. */

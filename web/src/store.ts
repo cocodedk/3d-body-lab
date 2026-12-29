@@ -8,29 +8,35 @@ const TAB = 'limb-project'
 
 export interface Saved { id: string; name: string; text: string; saved: number }
 
-function settle<T>(request: IDBRequest<T>) {
+export function settle<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
     request.addEventListener('success', () => resolve(request.result))
     request.addEventListener('error', () => reject(request.error))
   })
 }
 
+/** One table of a database in this browser. */
+export async function openTable(name: string, table: string) {
+  const opening = indexedDB.open(name, 1)
+  opening.addEventListener('upgradeneeded', () => opening.result.createObjectStore(table))
+  const database = await settle(opening)
+  return {
+    read: () => database.transaction(table).objectStore(table),
+    /** Makes changes together. Resolves once they are on disk, not when they are queued. */
+    change: (make: (rows: IDBObjectStore) => void) =>
+      new Promise<void>((resolve, reject) => {
+        const all = database.transaction(table, 'readwrite', { durability: 'strict' })
+        make(all.objectStore(table))
+        all.addEventListener('complete', () => resolve())
+        all.addEventListener('abort', () => reject(all.error))
+      }),
+  }
+}
+
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2)
 
 export async function openStore() {
-  const opening = indexedDB.open(DATABASE, 1)
-  opening.addEventListener('upgradeneeded', () => opening.result.createObjectStore(STORE))
-  const database = await settle(opening)
-
-  /** Makes changes together. Resolves once they are on disk, not when they are queued. */
-  const change = (make: (projects: IDBObjectStore) => void) =>
-    new Promise<void>((resolve, reject) => {
-      const all = database.transaction(STORE, 'readwrite', { durability: 'strict' })
-      make(all.objectStore(STORE))
-      all.addEventListener('complete', () => resolve())
-      all.addEventListener('abort', () => reject(all.error))
-    })
-
+  const { read, change } = await openTable(DATABASE, STORE)
   await change(projects => {
     for (const [key, name] of Object.entries(FORMER)) {
       const there = projects.get(key)
@@ -54,7 +60,7 @@ export async function openStore() {
   return {
     /** The one this tab had open comes first, then the one saved last. */
     async list() {
-      const all = await settle<Saved[]>(database.transaction(STORE).objectStore(STORE).getAll())
+      const all = await settle<Saved[]>(read().getAll())
       const tab = sessionStorage.getItem(TAB)
       return all.sort((a, b) => Number(b.id === tab) - Number(a.id === tab) || b.saved - a.saved)
     },

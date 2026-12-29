@@ -11,12 +11,18 @@ export const FILE_TEXTS: Record<FileProblem | 'full' | 'touching' | 'unreadable'
   other: 'This file is not a complete Limb Studio project, so nothing has changed. Please choose another file that ends in .limb.',
   large: 'This file is larger than 100 MB, so it cannot be a Limb Studio project. Nothing has changed.',
   damaged: 'This project file is damaged or was changed by another program, so nothing has changed. If you have another copy, please try that one.',
-  full: 'This project is larger than the 100 MB that Limb Studio can open again, so it was not downloaded. Nothing has changed.',
+  full: 'This project is larger than the 100 MB that Limb Studio can open again, so it was not downloaded. Nothing has changed. If it keeps a character, you can make it smaller: choose Export, then “Stop keeping this character”.',
   touching: 'In this project, parts of the body pass through each other, which is not possible here. It was not opened, and nothing has changed.',
   unreadable: 'This version of Limb Studio cannot read this project, so nothing has changed. If it comes from a newer version, please reload the page and try again.',
   body: 'The body of this project could not be loaded, so nothing has changed. Please check your internet connection and try again.',
   gone: 'This project is no longer kept in this browser.',
 }
+
+export const CHARACTER_NOT_STORED = 'This browser could not store the character, so it is kept only until you close this page. To keep it for longer, please choose Download.'
+export const CHARACTER_UNREAD = 'This browser could not read the character that this project keeps, so the project cannot be downloaded and the pose cannot be given to the character right now. Nothing has been removed. Please reload this page to try again.'
+export const characterGone = (name: string) => `The character “${name}” is no longer stored in this browser, so the pose cannot be given to it. Everything else in this project is as you left it.`
+export const givePoseText = (name: string) => `Give the pose to ${name}`
+export const NO_CHARACTER = 'This project keeps no character of another program. Send open_pose with keep as true to keep one.'
 
 function bodyOf(text: string) {
   try {

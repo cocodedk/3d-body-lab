@@ -1,17 +1,24 @@
 namespace limb
 
-// The file an artist takes along: the project and the surface of its body, so that it opens without anything else.
+// The file an artist takes along: the project, the surface of its body and the character it keeps, so that it opens without
+// anything else.
 
 priv const PROJECT: str = "project.json"
 
 @derive(Eq, Show)
-pub struct Portable { pub text: str, pub surface: Vec<u8> }
+/// `character` is empty when the project keeps none.
+pub struct Portable { pub text: str, pub surface: Vec<u8>, pub character: Vec<u8> }
 
-/// The open project as a file. `surface` is the surface file of its body. One that would be too large to open again is refused.
-pub fn Editor.pack(e: Editor, surface: [u8]) -> Vec<u8> fails { BadFile } {
+/// The open project as a file. `surface` is the surface file of its body and `character` the file of the character it keeps. One that would be too large to open again is refused.
+pub fn Editor.pack(e: Editor, surface: [u8], character: [u8]) -> Vec<u8> fails { BadFile } {
     let hash = hash_of(surface)
     let text = e.text(.Some(hash.clone()))
-    let file = zip([Entry { name: PROJECT.clone(), bytes: std.bytes.of_str(text) }, Entry { name: asset(hash), bytes: surface.to_vec() }])
+    let entries: Vec<Entry> = [Entry { name: PROJECT.clone(), bytes: std.bytes.of_str(text) }, Entry { name: asset(hash, SURFACE), bytes: surface.to_vec() }]
+    if e.character is .Some(kept) {
+        if hash_of(character) != kept.hash { fail .WrongCharacter }
+        entries.push(Entry { name: asset(kept.hash, CHARACTER), bytes: character.to_vec() })
+    }
+    let file = zip(entries)
     if file.len() > MOST_FILE_BYTES { fail .TooLarge }
     file
 }
@@ -19,14 +26,24 @@ pub fn Editor.pack(e: Editor, surface: [u8]) -> Vec<u8> fails { BadFile } {
 /// Reads such a file. Nothing is opened yet: `Editor.load` still judges the project itself.
 pub fn unpack(file: [u8]) -> Portable fails { BadFile } {
     let entries = unzip(file)?
-    if entries.len() != 2 || entries[0].name != PROJECT { fail .NotAProject }
+    if entries.len() < 2 || entries[0].name != PROJECT { fail .NotAProject }
     let text = std.text.from_utf8_slice(entries[0].bytes) catch { std.Malformed { .. } => fail .NotAProject }
-    let hash = surface_hash(text) ?? fail .NotAProject
-    if entries[1].name != asset(hash) { fail .WrongName { name: entries[1].name.clone() } }
+    let (hash, kept) = assets_of(text) ?? fail .NotAProject
+    if entries.len() != (if kept.is_some() { 3 } else { 2 }) { fail .NotAProject }
+    if entries[1].name != asset(hash, SURFACE) { fail .WrongName { name: entries[1].name.clone() } }
     if hash_of(entries[1].bytes) != hash { fail .WrongSurface }
-    Portable { text: text.clone(), surface: entries[1].bytes.clone() }
+    let character: Vec<u8> = []
+    if kept is .Some(other) {
+        if entries[2].name != asset(other, CHARACTER) { fail .WrongName { name: entries[2].name.clone() } }
+        if hash_of(entries[2].bytes) != other { fail .WrongCharacter }
+        character = entries[2].bytes.clone()
+    }
+    Portable { text: text.clone(), surface: entries[1].bytes.clone(), character }
 }
 
-priv fn asset(hash: str) -> str { "assets/$hash.bin" }
+priv const SURFACE: str = "bin"
+priv const CHARACTER: str = "glb"
+
+priv fn asset(hash: str, ending: str) -> str { "assets/$hash.$ending" }
 
 priv fn hash_of(bytes: [u8]) -> str { std.enc.hex_32(std.crypto.sha256(bytes)) }

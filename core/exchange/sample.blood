@@ -7,21 +7,31 @@ namespace limb
 pub fn PoseFile.turns_at(f: PoseFile, bones: [Bone], clip: Option<u64>, seconds: f64) -> Vec<(str, Quat)> {
     let own = [n.turn for n in f.nodes]
     if clip is .Some(c) { for track in f.clips[c].tracks { if track.at(seconds) is .Some(turn) { own[track.node] = turn } } }
-    let links = f.links()
-    let facing = f.facing(links)
-    let rests = f.rests(bones, links, facing)
+    let partners = f.partners(bones)
     let world: Vec<Quat> = []
     let all: Vec<(str, Quat)> = []
     for b in 0..bones.len() {
         let above = if bones[b].parent is .Some(p) { world[p] } else { NO_TURN }
         // A joint the file does not have goes along with the one it hangs from.
         let turn = above
-        if (try links.get(bones[b].joint)).ok() is .Some(j) {
-            let JointIn { node, back, .. } = f.joints[j]
-            turn = f.world_turn(own, node).times(back).times(facing.back()).times(rests[b])
+        if partners[b] is .Some((node, over)) {
+            turn = f.world_turn(own, node).times(over)
             all.push((bones[b].joint.clone(), above.back().times(turn)))
         }
         world.push(turn)
+    }
+    all
+}
+
+/// For each joint of ours the node it has in the file, and the turn from the directions of that node to those of our joint. None
+/// for a joint the file does not have.
+pub fn PoseFile.partners(f: PoseFile, bones: [Bone]) -> Vec<Option<(u64, Quat)>> {
+    let links = f.links()
+    let facing = f.facing(links)
+    let rests = f.rests(bones, links, facing)
+    let all: Vec<Option<(u64, Quat)>> = []
+    for b in 0..bones.len() {
+        all.push(if (try links.get(bones[b].joint)).ok() is .Some(j) { .Some((f.joints[j].node, f.joints[j].back.times(facing.back()).times(rests[b]))) } else { .None })
     }
     all
 }

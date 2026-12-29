@@ -10,9 +10,13 @@ priv struct Value { id: str, value: f64 }
 
 /// The saved form. `extended`, `body`, `lift`, `kept` and `eyes_apart` are missing in files from before they existed, and then mean
 /// no, neutral, 0, none and whatever the angles of the eyes say. `gaze` is there only while the eyes are aimed at a point.
-/// `kept_at` are the places of the kept ends, and `camera` is where the page looks from and at. Every number carries the name of what it sets, so the order can change later.
+/// `kept_at` are the places of the kept ends, and `camera` is where the page looks from and at, and `character` the file of another program whose pose was taken. Every number carries the name of what it sets, so the order can change later.
 @derive(Eq, Show, std.Json)
-priv struct Project { schema: u64, surface: Option<str>, extended: Option<bool>, body: Option<str>, lift: Option<f64>, kept: Option<Vec<str>>, kept_at: Option<Vec<Vec<f64>>>, camera: Option<Vec<f64>>, eyes_apart: Option<bool>, gaze: Option<Vec<f64>>, angles: Vec<Value>, shape: Vec<Value> }
+priv struct Project { schema: u64, surface: Option<str>, extended: Option<bool>, body: Option<str>, lift: Option<f64>, kept: Option<Vec<str>>, kept_at: Option<Vec<Vec<f64>>>, camera: Option<Vec<f64>>, eyes_apart: Option<bool>, gaze: Option<Vec<f64>>, angles: Vec<Value>, shape: Vec<Value>, character: Option<Character> }
+
+/// A character of another program that is kept with the project, by its file's name and hash, and which of its joints are ours.
+@derive(Eq, Show, std.Json)
+pub struct Character { pub name: str, pub hash: str, pub joints: Vec<Link> }
 
 @derive(Eq, Show)
 pub enum BadProject { Unreadable, OtherSchema { schema: u64 }, UnknownId { id: str }, OutOfRange { id: str }, BrokenRule { id: str }, NeedsExtended { id: str }, Touching }
@@ -37,6 +41,7 @@ pub fn Editor.text(e: Editor, move surface: Option<str>) -> str {
         gaze: if e.doc.gaze is .Some(at) { .Some([at.x, at.y, at.z]) } else { .None }
         angles: [Value { id: e.motions[i].id.clone(), value: e.doc.angles[i] } for i in 0..e.motions.len()]
         shape: [Value { id: controls[i].id.clone(), value: e.doc.shape[i] } for i in 0..controls.len()]
+        character: e.character.clone()
     })
 }
 
@@ -97,6 +102,7 @@ pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
     fresh.doc.eyes_apart = fresh.doc.gaze.is_none() && (project.eyes_apart == .Some(true) || !fresh.eyes_parallel(fresh.doc))
     if !e.open(move fresh.doc) { fail .Touching }
     e.camera = camera_of(project.camera ?? [])
+    e.character = project.character.clone()
 }
 
 /// The saved place of a kept end, or where the end is when it is not really there.
@@ -106,8 +112,12 @@ priv fn saved_place(numbers: [f64], here: Vec3) -> Vec3 {
     if place.minus(here).length() <= IN_PLACE_METRES { place } else { here }
 }
 
-/// The hash of the surface that a project file says it holds.
-pub fn surface_hash(text: str) -> Option<str> { ((try std.json.decode<Project>(text)).ok() ?? return .None).surface }
+/// The hashes of the surface and of the kept character that a project file says it holds.
+pub fn assets_of(text: str) -> Option<(str, Option<str>)> {
+    let project = (try std.json.decode<Project>(text)).ok() ?? return .None
+    let surface = project.surface ?? return .None
+    .Some((surface.clone(), if project.character is .Some(c) { .Some(c.hash.clone()) } else { .None }))
+}
 
 /// Which body a saved project is about, so its surface can be there before the project is opened.
 pub fn saved_body(text: str) -> Option<u64> {
