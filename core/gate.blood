@@ -2,8 +2,8 @@ namespace limb
 
 /// While a measurement changes no point goes farther than this in a step; a turn goes on in steps of one degree.
 priv const STEP_METRES: f64 = 0.005
-/// A hand, a foot, the head and half the trunk are no longer than this, so a share of one is a share of this.
-priv const LARGEST_PART_METRES: f64 = 0.3
+/// Rounding must not add a whole step.
+priv const STEP_ROUNDING: f64 = 0.000001
 
 /// Makes `to` the open project, as far as that is allowed. Every change an artist makes goes through here, so nothing that
 /// breaks a rule or passes through itself is ever the open project.
@@ -45,9 +45,9 @@ pub fn Editor.surface(mut e: Editor) -> Option<Vec<Vec3>> {
 pub fn Editor.height(mut e: Editor) -> Option<f64> {
     let kind = e.doc.kind
     let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
-    let bones = bones(kind, e.doc.shape)
+    skin.fit(bones(kind, e.doc.shape))
     let around = NOWHERE
-    for p in skin.posed(Stance { bones: bones.clone(), frames: world_frames(bones, [], []) }) { around = around.with(p) }
+    for p in skin.body.points { around = around.with(p.at) }
     e.skins[kind] = .Some(move skin)
     .Some(around.high.y - around.low.y)
 }
@@ -58,7 +58,8 @@ pub fn Editor.place_on_floor(mut e: Editor) -> bool {
     let points = e.surface() ?? return false
     let .Some(skin) = e.skins[e.doc.kind] else { return false }
     let bones = template(e.doc.kind)
-    let soles = [b.joint.starts_with("Ankle") || b.joint.contains("Toe") for b in bones]
+    let ankles = [b.joint.starts_with("Ankle") for b in bones]
+    let soles = with_all_beyond(bones, ankles)
     let lowest = std.f64.INFINITY
     for i in 0..points.len() { if soles[skin.body.points[i].main_bone()] { lowest = lesser(lowest, points[i].y) } }
     if !lowest.is_finite() || lowest.abs() < TOUCH_METRES { return false }
@@ -110,7 +111,7 @@ pub fn Doc.toward(a: Doc, b: Doc, share: f64) -> Doc {
 }
 
 /// Enough steps that no bone turns more than one degree in any of them, all the joints it hangs from added up, and no
-/// changed length moves a point by more than STEP_METRES. The size moves no part against another.
+/// measurement moves a point by more than STEP_METRES.
 priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
     let turned: Vec<f64> = []
     let most: f64 = 1.0
@@ -120,13 +121,7 @@ priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
         turned.push(degrees)
         most = greater(most, degrees)
     }
-    let controls = shape_controls(a.kind)
-    let metres: f64 = 0.0
-    for i in 0..controls.len() {
-        if controls[i].id == SIZE { continue }
-        metres += (b.shape[i] - a.shape[i]).abs() * (if controls[i].unit == .Metres { 1.0 } else { LARGEST_PART_METRES })
-    }
-    greater(most, metres / STEP_METRES).ceil().to_u64()
+    (greater(most, farthest_metres(a.kind, a.shape, b.shape) / STEP_METRES) - STEP_ROUNDING).ceil().to_u64()
 }
 
 priv fn Skin.bones_of(s: Skin, m: Meeting) -> (u64, u64) { (s.bone_under(m.one), s.bone_under(m.other)) }

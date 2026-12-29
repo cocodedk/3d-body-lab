@@ -29,6 +29,8 @@ priv const AROUND: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 1.0 }
 priv const EVERY_WAY: Vec3 = Vec3 { x: 1.0, y: 1.0, z: 1.0 }
 
 pub const SIZE: str = "size"
+/// A hand, a foot, the head and half the trunk are no longer than this, so a share of one is a share of this.
+priv const LARGEST_PART_METRES: f64 = 0.3
 
 /// How far a measurement goes to both sides of where it starts.
 priv const USUAL_REACH: f64 = 0.2
@@ -56,14 +58,14 @@ priv fn measures() -> Vec<Measure> {
     ]
 }
 
-/// One measurement on one side, or on none.
+/// One measurement with the sides it changes. The first one is part of its name.
 @derive(Eq, Show)
-priv struct Placed { measure: Measure, side: str }
+priv struct Placed { measure: Measure, sides: Vec<str> }
 
 priv fn placed_measures() -> Vec<Placed> {
     let all: Vec<Placed> = []
     for m in measures() {
-        if m.sides == .Each { for side in SIDES { all.push(Placed { measure: m.clone(), side: side.clone() }) } } else { all.push(Placed { measure: m.clone(), side: "" }) }
+        if m.sides == .Each { for side in SIDES { all.push(Placed { measure: m.clone(), sides: [side.clone()] }) } } else { all.push(Placed { measure: m.clone(), sides: ["", SIDES[0], SIDES[1]] }) }
     }
     all
 }
@@ -76,7 +78,7 @@ pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
         let start: f64 = if m.ends.is_empty() { 1.0 } else { 0.0 }
         for (part, offset) in offsets { if m.ends.any({ end => end == part }) { start += offset.dot(m.axes).abs() * (if m.sides == .Across { 2.0 } else { 1.0 }) } }
         controls.push(ShapeControl {
-            id: "${m.id}${p.side}", joint: "${m.joint}${p.side}", unit: if m.ends.is_empty() { .Share } else { .Metres }
+            id: "${m.id}${p.sides[0]}", joint: "${m.joint}${p.sides[0]}", unit: if m.ends.is_empty() { .Share } else { .Metres }
             low: start * (1.0 - m.reach), high: start * (1.0 + m.reach), start
         })
     }
@@ -92,13 +94,11 @@ pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
         let m = placed[i].measure
         let share = shape[i] / controls[i].start
         if share == 1.0 { continue }
-        let by = m.axes.times(share - 1.0).plus(EVERY_WAY)
-        let side = placed[i].side
-        let taken: Vec<bool> = []
-        for bone in all {
-            let beyond = m.grows == .AllBeyond && (if bone.parent is .Some(p) { taken[p] } else { false })
-            taken.push(beyond || m.bones.any({ name => bone.joint == "$name$side" || (m.sides != .Each && SIDES.any({ s => bone.joint == "$name$s" })) }))
-        }
+        let by = m.axes.times(share - 1.0).plus(UNGROWN)
+        let names: Vec<str> = []
+        for name in m.bones { for side in placed[i].sides { names.push("$name$side") } }
+        let taken = [names.contains(bone.joint) for bone in all]
+        if m.grows == .AllBeyond { taken = with_all_beyond(all, taken) }
         for k in 0..all.len() {
             if !taken[k] { continue }
             if m.grows == .Skin { all[k].girth = all[k].girth.stretched(by) } else { all[k].growth = all[k].growth.stretched(by) }
@@ -106,4 +106,20 @@ pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
     }
     for k in 0..all.len() { if all[k].parent is .Some(p) { all[k].offset = all[k].offset.stretched(all[p].growth) } }
     all
+}
+
+/// The farthest any point goes against the rest of the body from one set of measurements to another. The left and the right
+/// side move different points, and a width moves each side by half. The size moves no part against another.
+pub fn farthest_metres(kind: u64, a: [f64], b: [f64]) -> f64 {
+    let (placed, controls) = (placed_measures(), shape_controls(kind))
+    let (both, left, right): (f64, f64, f64) = (0.0, 0.0, 0.0)
+    for i in 0..placed.len() {
+        let m = placed[i].measure
+        if m.id == SIZE { continue }
+        let metres = (b[i] - a[i]).abs() * (if controls[i].unit == .Metres { 1.0 } else { LARGEST_PART_METRES })
+        if m.sides == .Across { both += metres / 2.0 }
+        if m.sides == .Middle { both += metres }
+        if m.sides == .Each { if placed[i].sides[0] == SIDES[0] { left += metres } else { right += metres } }
+    }
+    both + greater(left, right)
 }

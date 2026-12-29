@@ -33,7 +33,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_wear(handle: bigint, kind: number, file: number, bytes: number): number
   studio_body_sizes(handle: bigint, kind: number, out: number, count: number): number
   studio_body_corners(handle: bigint, kind: number, corners: number, count: number): number
-  studio_height(handle: bigint, out: number, count: number): number
+  studio_height(handle: bigint): number
   studio_place_on_floor(handle: bigint): number
   studio_surface(handle: bigint, places: number, count: number): number
 }

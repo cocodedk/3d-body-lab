@@ -1,7 +1,7 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
 import { jointName } from './names'
-import { ADULT_LIMITS, hasSides, heightText, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
+import { ADULT_LIMITS, hasSides, heightText, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
@@ -97,7 +97,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
     if (stop.textContent && stoppedAt !== snapshot()) say('')
     const extended = editor.extended()
     linking.hidden = !inputs.some(({ row }) => hasSides(row))
-    tall.hidden = !inputs.some(({ row }) => row.id === 'size')
+    tall.hidden = !inputs.some(({ row }) => row.id === SIZE)
     if (!tall.hidden) tall.textContent = heightText(editor.height())
     locked.hidden = extended || !inputs.some(({ row }) => row.badge)
     for (const { row, slider, number, reset, details } of inputs) {

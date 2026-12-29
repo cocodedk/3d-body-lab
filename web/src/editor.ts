@@ -68,7 +68,7 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     reshape: (control: number, value: number, linked: boolean) =>
       applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, value, Number(linked), out, count))),
     /** From the crown to the lower sole in neutral, in metres. */
-    height: () => read(1, (out, count) => core.studio_height(handle, out, count))?.[0] ?? NaN,
+    height: () => core.studio_height(handle),
     /** Moves the whole character so its lower sole is on the floor. False when it stands there already. */
     placeOnFloor: () => core.studio_place_on_floor(handle) === OK,
     /** True when ranges from outside NASA are open. */

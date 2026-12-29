@@ -2,8 +2,8 @@ namespace limb
 
 /// The surface of a body with boxes around its triangles, so what could touch is found without comparing every pair.
 ///
-/// `body` is fitted to the measurements of `bones`; `made` and `neutral` keep it as it was made.
-pub struct Skin { pub body: Body, priv bones: Vec<Bone>, priv made: Made, priv neutral: Vec<Vec3>, priv tree: Tree }
+/// `body` is fitted to the measurements of `bones`; `made` keeps it as it was made, and `neutral` its points.
+pub struct Skin { pub body: Body, priv bones: Vec<Bone>, priv made: Body, priv neutral: Vec<Vec3>, priv tree: Tree }
 
 /// The measured bones of a body and where they are in a pose.
 @derive(Eq, Show)
@@ -12,16 +12,19 @@ pub struct Stance { pub bones: Vec<Bone>, pub frames: Vec<Frame> }
 pub fn Skin.new(move body: Body) -> Skin {
     let neutral = [p.at for p in body.points]
     let tree = Tree.new(Surface { points: neutral.clone(), corners: body.corners.clone() })
-    let made = body.made()
-    Skin { body, bones: [], made, neutral, tree }
+    Skin { made: body.clone(), body, bones: [], neutral, tree }
 }
 
-/// Where every point is. The body is fitted again only when a measurement has changed.
+/// Gives the body these measurements, when they are not the ones it has.
+pub fn Skin.fit(mut s: Skin, bones: [Bone]) {
+    if s.bones == bones { return }
+    s.body.fit_to(bones, s.made)
+    s.bones = [b.clone() for b in bones]
+}
+
+/// Where every point is.
 pub fn Skin.posed(mut s: Skin, stance: Stance) -> Vec<Vec3> {
-    if s.bones != stance.bones {
-        s.body.fit_to(stance.bones, s.neutral, s.made)
-        s.bones = stance.bones.clone()
-    }
+    s.fit(stance.bones)
     s.body.posed(stance.frames)
 }
 

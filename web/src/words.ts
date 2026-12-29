@@ -27,6 +27,8 @@ export const UNVERIFIED = 'Each of these limits is checked on its own. How far t
 export const LOCKED: Record<string, string> = {
   Neck: "Forward and back is locked, because NASA's table gives two ranges that contradict each other.",
 }
+/** The measurement every length is multiplied by. */
+export const SIZE = 'size'
 const CENTIMETRES = 100
 const PERCENT = 100
 
@@ -63,17 +65,18 @@ function motionRow({ id, joint, low, high, basis, source }: Motion, index: numbe
 
 /** The range belongs to the chosen body, so it is looked up each time. A length is shown as it is, with the size counted in. */
 function controlRow({ id, joint, unit }: Control, index: number, { bodies, body, values }: Editor): Row {
-  const size = bodies[0]!.controls.findIndex(control => control.id === 'size')
-  const scale = () => (unit === 'Share' ? PERCENT : CENTIMETRES * values().shape[size]!)
+  const size = bodies[0]!.controls.findIndex(control => control.id === SIZE)
+  const share = unit === 'Share'
+  const scale = () => (share ? PERCENT : CENTIMETRES * values().shape[size]!)
   const shown = (end: 'low' | 'high' | 'start') => bodies[body()]!.controls[index]![end] * scale()
-  const mark = unit === 'Share' ? '%' : ' cm'
+  const mark = share ? '%' : ' cm'
   return {
     id, joint, kind: 'control', index, label: SHAPES[baseOf(id)] ?? id, unit: mark,
     get scale() { return scale() },
     get low() { return shown('low') },
     get high() { return shown('high') },
     get start() { return shown('start') },
-    get details() { return `From ${Math.round(shown('low'))} to ${Math.round(shown('high'))} ${mark}. ${CHOSEN}` },
+    get details() { return `From ${Math.round(shown('low'))} to ${Math.round(shown('high'))}${mark}. ${CHOSEN}` },
   }
 }
 

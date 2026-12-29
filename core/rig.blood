@@ -21,6 +21,12 @@ pub fn Bone.skin_growth(b: Bone) -> Vec3 { b.growth.stretched(b.girth) }
 pub const ALL_TURNS: u64 = 3
 pub const FIRST_TURN: u64 = 1
 
+/// Which bones are named or hang from one that is. A bone comes after the one it hangs from.
+pub fn with_all_beyond(bones: [Bone], move named: Vec<bool>) -> Vec<bool> {
+    for b in 0..bones.len() { if bones[b].parent is .Some(p) && named[p] { named[b] = true } }
+    named
+}
+
 /// Where a joint sits in the list.
 pub fn bone_number(bones: [Bone], joint: str) -> Option<u64> { bones.find_index({ b => b.joint == joint }) }
 

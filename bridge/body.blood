@@ -35,13 +35,11 @@ pub fn body_corners(handle: u64, kind: u32, mut out: [u32]) -> i32 {
     OK
 }
 
-/// Writes how tall the open body stands in neutral, in metres.
+/// How tall the open body stands in neutral, in metres. Not a number without a surface.
 @export("studio_height")
-pub fn height(handle: u64, mut out: [f64]) -> i32 {
-    let .Some(.Some(metres)) = std.hot.try_with_box_mut<limb.Editor, Option<f64>>(handle) { mut e => e.height() } else { return NO_PROJECT }
-    if out.len() != 1 { return BAD_REQUEST }
-    out[0] = metres
-    OK
+pub fn height(handle: u64) -> f64 {
+    let .Some(.Some(metres)) = std.hot.try_with_box_mut<limb.Editor, Option<f64>>(handle) { mut e => e.height() } else { return std.f64.NAN }
+    metres
 }
 
 /// Moves the whole character so its lower sole is on the floor. BAD_REQUEST when nothing changed.

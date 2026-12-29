@@ -69,30 +69,23 @@ pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     posed
 }
 
-/// What a measurement changes besides the points: where the bones rest and how far each crease reaches.
-@derive(Eq, Show)
-pub struct Made { rest: Vec<Frame>, creases: Vec<(Vec3, f64)> }
-
-pub fn Body.made(body: Body) -> Made { Made { rest: body.rest.clone(), creases: [(c.along, c.reach) for c in body.creases] } }
-
 /// Gives the body the measurements of `bones`. Every point keeps its place beside the bones it follows while they grow, seen
 /// from the body as it was made, so nothing drifts.
-pub fn Body.fit_to(mut body: Body, bones: [Bone], neutral: [Vec3], made: Made) {
+pub fn Body.fit_to(mut body: Body, bones: [Bone], made: Body) {
     body.rest = world_frames(bones, [], [])
-    for i in 0..neutral.len() {
+    for i in 0..made.points.len() {
         let p = body.points[i]
         let at = v3(0.0, 0.0, 0.0)
         for k in 0..PULLS {
             let b = p.bones[k]
-            if p.shares[k] > 0.0 { at = at.plus(body.rest[b].at.plus(neutral[i].minus(made.rest[b].at).stretched(bones[b].skin_growth())).times(p.shares[k])) }
+            if p.shares[k] > 0.0 { at = at.plus(body.rest[b].at.plus(made.points[i].at.minus(made.rest[b].at).stretched(bones[b].skin_growth())).times(p.shares[k])) }
         }
         body.points[i].at = at
     }
     for i in 0..body.creases.len() {
-        let (along, reach) = made.creases[i]
-        let grown = along.stretched(bones[body.creases[i].joint].growth)
+        let grown = made.creases[i].along.stretched(bones[body.creases[i].joint].growth)
         body.creases[i].along = grown.unit()
-        body.creases[i].reach = reach * grown.length()
+        body.creases[i].reach = made.creases[i].reach * grown.length()
     }
 }
 

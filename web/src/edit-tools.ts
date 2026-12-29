@@ -10,7 +10,6 @@ export function editTools(session: Session, rows: Row[]): Tool[] {
       id, does: label, below_zero: minus, unit: unit.trim(), value: (kind === 'motion' ? angles : shape)[index]! * scale, low, high,
     }))
   }
-  const height = () => session.editor.height()
   const history = () => ({ can_undo: session.editor.canUndo(), can_redo: session.editor.canRedo(), save: session.status() })
   const step = (name: 'undo' | 'redo', description: string): Tool => ({
     name,
@@ -23,7 +22,7 @@ export function editTools(session: Session, rows: Row[]): Tool[] {
       name: 'describe_body',
       description: 'Lists every movement and measurement you can change, with its current value, its range and its unit, and the height of the body in metres.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, values: current(), height: height(), ...history() }),
+      execute: async () => ({ ok: true, values: current(), height: session.editor.height(), ...history() }),
     },
     {
       name: 'set_value',

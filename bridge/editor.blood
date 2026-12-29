@@ -136,7 +136,7 @@ pub fn values(handle: u64, mut out: [f64]) -> i32 {
 @export("studio_frames")
 pub fn frames(handle: u64, resting: u32, mut out: [f64]) -> i32 {
     let .Some(all) = std.hot.try_with_box<limb.Editor, Vec<limb.Frame>>(handle) { e =>
-        if resting == 0 { e.frames() } else { limb.world_frames(limb.template(e.doc.kind), [], []) }
+        if resting == 0 { e.frames() } else { limb.world_frames(limb.bones(e.doc.kind, e.doc.shape), [], []) }
     } else { return NO_PROJECT }
     if all.len() * FRAME_VALUES != out.len() { return BAD_REQUEST }
     for i in 0..all.len() {

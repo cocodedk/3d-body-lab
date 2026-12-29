@@ -51,6 +51,12 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
 
   const change = (kind: Kind, index: number, value: number, linked: boolean) => (kind === 'motion' ? editor.bend(index, value) : editor.reshape(index, value, linked))
 
+  /** Ends a drag first, so the change is an undo step of its own. */
+  function alone<T>(make: () => T) {
+    session.finish()
+    return ended(make())
+  }
+
   const session = {
     editor,
     active: () => active,
@@ -79,25 +85,12 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       editor.cancel()
       ended(null)
     },
-    /** A typed or requested value: an edit of its own, all of it or nothing. */
-    edit(kind: Kind, index: number, value: number, linked: boolean): Applied | null {
-      session.finish()
-      return ended(change(kind, index, value, linked))
-    },
-    /** Ends a drag first, so the choice is an undo step of its own. */
-    chooseRanges(extended: boolean) {
-      session.finish()
-      return ended(editor.chooseRanges(extended))
-    },
-    /** Ends a drag first, like a choice of ranges. The body must be loaded. */
-    chooseBody(kind: number) {
-      session.finish()
-      return ended(editor.chooseBody(kind))
-    },
-    placeOnFloor() {
-      session.finish()
-      return ended(editor.placeOnFloor())
-    },
+    /** A typed or requested value: all of it or nothing. */
+    edit: (kind: Kind, index: number, value: number, linked: boolean) => alone(() => change(kind, index, value, linked)),
+    chooseRanges: (extended: boolean) => alone(() => editor.chooseRanges(extended)),
+    /** The body must be loaded. */
+    chooseBody: (kind: number) => alone(() => editor.chooseBody(kind)),
+    placeOnFloor: () => alone(editor.placeOnFloor),
     undo: () => ended(editor.undo()),
     redo: () => ended(editor.redo()),
   }

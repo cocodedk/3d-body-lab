@@ -50,8 +50,7 @@ priv fn goes_on(bones: [Bone], joint: u64) -> bool {
 
 priv fn crease(bones: [Bone], rest: [Frame], points: [SkinPoint], joint: u64) -> Crease {
     let parent = bones[joint].parent ?? 0
-    let beyond = [b == joint for b in 0..bones.len()]
-    for b in 0..bones.len() { if bones[b].parent is .Some(p) && beyond[p] { beyond[b] = true } }
+    let beyond = with_all_beyond(bones, [b == joint for b in 0..bones.len()])
     // A limb presses on itself, and on the trunk only when it hangs from it, with the skin the other limbs there share.
     let from_trunk = bones[parent].in_trunk()
     let taking_part = [beyond[b] || (from_trunk && (bones[b].in_trunk() || bones[b].parent == .Some(parent))) || bones[b].helps(parent) for b in 0..bones.len()]

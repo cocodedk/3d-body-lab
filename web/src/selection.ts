@@ -1,5 +1,5 @@
 // Which joint the panel belongs to, and which of its movements the arc and the handle show. Choosing one never changes the body or the camera.
-import type { Figure } from './figure'
+import { NO_MOVEMENT, type Figure } from './figure'
 import type { Panel } from './panel'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
@@ -8,11 +8,10 @@ import type { Row } from './words'
 
 const FIRST_JOINT = 'Elbow.R'
 const WHOLE_BODY = 'Pelvis'
-const NO_MOVEMENT = -1
 
 export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Session, figure: Figure, panel: Panel, redraw: () => void) {
   const movements = rows.filter(row => row.kind === 'motion')
-  const joints = [...new Set([WHOLE_BODY, ...movements.map(row => row.joint)])]
+  const joints = [...new Set([WHOLE_BODY, ...rows.map(row => row.joint)])]
   let selected = FIRST_JOINT
   let movement: Row | undefined
 

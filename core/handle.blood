@@ -6,13 +6,13 @@ priv struct Hinge { joint: Frame, axis: Vec3, resting: Vec3 }
 
 priv fn Editor.hinge(e: Editor, motion: u64) -> Option<Hinge> {
     if motion >= e.motions.len() { return .None }
-    let bones = bones(e.doc.kind, e.doc.shape)
+    let Stance { bones, frames } = e.doc.stance(e.motions)
     let at = bone_number(bones, e.motions[motion].joint) ?? return .None
     let m = e.motions[motion]
     let axis = m.axis.unit()
     let before = joint_turn(m.joint, e.motions, e.doc.angles, m.order)
     let place = Frame { at: bones[at].offset, turn: before }
-    let joint = if bones[at].parent is .Some(p) { e.frames()[p].child(place) } else { place }
+    let joint = if bones[at].parent is .Some(p) { frames[p].child(place) } else { place }
     // The turns after this one have moved the limb away from where it rests.
     let own = Quat.about(m.axis, e.doc.angles[motion]) ?? NO_TURN
     let after = before.times(own).back().times(joint_turn(m.joint, e.motions, e.doc.angles, ALL_TURNS))
