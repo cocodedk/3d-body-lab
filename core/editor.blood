@@ -1,9 +1,9 @@
 namespace limb
 
-/// What the artist authored: which body, one angle per movement, one value per shape control, and whether ranges from
-/// outside NASA may be used.
+/// What the artist authored: which body, one angle per movement, one value per shape control, whether ranges from outside
+/// NASA may be used, and how far the whole character was moved up to stand on the floor.
 @derive(Eq, Show)
-pub struct Doc { pub kind: u64, pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool }
+pub struct Doc { pub kind: u64, pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool, pub lift: f64 }
 
 /// The open project with its history. A drag is one gesture and becomes one undo step.
 pub struct Editor {
@@ -19,7 +19,7 @@ pub struct Editor {
 
 pub fn Editor.new() -> Editor {
     let motions = movements()
-    let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false }
+    let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false, lift: 0.0 }
     Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], skins: [.None for _b in 0..BODIES.len()] }
 }
 
@@ -70,14 +70,31 @@ pub fn Editor.choose_body(mut e: Editor, kind: u64) -> Option<Stop> {
     .Some(e.go(move to))
 }
 
-pub fn Editor.reshape(mut e: Editor, control: u64, metres: f64) -> Option<Applied> {
+/// Changes a measurement. With `linked` the other side takes the same change, so a difference between the sides stays, and
+/// both stop where one of them has to.
+pub fn Editor.reshape(mut e: Editor, control: u64, value: f64, linked: bool) -> Option<Applied> {
     let controls = e.controls()
     if control >= controls.len() { return .None }
-    let .Some(a) = hold(metres, controls[control].low, controls[control].high) else { return .None }
+    let own = controls[control]
     let to = e.doc.clone()
+    let (low, high) = (own.low, own.high)
+    let other: Option<u64> = if linked { controls.find_index({ c => c.id == other_side(own.id) && c.id != own.id }) } else { .None }
+    if other is .Some(o) {
+        let ahead = to.shape[control] - to.shape[o]
+        low = greater(low, controls[o].low + ahead)
+        high = lesser(high, controls[o].high + ahead)
+    }
+    let .Some(a) = hold(value, low, high) else { return .None }
+    if other is .Some(o) { to.shape[o] += a.value - to.shape[control] }
     to.shape[control] = a.value
     let stop = e.go(move to)
-    .Some(if stop == .Free { a } else { Applied { requested: metres, value: e.doc.shape[control], stop } })
+    .Some(if stop == .Free { a } else { Applied { requested: value, value: e.doc.shape[control], stop } })
+}
+
+/// `thigh-length.L` for `thigh-length.R`, and the other way around.
+priv fn other_side(id: str) -> str {
+    let (left, right) = (SIDES[0], SIDES[1])
+    if id.ends_with(left) { id.replace(left, right) } else { id.replace(right, left) }
 }
 
 /// Ends the drag. True when it changed something, which makes one undo step and clears redo.
@@ -132,4 +149,4 @@ pub fn Editor.open(mut e: Editor, move doc: Doc) -> bool {
     true
 }
 
-pub fn Editor.frames(e: Editor) -> Vec<Frame> { e.doc.frames(e.motions) }
+pub fn Editor.frames(e: Editor) -> Vec<Frame> { e.doc.stance(e.motions).frames }

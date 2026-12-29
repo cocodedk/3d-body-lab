@@ -49,7 +49,13 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     return result
   }
 
-  const change = (kind: Kind, index: number, value: number) => (kind === 'motion' ? editor.bend(index, value) : editor.reshape(index, value))
+  const change = (kind: Kind, index: number, value: number, linked: boolean) => (kind === 'motion' ? editor.bend(index, value) : editor.reshape(index, value, linked))
+
+  /** Ends a drag first, so the change is an undo step of its own. */
+  function alone<T>(make: () => T) {
+    session.finish()
+    return ended(make())
+  }
 
   const session = {
     editor,
@@ -61,8 +67,9 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       active = true
       editor.begin()
     },
-    set(kind: Kind, index: number, value: number): Applied | null {
-      const applied = change(kind, index, value)
+    /** With `linked` a measurement takes the other side along. */
+    set(kind: Kind, index: number, value: number, linked: boolean): Applied | null {
+      const applied = change(kind, index, value, linked)
       show()
       return applied
     },
@@ -78,21 +85,12 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       editor.cancel()
       ended(null)
     },
-    /** A typed or requested value: an edit of its own, all of it or nothing. */
-    edit(kind: Kind, index: number, value: number): Applied | null {
-      session.finish()
-      return ended(change(kind, index, value))
-    },
-    /** Ends a drag first, so the choice is an undo step of its own. */
-    chooseRanges(extended: boolean) {
-      session.finish()
-      return ended(editor.chooseRanges(extended))
-    },
-    /** Ends a drag first, like a choice of ranges. The body must be loaded. */
-    chooseBody(kind: number) {
-      session.finish()
-      return ended(editor.chooseBody(kind))
-    },
+    /** A typed or requested value: all of it or nothing. */
+    edit: (kind: Kind, index: number, value: number, linked: boolean) => alone(() => change(kind, index, value, linked)),
+    chooseRanges: (extended: boolean) => alone(() => editor.chooseRanges(extended)),
+    /** The body must be loaded. */
+    chooseBody: (kind: number) => alone(() => editor.chooseBody(kind)),
+    placeOnFloor: () => alone(editor.placeOnFloor),
     undo: () => ended(editor.undo()),
     redo: () => ended(editor.redo()),
   }

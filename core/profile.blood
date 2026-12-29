@@ -12,15 +12,3 @@ pub fn movements() -> Vec<Motion> {
     }
     all
 }
-
-/// A body measurement the artist can change. Lengths are metres. The range is artistic, not anatomical.
-@derive(Eq, Show, std.Json)
-pub struct ShapeControl { pub id: str, pub joint: str, pub low: f64, pub high: f64, pub start: f64 }
-
-priv const LEAST_SHARE: f64 = 0.8
-priv const MOST_SHARE: f64 = 1.2
-
-pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
-    let start = forearm_metres(kind)
-    [ShapeControl { id: "forearm-length$side", joint: "Elbow$side", low: start * LEAST_SHARE, high: start * MOST_SHARE, start } for side in SIDES]
-}

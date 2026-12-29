@@ -85,6 +85,42 @@ Some choices are ours:
 - The legs keep at least 8 mm of air between them below the hips. Thighs that touch in neutral would block every movement of a leg.
 - The lining of the mouth is pulled toward the lips. In the mesh it reaches back to the skin of the neck.
 
+## Measurements
+
+An artist can change fifteen measurements. `core/measure.blood` lists them, and they all work the same way.
+
+- **A bone grows.** Each measurement multiplies some bones along one of their axes in neutral. The joints that hang from a bone move with it, and the skin follows by the shares it already has.
+- **Always from the start.** Every change starts from the untouched body, so a hundred changes and back give the very same points.
+- **Size comes last.** It multiplies every bone once, around a pelvis that stays where it is. A length on the page is the real one, with the size counted in.
+- **Height is worked out**, from the crown to the lower sole in neutral. It is not a control.
+- **Girths** and muscle multiply only the skin around their bones. No joint moves.
+- **Link sides** gives both sides the same change. A difference between them stays, and both stop where one has to.
+- **Place on floor** moves the whole character until its lower sole is at height zero. Nothing else does that, so longer legs sink into the floor until the artist asks.
+
+A change of a measurement goes through [the same contact check](contact.md#how-the-core-does-it) as a movement. The angles of all joints stay.
+
+| Measurement | Unit, start | Range | What moves |
+|---|---|---|---|
+| Size | percent, 100 | 80 to 120 | Everything, around the pelvis |
+| Torso length | cm, 42 | 80 to 120 percent | Chest, neck, shoulders and head |
+| Shoulder width | cm, 38 | 80 to 120 percent | Both shoulder joints and the chest |
+| Hip width | cm, 18 | 80 to 120 percent | Both hip joints and the pelvis |
+| Upper arm, forearm | cm, 30 and 30 | 80 to 120 percent | Elbow, wrist and hand of one side |
+| Thigh, lower leg | cm, 43 and 41 | 80 to 120 percent | Knee, ankle and foot of one side |
+| Hand size, foot size | percent, 100 | 80 to 120 | Fingers or toes with their roots, on one side |
+| Head size | percent, 100 | 85 to 115 | Head and eyes |
+| Chest, waist, hips | percent, 100 | 80 to 120 | Skin of the chest, the waist or the pelvis |
+| Arm and leg muscle | percent, 100 | 80 to 120 | Skin of the arms and legs, not the wrists |
+
+The starts are those of the neutral body. Each other body starts from its own. The ranges are artistic, not medical.
+
+On 2026-12-29 every measurement was tried at both ends in all five bodies, with the arms and the legs held apart. No skin crossed. Then 200 random mixes of the ends were tried in each body. Between 15 and 45 of the 200 pressed skin together, and the contact check refuses those with the names of the two parts:
+
+- narrow hips with strong legs: the thighs meet
+- a short torso with narrow shoulders, a small chest and a wide waist, in the neutral body
+- a long forearm with a small hand, in the boy
+- a large head on a long, wide torso, in the girl; her chin meets her throat at 117 percent, so the range ends at 115
+
 ## The other bodies
 
 | Body | Height |

@@ -11,8 +11,9 @@ export interface Motion {
 }
 /** `parent` is a place in the list of bones; the root has none. */
 export interface Bone { joint: string; parent: number | null }
-/** The range and the start belong to one body; the measurements are the same in all. */
-export interface Control { id: string; joint: string; low: number; high: number; start: number }
+/** The range and the start belong to one body; the measurements are the same in all. Metres are those of the body before its
+ * size is counted in. */
+export interface Control { id: string; joint: string; unit: 'Metres' | 'Share'; low: number; high: number; start: number }
 export interface BodyFacts { id: string; child: boolean; controls: Control[] }
 export type Touching = [string, string]
 /** What held a request back. `rule` names what refused a whole pose; the joint then stays where it was. `touching` has the
@@ -63,8 +64,13 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     canRedo: () => core.studio_can_redo(handle) === OK,
     bend: (motion: number, degrees: number) =>
       applied(read(APPLIED_VALUES, (out, count) => core.studio_bend(handle, motion, degrees, out, count))),
-    reshape: (control: number, metres: number) =>
-      applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, metres, out, count))),
+    /** With `linked` the other side takes the same change. */
+    reshape: (control: number, value: number, linked: boolean) =>
+      applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, value, Number(linked), out, count))),
+    /** From the crown to the lower sole in neutral, in metres. */
+    height: () => core.studio_height(handle),
+    /** Moves the whole character so its lower sole is on the floor. False when it stands there already. */
+    placeOnFloor: () => core.studio_place_on_floor(handle) === OK,
     /** True when ranges from outside NASA are open. */
     extended: () => core.studio_extended(handle) === OK,
     /** Opens or locks them. Locking takes every movement that uses one back to zero. */

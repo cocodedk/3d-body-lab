@@ -15,11 +15,13 @@ const PARTS = [
 const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
+/** What `select` takes to show no arc and no handle. */
+export const NO_MOVEMENT = -1
 
 export function makeFigure(editor: Editor, bodies: Bodies) {
   const group = new THREE.Group()
   const materials = PARTS.map(look => new THREE.MeshStandardMaterial(look))
-  let selected = -1
+  let selected = NO_MOVEMENT
 
   const arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COLOURS.arc, depthTest: false }))
   const handle = new THREE.Mesh(
@@ -61,7 +63,7 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
     skin.geometry.computeVertexNormals()
     editor.frames().forEach(([x = 0, y = 0, z = 0], i) => places.setXYZ(i, x, y, z))
     places.needsUpdate = true
-    const points = selected < 0 ? [] : editor.arc(selected, ARC_RADIUS_METRES, ARC_STEPS)
+    const points = selected === NO_MOVEMENT ? [] : editor.arc(selected, ARC_RADIUS_METRES, ARC_STEPS)
     arc.visible = handle.visible = points.length > 0
     if (!arc.visible) return
     arc.geometry.dispose()

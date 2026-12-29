@@ -3,11 +3,12 @@ namespace limb
 test "another body keeps the pose and the share of a changed length, as one step that undo takes back" {
     let e = Editor.new()
     turn(mut e, "elbow-bend.L", 50.0)
-    let _ = e.reshape(0, 0.36)
+    let _ = e.reshape(0, 0.36, false)
     let before = e.doc.clone()
     assert e.choose_body(3) == .Some(.Free) && e.choose_body(BODIES.len()).is_none()
     assert e.doc.angles == before.angles
-    assert e.doc.shape == [forearm_metres(3) * 1.2, forearm_metres(3)]
+    let girl = e.controls()
+    assert e.doc.shape[0] == girl[0].start * 1.2 && e.doc.shape[1] == girl[1].start
     let opened = Editor.new()
     opened.load(e.save())?
     assert opened.doc == e.doc

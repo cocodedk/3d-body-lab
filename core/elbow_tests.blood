@@ -55,7 +55,7 @@ test "a longer forearm moves the wrist out and leaves the elbow" {
     let start = place(e, "Wrist.R").at
     for _round in 0..100 {
         e.begin()
-        let _longer = e.reshape(e.control("forearm-length.R") ?? 9, 0.33)
+        let _longer = e.reshape(e.control("forearm-length.R") ?? 9, 0.33, false)
         assert e.commit()
         assert (wrist_from_elbow(e).length() - 0.33).abs() < TENTH_MM
         assert place(e, "Elbow.R").at == elbow

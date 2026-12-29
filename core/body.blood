@@ -69,6 +69,26 @@ pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     posed
 }
 
+/// Gives the body the measurements of `bones`. Every point keeps its place beside the bones it follows while they grow, seen
+/// from the body as it was made, so nothing drifts.
+pub fn Body.fit_to(mut body: Body, bones: [Bone], made: Body) {
+    body.rest = world_frames(bones, [], [])
+    for i in 0..made.points.len() {
+        let p = body.points[i]
+        let at = v3(0.0, 0.0, 0.0)
+        for k in 0..PULLS {
+            let b = p.bones[k]
+            if p.shares[k] > 0.0 { at = at.plus(body.rest[b].at.plus(made.points[i].at.minus(made.rest[b].at).stretched(bones[b].skin_growth())).times(p.shares[k])) }
+        }
+        body.points[i].at = at
+    }
+    for i in 0..body.creases.len() {
+        let grown = made.creases[i].along.stretched(bones[body.creases[i].joint].growth)
+        body.creases[i].along = grown.unit()
+        body.creases[i].reach = made.creases[i].reach * grown.length()
+    }
+}
+
 priv fn next_u32(mut r: std.bytes.Reader) -> u64 fails { BadBody } {
     let .Some(n) = r.u32_le() else { fail .WrongLength }
     n.to_u64()

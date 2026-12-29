@@ -20,28 +20,33 @@ export function editTools(session: Session, rows: Row[]): Tool[] {
   return [
     {
       name: 'describe_body',
-      description: 'Lists every movement and measurement you can change, with its current value, its range and its unit.',
+      description: 'Lists every movement and measurement you can change, with its current value, its range and its unit, and the height of the body in metres.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, values: current(), ...history() }),
+      execute: async () => ({ ok: true, values: current(), height: session.editor.height(), ...history() }),
     },
     {
       name: 'set_value',
-      description: 'Bends a joint or changes a measurement as one undoable edit, and returns the value the body really took and why it stopped; a value that would push two parts of the body into each other changes nothing.',
+      description: 'Bends a joint or changes a measurement as one undoable edit, and returns the value the body really took and why it stopped; a value that would push two parts of the body into each other changes nothing. With linked, a measurement changes the other side by the same amount.',
       inputSchema: {
         type: 'object',
-        properties: { id: { type: 'string', enum: ids }, value: { type: 'number' } },
+        properties: { id: { type: 'string', enum: ids }, value: { type: 'number' }, linked: { type: 'boolean' } },
         required: ['id', 'value'],
       },
       execute: async input => {
-        const { id, value } = given(input)
+        const { id, value, linked } = given(input)
         const row = rows.find(known => known.id === id)
         if (!row) return refuse('Unknown id.', { ids })
         if (typeof value !== 'number' || !Number.isFinite(value)) return refuse('Give a number.')
-        const applied = session.edit(row.kind, row.index, value / row.scale)
+        const applied = session.edit(row.kind, row.index, value / row.scale, linked === true)
         if (!applied) return refuse('The studio could not use that value.')
         const kept = applied.value * row.scale
         return { ok: true, asked: value, value: kept, stopped: stopText(row, applied, kept) || null, ...history() }
       },
+    },
+    {
+      name: 'place_on_floor',
+      description: 'Moves the whole body up or down until its lower foot stands on the floor, as one undoable edit, and says whether it moved.',
+      execute: async () => ({ ok: true, moved: session.placeOnFloor(), ...history() }),
     },
     step('undo', 'Takes back the last edit and returns the values after it.'),
     step('redo', 'Repeats the edit that was last taken back and returns the values after it.'),
