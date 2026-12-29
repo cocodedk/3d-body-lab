@@ -18,8 +18,11 @@ function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, end
   return { name: link.download, bytes: file.size }
 }
 
-/** `surface` is the surface file of the open body. */
-export const download = (editor: Editor, surface: Uint8Array, name: string) => give(editor.pack(surface), FILE_TYPE, name, ENDING)
+/** `surface` is the surface file of the open body. In words why not, when the file would be too large to open again. */
+export function download(editor: Editor, surface: Uint8Array, name: string) {
+  const file = editor.pack(surface)
+  return file ? give(file, FILE_TYPE, name, ENDING) : FILE_TEXTS.full
+}
 export const exportPose = (editor: Editor, name: string, skeleton: boolean) => give(editor.glb(skeleton), 'model/gltf-binary', name, POSE_ENDING)
 
 const SKELETON = 'skeleton'

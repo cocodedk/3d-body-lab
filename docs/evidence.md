@@ -148,3 +148,4 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | H07 | core/exchange/align_tests.blood: Mixamo names, arms resting straight out and the character lying down give back a known pose within 0.01°; two real Mixamo characters match three.js (#86) |
 | H08 | The dialog names each joint and the degrees it misses before Take: 150° at the elbow stops at 130°, 20° named (#84) |
 | H19 | core/exchange/fit_tests.blood: a touching pose changes nothing; on the page one Undo takes a pose back and Cancel changes nothing (#84) |
+| G08 | core/portable_tests.blood: a file of exactly 100 MiB opens again and one byte more is refused; on the page, with the refusal forced, Download saves nothing and says why (#88) |

@@ -7,11 +7,13 @@ priv const PROJECT: str = "project.json"
 @derive(Eq, Show)
 pub struct Portable { pub text: str, pub surface: Vec<u8> }
 
-/// The open project as a file. `surface` is the surface file of its body.
-pub fn Editor.pack(e: Editor, surface: [u8]) -> Vec<u8> {
+/// The open project as a file. `surface` is the surface file of its body. One that would be too large to open again is refused.
+pub fn Editor.pack(e: Editor, surface: [u8]) -> Vec<u8> fails { BadFile } {
     let hash = hash_of(surface)
     let text = e.text(.Some(hash.clone()))
-    zip([Entry { name: PROJECT.clone(), bytes: std.bytes.of_str(text) }, Entry { name: asset(hash), bytes: surface.to_vec() }])
+    let file = zip([Entry { name: PROJECT.clone(), bytes: std.bytes.of_str(text) }, Entry { name: asset(hash), bytes: surface.to_vec() }])
+    if file.len() > MOST_FILE_BYTES { fail .TooLarge }
+    file
 }
 
 /// Reads such a file. Nothing is opened yet: `Editor.load` still judges the project itself.

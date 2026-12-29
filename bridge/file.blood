@@ -1,11 +1,12 @@
 namespace bridge
 
 /// Writes the open project as a file; `surface` is the surface file of its body. Like text, it is written when it fits and the
-/// answer is the bytes it needs. 0 when the handle is unknown.
+/// answer is the bytes it needs. TOO_LARGE when it could not be opened again, 0 when the handle is unknown.
 @export("studio_pack")
-pub fn pack(handle: u64, surface: [u8], mut out: [u8]) -> u32 {
-    let .Some(file) = std.hot.try_with_box<limb.Editor, Vec<u8>>(handle) { e => e.pack(surface) } else { return 0 }
-    write_bytes(file, mut out)
+pub fn pack(handle: u64, surface: [u8], mut out: [u8]) -> i32 {
+    let .Some(packed) = std.hot.try_with_box<limb.Editor, Result<Vec<u8>, limb.BadFile>>(handle) { e => try e.pack(surface) } else { return 0 }
+    let .Ok(file) = packed else { return TOO_LARGE }
+    write_bytes(file, mut out).to_i32()
 }
 
 priv const NOT_A_PROJECT: i32 = -1

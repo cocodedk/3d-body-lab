@@ -30,9 +30,11 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
   const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
   return {
     mostFileBytes: core.studio_most_file_bytes() >>> 0,
-    /** The open project as a file; `surface` is the surface file of its body. */
-    pack: (surface: Uint8Array) =>
-      send(surface, (at, length) => readBytes((out, bytes) => core.studio_pack(handle, at, length, out, bytes))) as Uint8Array<ArrayBuffer>,
+    /** The open project as a file; `surface` is the surface file of its body. Null when it would be too large to open again. */
+    pack(surface: Uint8Array) {
+      const file = send(surface, (at, length) => readBytes((out, bytes) => core.studio_pack(handle, at, length, out, bytes)))
+      return typeof file === 'number' ? null : file
+    },
     /** The body as it stands, as a GLB file for other 3D programs; with `skeleton` it rests and the pose is a clip. */
     glb: (skeleton: boolean) => readBytes((out, bytes) => (skeleton ? core.studio_rigged_glb : core.studio_posed_glb)(handle, out, bytes)) as Uint8Array<ArrayBuffer>,
     /** Reads a GLB file; the core keeps what a pose needs until `closePoseFile`. */
