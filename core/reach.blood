@@ -1,7 +1,7 @@
 namespace limb
 
 /// Closer than this counts as arrived, and answers this alike are told apart by how little the limb has to turn.
-priv const ARRIVED_METRES: f64 = 0.0005
+pub const ARRIVED_METRES: f64 = 0.0005
 priv const ROUNDS: u64 = 40
 /// Shorter than this across an axis, a turn about it moves nothing.
 priv const LEAST_ACROSS_METRES: f64 = 0.0001
@@ -14,7 +14,7 @@ pub const TURN: u64 = 3
 /// A limb as it hangs from the body: all in the frame its first joint has before it turns. The movements are lift, side, bend
 /// and turn.
 @derive(Eq, Show)
-pub struct Lead { motions: [u64; 4], axes: [Vec3; 4], low: [f64; 4], high: [f64; 4], upper: Vec3, lower: Vec3, target: Vec3 }
+pub struct Lead { pub motions: [u64; 4], axes: [Vec3; 4], low: [f64; 4], high: [f64; 4], upper: Vec3, lower: Vec3, target: Vec3 }
 
 /// Where the end is for these angles.
 priv fn Lead.end(l: Lead, angles: [f64; 4]) -> Vec3 {

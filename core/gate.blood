@@ -18,16 +18,21 @@ pub fn Editor.go(mut e: Editor, move to: Doc) -> Stop {
 /// `Editor.go`, where `on_the_way` says whether the way to the new pose has to be clear as well.
 pub fn Editor.reach(mut e: Editor, move to: Doc, on_the_way: bool) -> Stop {
     if to == e.doc { return .Free }
-    if broken_rule(e.rules, e.motions, to.angles, to.extended) is .Some(rule) { return .Pose { rule } }
-    let from = std.mem.replace(mut e.doc, move to)
+    let next = to
+    let missed = e.settle(mut next, on_the_way && e.before.is_some())
+    let stop: Stop = if missed == 0 { .Free } else { .Kept { ends: missed } }
+    if next == e.doc { return stop }
+    if broken_rule(e.rules, e.motions, next.angles, next.extended) is .Some(rule) { return .Pose { rule } }
+    let from = std.mem.replace(mut e.doc, move next)
     let meeting = if on_the_way { e.arrive(from) } else { e.clash() }
     if meeting is .Some((one, other)) {
-        if on_the_way && e.before.is_some() { return .Touch { one, other } }
+        // Halfway to where it was going, a kept end can be out of its place.
+        if on_the_way && e.before.is_some() && e.holds() { return .Touch { one, other } }
         e.doc = from
         return .Blocked { one, other }
     }
     if e.before.is_none() { let _ = e.record(move from) }
-    .Free
+    stop
 }
 
 /// Gives the editor the surface of one body.
@@ -70,6 +75,7 @@ pub fn Editor.place_on_floor(mut e: Editor) -> bool {
     if !lowest.is_finite() || lowest.abs() < TOUCH_METRES { return false }
     let to = e.doc.clone()
     to.lift -= lowest
+    for i in 0..ENDS.len() { if to.kept[i] is .Some(at) { to.kept[i] = .Some(at.minus(v3(0.0, lowest, 0.0))) } }
     e.go(move to) == .Free
 }
 

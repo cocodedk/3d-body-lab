@@ -1,0 +1,71 @@
+namespace limb
+
+// Keeping a hand or a foot in place while the rest of the body changes: its limb bends to make up for the change.
+
+/// The ends that can be kept, in the order of `Doc.kept`.
+pub const ENDS: [str; 4] = ["Wrist.L", "Wrist.R", "Ankle.L", "Ankle.R"]
+/// A kept end is never farther from its place than this.
+pub const IN_PLACE_METRES: f64 = 0.005
+/// How often the way to a change that goes too far is halved, to find where a drag has to stop.
+priv const KEEP_HALVINGS: u64 = 10
+
+/// Keeps an end where it is now, or lets go of it, as an undo step of its own. None for another joint.
+pub fn Editor.keep(mut e: Editor, end: str, on: bool) -> Option<Stop> {
+    let i = ENDS.find_index({ name => name == end }) ?? return .None
+    if e.doc.kept[i].is_some() == on { return .Some(.Free) }
+    let to = e.doc.clone()
+    to.kept[i] = if on { .Some(e.doc.end(e.motions, i)) } else { .None }
+    .Some(e.go(move to))
+}
+
+/// Where an end is in this project.
+pub fn Doc.end(d: Doc, motions: [Motion], i: u64) -> Vec3 {
+    let Stance { frames, .. } = d.stance(motions)
+    frames[bone_number(template(d.kind), ENDS[i]) ?? 0].at
+}
+
+/// Bends the limbs of the kept ends in `to` so that they stay in place. Gives the ends that cannot, as a sum of 1, 2, 4 and
+/// 8 by their order, and then takes `to` back to the open project; with `partway`, only as far as every end still holds.
+pub fn Editor.settle(e: Editor, mut to: Doc, partway: bool) -> u64 {
+    let asked = to.clone()
+    let missed = e.hold_ends(mut to)
+    if missed == 0 { return 0 }
+    to = e.doc.clone()
+    if !partway { return missed }
+    let (good, bad): (f64, f64) = (0.0, 1.0)
+    for _half in 0..KEEP_HALVINGS {
+        let middle = (good + bad) / 2.0
+        let tried = e.doc.toward(asked, middle)
+        if e.hold_ends(mut tried) == 0 {
+            good = middle
+            to = tried
+        } else { bad = middle }
+    }
+    missed
+}
+
+/// A limb whose own angles the artist changes is left as asked, so it can miss. Any other is solved.
+priv fn Editor.hold_ends(e: Editor, mut to: Doc) -> u64 {
+    let missed: u64 = 0
+    let bit: u64 = 1
+    for i in 0..ENDS.len() {
+        if to.kept[i] is .Some(place) {
+            if to.end(e.motions, i).minus(place).length() >= ARRIVED_METRES {
+                if e.lead_of(to, ENDS[i], place) is .Some(l) {
+                    if l.motions.all({ m => to.angles[m] == e.doc.angles[m] }) { l.lead_in(mut to) }
+                }
+            }
+        }
+        if to.misses(e.motions, i) { missed += bit }
+        bit *= 2
+    }
+    missed
+}
+
+priv fn Doc.misses(d: Doc, motions: [Motion], i: u64) -> bool {
+    let place = d.kept[i] ?? return false
+    d.end(motions, i).minus(place).length() > IN_PLACE_METRES
+}
+
+/// True when every kept end is in its place.
+pub fn Editor.holds(e: Editor) -> bool { [i for i in 0..ENDS.len() if e.doc.misses(e.motions, i)].is_empty() }

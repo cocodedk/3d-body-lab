@@ -27,3 +27,20 @@ pub fn drag_point(ray: [f64], through: [f64], mut out: [f64]) -> i32 {
     out[2] = at.z
     OK
 }
+
+/// Keeps the wrist or the ankle with this place among the four ends where it is, or lets go of it when `on` is 0.
+@export("studio_keep")
+pub fn keep(handle: u64, end: u32, on: u32, mut out: [f64]) -> i32 {
+    if end.to_u64() >= limb.ENDS.len() || out.len() != STOP_VALUES { return BAD_REQUEST }
+    let answer = std.hot.try_with_box_mut<limb.Editor, Option<limb.Stop>>(handle) { mut e => e.keep(limb.ENDS[end.to_u64()], on != 0) } ?? return NO_PROJECT
+    let stop = answer ?? return BAD_REQUEST
+    let _ = write_stop(stop, mut out)
+    OK
+}
+
+/// OK when that end is kept in place, BAD_REQUEST when it is not.
+@export("studio_kept")
+pub fn kept(handle: u64, end: u32) -> i32 {
+    if end.to_u64() >= limb.ENDS.len() { return BAD_REQUEST }
+    done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.doc.kept[end.to_u64()].is_some() })
+}

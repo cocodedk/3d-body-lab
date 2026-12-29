@@ -120,7 +120,7 @@ async function start() {
     const done = session.mirror()
     const text = mirrorText(rows, done, editor.values().angles)
     panel.tell(text)
-    return { ok: !done.touching, note: text || null }
+    return { ok: done.stop === 'free', note: text || null }
   }
   element('#mirror').addEventListener('click', mirror)
   element('#frame').addEventListener('click', frameSelected)
@@ -131,12 +131,12 @@ async function start() {
       name: 'describe',
       description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
     choice.tool,
     selection.tool,
     picking,
-    place.tool(selection.select),
+    ...place.tools(selection.select),
     ranges.tool,
     ...editTools(session, rows),
     {

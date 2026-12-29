@@ -1,5 +1,5 @@
 // Every word an artist reads about a joint, a movement or a measurement.
-import type { Applied, Control, Editor, Led, Mirrored, Motion, Touching } from './editor'
+import type { Applied, Control, Editor, Led, Mirrored, Motion, Stop, Touching } from './editor'
 import { baseOf, jointName, moveOf, partOf } from './names'
 import type { Kind } from './session'
 
@@ -108,7 +108,8 @@ function touchText(touching: Touching, value: string) {
 }
 
 /** What mirroring did besides swapping the sides; empty when nothing went another way. */
-export function mirrorText(rows: Row[], { touching, shortened }: Mirrored, values: number[]) {
+export function mirrorText(rows: Row[], { touching, kept, shortened }: Mirrored, values: number[]) {
+  if (kept) return keptText(kept)
   if (touching) return `${wouldTouch(touching)} in the mirrored pose, so nothing has changed.`
   const ends = shortened.map(index => {
     const row = rows.find(known => known.kind === 'motion' && known.index === index)!
@@ -117,8 +118,16 @@ export function mirrorText(rows: Row[], { touching, shortened }: Mirrored, value
   return ends.length ? `The pose is mirrored as far as the ranges allow. ${ends.join(' ')}` : ''
 }
 
-/** The joints an artist can lead a limb by. */
-export const ends = ['Wrist.L', 'Wrist.R', 'Ankle.L', 'Ankle.R']
+export const KEEP = 'Keep in place'
+export const keepHint = (joint: string) => `While this is on, the ${partOf(joint)} stays here when the rest of the body changes.`
+
+/** Names the hands and feet that would have to leave their places. */
+function keptText(kept: string[]) {
+  const names = kept.map(joint => `the ${partOf(joint)}`).join(' and ')
+  const where = kept.map(joint => `the ${jointName(joint).toLowerCase()}`).join(' and ')
+  return `This goes no further, because it would move ${names}, which you keep in place. To allow it, select ${where} and turn “${KEEP}” off.`
+}
+
 export const PLACE_LABELS = ['To the left', 'Height', 'Forward']
 /** Names the joints that will turn, before anything moves. */
 export const moveHint = (joint: string) =>
@@ -137,16 +146,17 @@ export function leadText(joint: string, { stop, rule, touching, short }: Led, ex
   return `The ${part} stays ${(short * CENTIMETRES).toFixed(0)} cm from there, because the limb cannot reach it.${extended || !joint.startsWith('Wrist') ? '' : FURTHER}`
 }
 
-export const rangesText = (touching: Touching) =>
-  `${wouldTouch(touching)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
-export const bodyText = (touching: Touching) =>
-  `${meet(touching, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
+export const rangesText = ({ touching, kept }: Stop) =>
+  kept ? keptText(kept) : `${wouldTouch(touching!)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
+export const bodyText = ({ touching, kept }: Stop) =>
+  kept ? keptText(kept) : `${meet(touching!, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
 
 const ruleText = (rule = '') => RULES[baseOf(rule)] ?? 'The body cannot take that pose, so it stays where it was.'
 
 /** Why a request was not followed in full; empty when it was. `value` is the shown value the body kept. */
-export function stopText(row: Row, { stop, rule, touching }: Applied, value: number) {
+export function stopText(row: Row, { stop, rule, touching, kept }: Applied, value: number) {
   if (stop === 'free') return ''
+  if (stop === 'kept') return keptText(kept!)
   if (stop === 'blocked') return `${wouldTouch(touching!)} on the way to this value, so nothing has changed. Drag the slider to see how far it goes.`
   if (stop === 'touch') return touchText(touching!, `${value}${row.unit}`)
   if (stop === 'locked') return NEEDS_EXTENDED

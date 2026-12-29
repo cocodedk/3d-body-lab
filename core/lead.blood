@@ -16,22 +16,35 @@ pub struct Led { pub stop: Stop, pub short: f64 }
 /// or a place that is not finite.
 pub fn Editor.lead(mut e: Editor, end: str, target: Vec3) -> Option<Led> {
     if !target.length().is_finite() { return .None }
-    let l = e.lead_of(end, target) ?? return .None
-    let now: [f64; 4] = [0.0; 4]
-    for k in 0..now.len() { now[k] = e.doc.angles[l.motions[k]] }
-    let angles = l.reach(now)
+    let i = ENDS.find_index({ name => name == end }) ?? return .None
+    let l = e.lead_of(e.doc, end, target) ?? return .None
     let to = e.doc.clone()
-    for k in 0..angles.len() { to.angles[l.motions[k]] = angles[k] }
-    let stop = e.go(move to)
-    let at = bone_number(template(e.doc.kind), end) ?? return .None
-    .Some(Led { stop, short: e.frames()[at].at.minus(target).length() })
+    l.lead_in(mut to)
+    let stop: Stop = .Free
+    if to != e.doc {
+        // The artist moves the end itself, so a kept one takes its place along.
+        let kept = to.kept[i].is_some()
+        to.kept[i] = .None
+        stop = e.go(move to)
+        if kept { e.doc.kept[i] = .Some(e.doc.end(e.motions, i)) }
+    }
+    .Some(Led { stop, short: e.doc.end(e.motions, i).minus(target).length() })
 }
 
-priv fn Editor.lead_of(e: Editor, end: str, target: Vec3) -> Option<Lead> {
+/// Turns the limb in `to` so that its end comes nearest to the target.
+pub fn Lead.lead_in(l: Lead, mut to: Doc) {
+    let now: [f64; 4] = [0.0; 4]
+    for k in 0..now.len() { now[k] = to.angles[l.motions[k]] }
+    let angles = l.reach(now)
+    for k in 0..angles.len() { to.angles[l.motions[k]] = angles[k] }
+}
+
+/// The limb of an end as it is in `d`.
+pub fn Editor.lead_of(e: Editor, d: Doc, end: str, target: Vec3) -> Option<Lead> {
     for side in SIDES {
         for (last, middle, first, bend) in LEADS {
             if "$last$side" != end { continue }
-            let Stance { bones, frames } = e.doc.stance(e.motions)
+            let Stance { bones, frames } = d.stance(e.motions)
             let root = bone_number(bones, "$first$side") ?? return .None
             let parent = frames[bones[root].parent ?? return .None]
             let limb = if first == "Hip" { "hip" } else { "shoulder" }
@@ -44,8 +57,8 @@ priv fn Editor.lead_of(e: Editor, end: str, target: Vec3) -> Option<Lead> {
                 high[k] = m.high.degrees
             }
             // NASA's ranges alone let the upper arm turn in one pose only.
-            if first == "Shoulder" && !e.doc.extended {
-                low[TURN] = e.doc.angles[motions[TURN]]
+            if first == "Shoulder" && !d.extended {
+                low[TURN] = d.angles[motions[TURN]]
                 high[TURN] = low[TURN]
             }
             return .Some(Lead {
