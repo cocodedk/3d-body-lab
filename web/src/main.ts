@@ -8,6 +8,7 @@ import { openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
+import { clickBody } from './pick'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
@@ -66,12 +67,14 @@ async function start() {
   const stage = element('#stage')
   const panel = makePanel(element('#panel'), session)
   const rows = allRows(editor)
-  const selection = makeSelection(element<HTMLSelectElement>('#part'), rows, session, figure, panel, viewport.draw)
+  const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, viewport.draw)
   const note = (text: string) => { element('#status').textContent = text }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
   element('#panel').hidden = false
   dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
+
+  const picking = clickBody(element('#view'), viewport, editor, selection.select)
 
   const placeOf = (bone: string, frames = editor.frames()) => frames[editor.bones.findIndex(({ joint }) => joint === bone)]!.slice(0, 3)
   const frameSelected = () => viewport.frame(placeOf(selection.joint()), SELECTED_RADIUS_METRES)
@@ -121,6 +124,7 @@ async function start() {
     },
     choice.tool,
     selection.tool,
+    picking,
     ranges.tool,
     ...editTools(session, rows),
     ...cameraTools(viewport, core, frameSelected),

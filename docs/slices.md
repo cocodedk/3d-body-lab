@@ -146,9 +146,9 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ F01 | L08 | Connect body tree and picking | Tree and viewport select the same joint |
-| ☐ F10 | F01 | Filter tree by side and part | Clearing a filter retains the selected joint |
-| ☐ F13 | F10 | Add the [selected-part controls](studio.md#controls-within-reach) and overlap chooser | On the Extended fixture find a hidden fingertip by name and bend it without settings or camera movement |
+| ☑ F01 | L08 | Connect body tree and picking | Tree and viewport select the same joint |
+| ☑ F10 | F01 | Filter tree by side and part | Clearing a filter retains the selected joint |
+| ☑ F13 | F10 | Add the [selected-part controls](studio.md#controls-within-reach) and overlap chooser | On the Extended fixture find a hidden fingertip by name and bend it without settings or camera movement |
 | ☐ F02 | F13 | Add keyboard stepping and reset | All enabled axes are usable without a pointer and locked axes explain why |
 | ☐ F03 | F02 | Add pose mirror | Double mirror restores a pose within shared bounds and reports asymmetric clipping outside them |
 | ☐ F04 | F03 | Offer Move target for one arm | Show affected joints before the first drag. Reach a clear wrist target within 5 mm |
