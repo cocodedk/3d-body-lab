@@ -1,9 +1,10 @@
 namespace limb
 
 /// What the artist authored: which body, one angle per movement, one value per shape control, whether ranges from outside
-/// NASA may be used, how far the whole character was moved up to stand on the floor, and where each of `ENDS` is kept.
+/// NASA may be used, how far the whole character was moved up to stand on the floor, where each of `ENDS` is kept,
+/// and whether each eye turns alone.
 @derive(Eq, Show)
-pub struct Doc { pub kind: u64, pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool, pub lift: f64, pub kept: Vec<Option<Vec3>> }
+pub struct Doc { pub kind: u64, pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool, pub lift: f64, pub kept: Vec<Option<Vec3>>, pub eyes_apart: bool }
 
 /// The open project with its history. A drag is one gesture and becomes one undo step.
 pub struct Editor {
@@ -21,7 +22,7 @@ pub struct Editor {
 
 pub fn Editor.new() -> Editor {
     let motions = movements()
-    let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false, lift: 0.0, kept: [.None for _e in ENDS] }
+    let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false, lift: 0.0, kept: [.None for _e in ENDS], eyes_apart: false }
     Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], touched: .None, skins: [.None for _b in 0..BODIES.len()] }
 }
 
@@ -43,11 +44,12 @@ pub fn Editor.begin(mut e: Editor) {
 pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64, linked: bool) -> Option<Applied> {
     if motion >= e.motions.len() { return .None }
     let to = e.doc.clone()
-    // The same change outward would make the eyes look apart.
-    let other: Option<u64> = if linked && !e.motions[motion].joint.starts_with("Eye") { other_side([m.id.clone() for m in e.motions], motion) } else { .None }
+    // The same change outward would make the eyes look apart. They follow each other in `follow_eye`.
+    let other: Option<u64> = if linked && !is_eye(e.motions[motion].joint) { other_side([m.id.clone() for m in e.motions], motion) } else { .None }
     let .Some(a) = change_sides(mut to.angles, motion, other, degrees, [(m.low.degrees, m.high.degrees) for m in e.motions]) else { return .None }
     e.touched = .None
     if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
+    e.follow_eye(mut to, motion)
     let stop = e.go(move to)
     .Some(if stop == .Free { a } else { Applied { requested: degrees, value: e.doc.angles[motion], stop } })
 }

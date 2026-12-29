@@ -21,6 +21,7 @@ test "a turned head carries each eye and its line of sight once" {
         let pivot = head.plus(across).plus(yawed(40.0).times(0.115)).plus(v3(0.0, 0.035, 0.0))
         assert near(place(e, "Eye$side").at, pivot) && near(looking(e, side), yawed(40.0))
     }
+    assert e.join_eyes(false, SIDES[0]) == .Free
     turn(mut e, "eye-side.L", 15.0)
     turn(mut e, "eye-side.R", 15.0)
     // Both eyes turn away from the nose, about centres that stay where they were.

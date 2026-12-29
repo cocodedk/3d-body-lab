@@ -172,8 +172,8 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ M02 | M01 D08 | Register supplemental eye limits | Strict mode stays locked. Enabling gaze uses labelled bounds and zero translation |
 | ☑ M03 | M02 E17 L03 | Fit both globes to the neutral head | Socket cavities and lid surfaces pass the static check with both pivots fixed |
 | ☑ M04 | M03 L08 | Test swept rotations on the shaped head | Stop before any penetration including contact with a finger |
-| ☐ M05 | M04 F13 | Start in Together and add Reset gaze | Direct edits rotate both eyes. Reset and undo preserve the body |
-| ☐ M06 | M05 | Unlock either eye and relink explicitly | Other eye holds still. Relinking uses the selected direction |
+| ☑ M05 | M04 F13 | Start in Together and add Reset gaze | Direct edits rotate both eyes. Reset and undo preserve the body |
+| ☑ M06 | M05 | Unlock either eye and relink explicitly | Other eye holds still. Relinking uses the selected direction |
 | ☐ M07 | M05 | Solve shared gaze from both pivots | Near, far and off-centre rays meet the same point or stop together |
 | ☐ M08 | M07 | Drag a 3D point and expose keyboard depth | Depth then drag works without a missed gesture. Camera movement never steers gaze |
 | ☐ M09 | M06 M08 G01 | Persist gaze through native saves and history | Reopen all modes and validate a shaped head without eye drift |

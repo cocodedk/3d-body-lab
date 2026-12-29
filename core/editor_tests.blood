@@ -68,7 +68,7 @@ test "a bad file is refused and the open project stays" {
     assert refusal(r#"{"schema":1,"angles":[{"id":"elbow-bend.R","value":131.0}],"shape":[]}"#) == .Some(.OutOfRange { id: "elbow-bend.R" })
 }
 
-test "a linked bend turns both sides, keeps their difference and stops together, but leaves the other eye alone" {
+test "a linked bend turns both sides, keeps their difference and stops together, but the eyes stay parallel" {
     let e = Editor.new()
     let (left, right) = (e.movement("knee-bend.L") ?? 0, e.movement("knee-bend.R") ?? 0)
     let _ = e.bend(left, -20.0, false)
@@ -83,5 +83,5 @@ test "a linked bend turns both sides, keeps their difference and stops together,
     assert e.choose_ranges(true) == .Free
     let (eye, other_eye) = (e.movement("eye-side.L") ?? 0, e.movement("eye-side.R") ?? 0)
     let _ = e.bend(eye, 10.0, true)
-    assert e.doc.angles[eye] == 10.0 && e.doc.angles[other_eye] == 0.0
+    assert e.doc.angles[eye] == 10.0 && e.doc.angles[other_eye] == -10.0
 }

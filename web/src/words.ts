@@ -110,6 +110,12 @@ function touchText(touching: Touching, value: string) {
 
 export const resetText = ({ touching }: Stop) => (touching ? `${wouldTouch(touching)} with every movement at 0°, so nothing has changed.${MARKED}` : '')
 
+export const TOGETHER = 'Eyes together'
+export const TOGETHER_HINT = 'While this is on, both eyes look the same way. Turning it on again gives the other eye the direction of this one.'
+export const LOOK_AHEAD = 'Look straight ahead'
+/** Why the eyes stayed as they were; empty when they did not. */
+export const gazeText = ({ touching }: Stop) => (touching ? `${wouldTouch(touching)} on the way, so nothing has changed.${MARKED}` : '')
+
 /** What mirroring did besides swapping the sides; empty when nothing went another way. */
 export function mirrorText(rows: Row[], { touching, kept, shortened }: Mirrored, values: number[]) {
   if (kept) return keptText(kept)

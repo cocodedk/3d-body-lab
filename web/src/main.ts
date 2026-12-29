@@ -9,6 +9,7 @@ import { openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
+import { makeGaze } from './gaze'
 import { clickBody } from './pick'
 import { makePlace } from './place'
 import { makeRanges } from './ranges'
@@ -70,8 +71,9 @@ async function start() {
   const panel = makePanel(element('#panel'), session)
   const place = makePlace(session, panel.tell)
   figure.showEnd(place.at)
+  const gaze = makeGaze(session, panel.tell)
   const rows = allRows(editor)
-  const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, place, viewport.draw)
+  const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, [place, gaze], viewport.draw)
   const note = (text: string, again?: () => string) => {
     if (again) panel.tell(text, again)
     else element('#status').textContent = text
@@ -144,12 +146,13 @@ async function start() {
       name: 'describe',
       description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
     choice.tool,
     selection.tool,
     picking,
     ...place.tools(selection.select),
+    ...gaze.tools,
     ranges.tool,
     ...editTools(session, panel, rows),
     {
