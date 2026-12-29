@@ -15,7 +15,7 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
   function losses() {
     const { angles } = editor.values()
     return rows
-      .filter(row => row.badge && angles[row.index] !== 0)
+      .filter(row => row.kind === 'motion' && editor.needsExtended(row.index))
       .map(row => `${jointName(row.joint)}, ${rowLabel(row).toLowerCase()}: ${Number((angles[row.index]! * row.scale).toFixed(1))}°`)
   }
 

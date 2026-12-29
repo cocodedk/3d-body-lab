@@ -32,7 +32,7 @@ These rows describe a movement the body already has, seen from another starting 
 | Page | Row | Starting pose in the diagram | Range | Checks | State |
 |---|---|---|---|---|---|
 | 342 | Shoulder, interior / exterior transverse, 1979 | Seen from above, arm level and pointing forward. The arm swings level across the chest or outward and back | −45 / +135 | shoulder-lift with shoulder-side | In use as the rule `level-arm` |
-| 342 | Shoulder, lateral / medial, 1979 | Seen from the front, upper arm level and forward, elbow bent square, forearm pointing up. The forearm tips outward or across the chest | −46 / +91 | shoulder-turn, in this pose only | In use as the rule `arm-turn` |
+| 342 | Shoulder, lateral / medial, 1979 | Seen from the front, upper arm level and forward, elbow bent square, forearm pointing up. The forearm tips outward or across the chest | −46 / +91 | shoulder-turn, in this pose only | In use as the rule `arm-turn`, in NASA only |
 | 344 | Hip, interior / exterior transverse, 1979 | Seen from above, thigh level and pointing forward. The thigh swings level inward or outward | −30 / +35 | hip-lift with hip-side | In use as the rule `level-thigh` |
 
 The hip’s own turn on page 341 is a twist of a standing leg. It is a different movement from the level swing on page 344, even though both include 35°.
@@ -52,6 +52,7 @@ The numbers come from *Principles of Goniometry*, the companion page of a McGraw
 - **Foot roll.** The table says inversion 30 and eversion 20, and does not say whether it means the ankle or the whole foot.
 - **Thumb opposition.** No page that could be opened gives a number. The 45° is a choice of Limb Studio, not a medical limit.
 - **Eyes.** The ends come from [gaze](gaze.md#geometry-and-bounds). They are choices of Limb Studio, not medical limits.
+- **Forearm swing.** With a bent elbow, shoulder-turn swings the forearm left and right. NASA measured it in one pose. In Extended it works in any position of the arm, within the same numbers. That is a choice of Limb Studio, so the page says there that the limits are not verified together. The control also shows at the elbow.
 - **Not read.** Four other pages, among them a study of 390 hands, refused to open for an automated reader. They could replace these numbers later.
 
 ## Left out
@@ -74,7 +75,7 @@ The numbers come from *Principles of Goniometry*, the companion page of a McGraw
 | neck-turn | Head turn right / left, 1979 | −73 / +72 | 342, 343 | Reviewed |
 | shoulder-lift.L | Shoulder forward / back | +145 / −70 | 342 | Reviewed |
 | shoulder-side.L | Shoulder out / in | −165 / +45 | 342 | Reviewed |
-| shoulder-turn.L | Upper arm turn out / in, 1979 | −46 / +91 | 342 | Reviewed |
+| shoulder-turn.L | Forearm swing out / in, by turning the upper arm, 1979 | −46 / +91 | 342 | Reviewed |
 | elbow-bend.L | Elbow bend / straighten | +130 / 0 | 343 | Reviewed |
 | forearm-turn.L | Palm up / down | −80 / +80 | 343 | Reviewed |
 | wrist-bend.L | Wrist back / forward | −90 / +60 | 343 | Reviewed |
@@ -86,7 +87,7 @@ The numbers come from *Principles of Goniometry*, the companion page of a McGraw
 | ankle-bend.L | Foot up / down | +25 / −50 | 340 | Reviewed |
 | shoulder-lift.R | Shoulder forward / back | +145 / −70 | 342 | Reviewed |
 | shoulder-side.R | Shoulder out / in | −165 / +45 | 342 | Reviewed |
-| shoulder-turn.R | Upper arm turn out / in, 1979 | −46 / +91 | 342 | Reviewed |
+| shoulder-turn.R | Forearm swing out / in, by turning the upper arm, 1979 | −46 / +91 | 342 | Reviewed |
 | elbow-bend.R | Elbow bend / straighten | +130 / 0 | 343 | Reviewed |
 | forearm-turn.R | Palm up / down | −80 / +80 | 343 | Reviewed |
 | wrist-bend.R | Wrist back / forward | −90 / +60 | 343 | Reviewed |

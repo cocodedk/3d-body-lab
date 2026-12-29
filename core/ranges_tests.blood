@@ -46,3 +46,28 @@ test "a file remembers the choice, and one that hides a locked movement is refus
     opened.load(old)?
     assert !opened.doc.extended
 }
+
+test "a bent forearm swings beside the body in Extended only, and going back resets it" {
+    for side in SIDES {
+        let e = Editor.new()
+        turn(mut e, "elbow-bend$side", 90.0)
+        let swing = e.movement("shoulder-turn$side") ?? 0
+        let early = asked(mut e, "shoulder-turn$side", 40.0)
+        assert refused(e, early, "arm-turn$side") && !e.needs_extended(swing)
+        assert e.choose_ranges(true) == .Free && !e.unverified("Shoulder$side")
+        assert asked(mut e, "shoulder-turn$side", 92.0).stop == .High && asked(mut e, "shoulder-turn$side", 90.0).stop == .Free
+        assert e.needs_extended(swing) && e.unverified("Shoulder$side")
+        // Inward, the hand passes in front of the body to the other side, as high as the elbow.
+        let (hand, elbow) = (place(e, "Wrist$side").at, place(e, "Elbow$side").at)
+        assert hand.x * elbow.x < 0.0 && (hand.y - elbow.y).abs() < 0.001
+        let opened = Editor.new()
+        opened.load(e.save())?
+        assert opened.doc == e.doc
+        let posed = e.doc.clone()
+        assert e.choose_ranges(false) == .Free && e.doc.angles[swing] == 0.0
+        assert e.undo() && e.doc == posed
+        // In the pose NASA measured it stays.
+        turn(mut e, "shoulder-lift$side", 90.0)
+        assert !e.needs_extended(swing) && e.choose_ranges(false) == .Free && e.doc.angles[swing] == 90.0
+    }
+}

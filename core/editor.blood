@@ -51,11 +51,11 @@ pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64, linked: bool) -> Op
 
 pub fn Editor.locked(e: Editor, motion: u64) -> bool { !e.doc.extended && e.motions[motion].basis != .Nasa }
 
-/// Opens or locks the ranges from outside NASA. Locking takes every movement that uses one back to zero.
+/// Opens or locks the ranges from outside NASA. Locking takes every movement that needs them back to zero.
 pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> Stop {
     let to = e.doc.clone()
     to.extended = extended
-    for i in 0..e.motions.len() { if !extended && e.motions[i].basis != .Nasa { to.angles[i] = 0.0 } }
+    for i in 0..e.motions.len() { if !extended && e.needs_extended(i) { to.angles[i] = 0.0 } }
     e.go(move to)
 }
 

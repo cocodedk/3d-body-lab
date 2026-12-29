@@ -59,7 +59,7 @@ interface Move {
 const MOVES: Record<string, Move> = {
   'shoulder-lift': { plus: 'Forward', minus: 'Back' },
   'shoulder-side': { plus: 'Out', minus: 'In', flipped: true },
-  'shoulder-turn': { plus: 'Turn in', minus: 'Turn out' },
+  'shoulder-turn': { plus: 'Forearm in', minus: 'Forearm out' },
   'elbow-bend': { plus: 'Bend' },
   'forearm-turn': { plus: 'Palm down', minus: 'Palm up' },
   'wrist-bend': { plus: 'Bend in', minus: 'Bend back' },

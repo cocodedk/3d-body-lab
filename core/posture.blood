@@ -35,9 +35,22 @@ pub fn posture_rules() -> Vec<PostureRule> {
     all
 }
 
-/// The first rule a whole pose breaks, by its place in the list.
-pub fn broken_rule(rules: [PostureRule], motions: [Motion], angles: [f64]) -> Option<u64> {
-    rules.find_index({ r => !r.allows(motions, angles) })
+/// The first rule a whole pose breaks, by its place in the list. Extended lets a movement leave the one pose it was measured in.
+pub fn broken_rule(rules: [PostureRule], motions: [Motion], angles: [f64], extended: bool) -> Option<u64> {
+    rules.find_index({ r => !(extended && r.condition is .OnlyAhead { .. }) && !r.allows(motions, angles) })
+}
+
+/// True for a movement that is used outside the one pose it was measured in.
+priv fn Editor.out_of_pose(e: Editor, motion: u64) -> bool {
+    for r in e.rules {
+        if r.condition is .OnlyAhead { motion: id } && id == e.motions[motion].id { return !r.allows(e.motions, e.doc.angles) }
+    }
+    false
+}
+
+/// True for a movement that goes back to zero when the artist returns to NASA's ranges alone.
+pub fn Editor.needs_extended(e: Editor, motion: u64) -> bool {
+    e.doc.angles[motion] != 0.0 && (e.motions[motion].basis != .Nasa || e.out_of_pose(motion))
 }
 
 priv fn PostureRule.allows(r: PostureRule, motions: [Motion], angles: [f64]) -> bool {
@@ -81,7 +94,9 @@ pub fn Editor.unverified(e: Editor, joint: str) -> bool {
     let used: u64 = if level { 1 } else { 0 }
     for i in 0..e.motions.len() {
         let m = e.motions[i]
-        if m.joint != joint || m.posture != ANY_POSTURE || e.doc.angles[i] == 0.0 { continue }
+        if m.joint != joint || e.doc.angles[i] == 0.0 { continue }
+        if e.out_of_pose(i) { return true }
+        if m.posture != ANY_POSTURE { continue }
         if !level || m.order >= SWINGS { used = used + 1 }
     }
     used > 1

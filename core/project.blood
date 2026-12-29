@@ -61,7 +61,7 @@ pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
         fresh.doc.angles[at] = v.value
     }
     // Only the whole pose can be judged: on the way there an angle may wait for another one.
-    if broken_rule(fresh.rules, fresh.motions, fresh.doc.angles) is .Some(rule) { fail .BrokenRule { id: fresh.rules[rule].id.clone() } }
+    if broken_rule(fresh.rules, fresh.motions, fresh.doc.angles, fresh.doc.extended) is .Some(rule) { fail .BrokenRule { id: fresh.rules[rule].id.clone() } }
     for v in project.shape {
         let .Some(at) = fresh.control(v.id) else { fail .UnknownId { id: v.id.clone() } }
         take(fresh.reshape(at, v.value, false), v)?
