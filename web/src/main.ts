@@ -114,6 +114,7 @@ async function start() {
     undo.disabled = !editor.canUndo()
     redo.disabled = !editor.canRedo()
     element('#status').textContent = STATUS[session.status()]
+    element('#status').dataset.save = session.status()
   }
   session.onChange(showStatus)
   showStatus()

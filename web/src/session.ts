@@ -4,7 +4,7 @@ import type { Figure } from './figure'
 import type { Store } from './store'
 
 export type Kind = 'motion' | 'control'
-export type SaveStatus = 'saved' | 'saving' | 'failed'
+export type SaveStatus = 'saved' | 'saving' | 'failed' | 'elsewhere'
 /** The answers after which the body did what was asked, as far as its ranges go. */
 const DONE: Stop['stop'][] = ['free', 'low', 'high']
 
@@ -26,16 +26,20 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
 
   /** Writes the project when it differs from what was written last. A change made during a write is written right after it. */
   async function save() {
-    if (!store || writing) return
+    // What another tab saved is never replaced.
+    if (!store || writing || status === 'elsewhere') return
     writing = true
     try {
       for (let text = editor.save(); text !== written && !active; text = editor.save()) {
         status = 'saving'
         tell()
-        await store.write(text)
+        if (!(await store.write(text))) {
+          status = 'elsewhere'
+          break
+        }
         written = text
       }
-      status = 'saved'
+      if (status !== 'elsewhere') status = 'saved'
     } catch (error) {
       console.error(error)
       status = 'failed'

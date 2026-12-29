@@ -130,3 +130,4 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | G05 | On 2026-12-29 Chromium was killed twelve times while saving and each time opened a saved state. A failed write says so and leaves the last one |
 | G13 | On 2026-12-29 with writes delayed by 1.5 s: after 73 and then 95 the page said Saving until 95 was stored |
 | G14 | On 2026-12-29 with a delayed write: a project opened meanwhile was the one stored, with its next edit |
+| G06 | On 2026-12-29 with two tabs: the second writes nothing over the first, says so, and its download holds its own edit. A failed write, as when there is no room, keeps the last state and names Download |
