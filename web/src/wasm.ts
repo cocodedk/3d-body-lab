@@ -35,6 +35,11 @@ export interface Exports extends WebAssembly.Exports {
   studio_close_pose_file(file: bigint): void
   studio_see_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, bytes: number): number
   studio_open_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, count: number): number
+  studio_still(handle: bigint, file: number, fileBytes: number): bigint
+  studio_close_still(still: bigint): void
+  studio_see_still(still: bigint, out: number, bytes: number): number
+  studio_still_places(still: bigint, places: number, count: number): number
+  studio_still_corners(still: bigint, corners: number, count: number): number
   studio_unpack(file: number, fileBytes: number, which: number, out: number, bytes: number): number
   studio_most_file_bytes(): number
   studio_look_at(handle: bigint, place: number, placeCount: number, out: number, count: number): number
@@ -66,6 +71,8 @@ export interface Exports extends WebAssembly.Exports {
 }
 
 export const OK = 0
+/** The numbers of a place: across, up and forward. */
+export const PLACE_VALUES = 3
 const ALIGN = 16
 
 type Numbers = Float64Array | Float32Array | Uint32Array | Uint8Array

@@ -39,6 +39,17 @@ export function offerExport(button: HTMLElement, dialog: HTMLDialogElement, save
 /** A file an agent sends as base64; null when it is not. */
 export const fileFrom = (base64: string) => fetch(`data:${FILE_TYPE};base64,${base64}`).then(got => got.blob(), () => null)
 
+/** The bytes of a file. Too large a file is not even read whole; the core says so about its first bytes. */
+export const bytesOf = async (editor: Editor, file: Blob) => new Uint8Array(await file.slice(0, editor.mostFileBytes + 1).arrayBuffer())
+
+/** What a tool says when it was sent no file. */
+export const GIVE_GLB = 'Give the GLB file as base64.'
+/** The bytes of a GLB file an agent sends as base64; null when it is not. */
+export async function glbFrom(editor: Editor, sent: unknown) {
+  const file = typeof sent === 'string' ? await fileFrom(sent) : null
+  return file && bytesOf(editor, file)
+}
+
 export const nameOf = (file: string) => (file.endsWith(ENDING) ? file.slice(0, -ENDING.length) : file)
 
 /** What is in a file, or in words why it is refused. */

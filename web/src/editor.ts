@@ -1,6 +1,6 @@
 // The open project. Every rule (limits, history, saving) is in the Blood core.
 import { NONE, projectCalls, type Moment } from './portable.ts'
-import { OK, type Wasm } from './wasm.ts'
+import { OK, PLACE_VALUES, type Wasm } from './wasm.ts'
 
 export interface Motion {
   id: string
@@ -30,7 +30,6 @@ export interface Mirrored extends Stop { shortened: number[] }
 
 const FRAME_VALUES = 7
 const RAY_VALUES = 6
-export const PLACE_VALUES = 3
 const STOP_VALUES = 3
 const CAMERA_VALUES = 6
 const APPLIED_VALUES = 1 + STOP_VALUES

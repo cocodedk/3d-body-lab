@@ -1,0 +1,144 @@
+namespace limb
+
+// Reads a GLB file without a skeleton as a still shape to compare with. It is never a character: it is not bent, saved or
+// exported.
+
+// Points and lines are 0 to 3 in the glTF standard.
+priv const LAST_LINES: u32 = 3
+priv const TRIANGLES: u32 = 4
+priv const STRIP: u32 = 5
+priv const FAN: u32 = 6
+
+/// More would keep the page waiting. One mesh can stand in a scene many times, so the size of the file says little.
+pub const MOST_TRIANGLES: u64 = 200000
+
+/// How far beside the body it stands.
+priv const BESIDE_METRES: f64 = 0.3
+
+/// Where a node takes the three axes and the middle.
+@derive(Copy, Eq, Show)
+priv struct Place { x: Vec3, y: Vec3, z: Vec3, at: Vec3 }
+
+pub fn Place.way(p: Place, v: Vec3) -> Vec3 { p.x.times(v.x).plus(p.y.times(v.y)).plus(p.z.times(v.z)) }
+pub fn Place.point(p: Place, v: Vec3) -> Vec3 { p.way(v).plus(p.at) }
+pub fn Place.over(p: Place, q: Place) -> Place { Place { x: p.way(q.x), y: p.way(q.y), z: p.way(q.z), at: p.point(q.at) } }
+
+/// What the page needs to know about a shape before it draws it, or why there is none.
+@derive(std.Json)
+pub struct StillSeen { points: u64, triangles: u64, problem: Option<BadGlb> }
+
+pub fn see_still(still: Result<Surface, BadGlb>) -> StillSeen {
+    match still {
+        .Ok(s) => StillSeen { points: s.points.len(), triangles: s.count(), problem: .None }
+        .Err(why) => StillSeen { points: 0, triangles: 0, problem: .Some(why.clone()) }
+    }
+}
+
+/// The shape in a file, standing free at the left side of the body and as high as in the file.
+pub fn Editor.still(mut e: Editor, file: [u8]) -> Surface fails { BadGlb } {
+    let still = read_still(file)?
+    let (body, shape) = (NOWHERE.with(v3(0.0, 0.0, 0.0)), NOWHERE)
+    for p in e.surface() ?? [] { body = body.with(p) }
+    for p in still.points { shape = shape.with(p) }
+    let over = v3(body.high.x + BESIDE_METRES - shape.low.x, 0.0, 0.0)
+    Surface { points: [p.plus(over) for p in still.points], corners: still.corners }
+}
+
+/// Every triangle of the scene in one list. A shape that passes through itself is refused.
+pub fn read_still(file: [u8]) -> Surface fails { BadGlb } {
+    let (raw, binary) = halves(file)?
+    if has_joints(raw) { fail .HasSkeleton }
+    let nodes = raw.nodes ?? []
+    let parents = parents_of(nodes)?
+    let shown = [raw.scenes.is_none() for _n in nodes]
+    if raw.scenes is .Some(scenes) {
+        for top in (scenes.get(raw.scene ?? 0) ?? fail .Damaged).nodes ?? [] {
+            if top >= nodes.len() { fail .Damaged }
+            shown[top] = true
+        }
+    }
+    let all = Surface { points: [], corners: [] }
+    // Down from the nodes that hang from nothing, so what is in no scene is never reached.
+    let waiting: Vec<(u64, Place)> = []
+    for i in 0..nodes.len() { if shown[i] && parents[i].is_none() { waiting.push((i, place_in(nodes[i])?)) } }
+    while !waiting.is_empty() {
+        let (at, place) = waiting.pop() catch { NotFound { .. } => break }
+        for child in nodes[at].children ?? [] { waiting.push((child, place.over(place_in(nodes[child])?))) }
+        if nodes[at].mesh is .Some(m) { add_mesh(raw, binary, (raw.meshes ?? []).get(m) ?? fail .Damaged, place, mut all)? }
+    }
+    if all.corners.is_empty() { fail .NoSurface }
+    if all.crosses_itself() { fail .Crossing }
+    all
+}
+
+priv fn place_in(n: GltfNode) -> Place fails { BadGlb } {
+    if n.matrix is .Some(m) {
+        if m.len() != 16 { fail .Damaged }
+        return Place { x: v3(m[0], m[1], m[2]), y: v3(m[4], m[5], m[6]), z: v3(m[8], m[9], m[10]), at: v3(m[12], m[13], m[14]) }
+    }
+    let at = n.translation ?? [0.0, 0.0, 0.0]
+    let size = n.scale ?? [1.0, 1.0, 1.0]
+    if at.len() != 3 || size.len() != 3 { fail .Damaged }
+    let turn = quat_of(n.rotation ?? [0.0, 0.0, 0.0, 1.0])?
+    Place { x: turn.turn(v3(size[0], 0.0, 0.0)), y: turn.turn(v3(0.0, size[1], 0.0)), z: turn.turn(v3(0.0, 0.0, size[2])), at: v3(at[0], at[1], at[2]) }
+}
+
+priv fn add_mesh(g: Gltf, binary: [u8], mesh: GltfMesh, place: Place, mut all: Surface) fails { BadGlb } {
+    // The parts of a mesh often share one list of points.
+    let known: Vec<(u64, u64)> = []
+    for part in mesh.primitives {
+        let mode = part.mode ?? TRIANGLES
+        if mode > FAN { fail .Damaged }
+        // Loose points and lines have no surface.
+        if mode <= LAST_LINES { continue }
+        let at = part.attributes.POSITION ?? continue
+        let count = accessor_of(g, at)?.count
+        let first = all.points.len()
+        if known.find_index({ k => k.0 == at }) is .Some(k) { first = known[k].1 } else {
+            if first + count > MOST_TRIANGLES * 3 { fail .TooMany }
+            add_points(rows_of(g, binary, at, 3)?, place, mut all)?
+            known.push((at, first))
+        }
+        let order = if part.indices is .Some(list) { whole_numbers(g, binary, list)? } else { [i for i in 0..count] }
+        if order.any({ i => i >= count }) { fail .Damaged }
+        add_triangles(order, mode, first, mut all)?
+    }
+}
+
+priv fn add_points(numbers: [f64], place: Place, mut all: Surface) fails { BadGlb } {
+    for i in 0..numbers.len() / 3 {
+        let p = place.point(v3(numbers[i * 3], numbers[i * 3 + 1], numbers[i * 3 + 2]))
+        if !p.length().is_finite() { fail .Damaged }
+        all.points.push(p)
+    }
+}
+
+/// Adds the triangles of one part. Its points begin at `first`, and `order` says how it goes from one to the next.
+priv fn add_triangles(order: [u64], mode: u32, first: u64, mut all: Surface) fails { BadGlb } {
+    let triangles = if order.len() < 3 { 0 } else if mode == TRIANGLES { order.len() / 3 } else { order.len() - 2 }
+    if all.count() + triangles > MOST_TRIANGLES { fail .TooMany }
+    for t in 0..triangles {
+        let three: [u64; 3] = match mode {
+            TRIANGLES => [t * 3, t * 3 + 1, t * 3 + 2]
+            // Every second triangle of a strip is written the other way round.
+            STRIP => [t, t + 1 + t % 2, t + 2 - t % 2]
+            _ => [0, t + 1, t + 2]
+        }
+        for k in three { all.corners.push((first + order[k]).to_u32()) }
+    }
+}
+
+priv fn whole_numbers(g: Gltf, binary: [u8], accessor: u64) -> Vec<u64> fails { BadGlb } {
+    let a = accessor_of(g, accessor)?
+    let size: u64 = match a.componentType { BYTE => 1, UNSIGNED_SHORT => 2, INDEX => 4, _ => fail .Damaged }
+    let rows = rows_at(g, binary, a, 1, size)?
+    [whole(binary, rows.from + i * rows.step, size) for i in 0..rows.count]
+}
+
+/// The check of the body, for a shape that does not move.
+pub fn Surface.crosses_itself(s: Surface) -> bool {
+    let points = [SkinPoint { at: p, bones: [0, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0] } for p in s.points]
+    let body = Body { points, corners: s.corners.clone(), parts: [], rest: [], creases: [], groins: [], shoulders: [] }
+    let skin = Skin.new(body)
+    skin.crossing(s.points).is_some()
+}

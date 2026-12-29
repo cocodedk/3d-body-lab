@@ -5,6 +5,7 @@ import { make } from './make'
 import { LOADED } from './portable'
 import { makePoseFile } from './pose-file'
 import { download, exportPose, fileFrom, nameOf, POSE_ENDING, readFile } from './project-file'
+import { makeReference } from './reference'
 import type { Session } from './session'
 import type { Store } from './store'
 import type { Viewport } from './viewport'
@@ -12,11 +13,12 @@ import { given, refuse, type Tool } from './webmcp'
 
 const LEAVE = 'leave'
 
-interface Parts { dialog: HTMLDialogElement; unsaved: HTMLDialogElement; pose: HTMLDialogElement; choose: HTMLInputElement }
+interface Parts { dialog: HTMLDialogElement; unsaved: HTMLDialogElement; pose: HTMLDialogElement; beside: HTMLElement; choose: HTMLInputElement }
 
-export function makeProjects({ dialog, unsaved, pose, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null) {
+export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null) {
   const { editor } = session
-  const poseFile = makePoseFile(pose, session)
+  const reference = makeReference(beside, editor, viewport)
+  const poseFile = makePoseFile(pose, session, reference)
   const [list, name, problem] = [dialog.querySelector('ul')!, dialog.querySelector('input')!, dialog.querySelector<HTMLElement>('.stop')!]
   const nameNow = () => store?.name() ?? FIRST_NAME
   const showName = () => { document.title = `${nameNow()} · Limb Studio` }
@@ -127,6 +129,7 @@ export function makeProjects({ dialog, unsaved, pose, choose }: Parts, blank: st
   }
   const tools: Tool[] = [
     ...poseFile.tools,
+    ...reference.tools,
     {
       name: 'list_projects',
       description: 'Lists the projects this browser keeps, with id, name, body and when each was saved, and says which one is open.',

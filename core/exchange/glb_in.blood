@@ -3,9 +3,9 @@ namespace limb
 // Reads a GLB file of any program. Every length and number is checked before it is used, and nothing outside the file is
 // ever fetched. Only what a pose needs is kept: the joints, their rest, and the clips.
 
-/// Why a file gives no pose to the open body. `about` is the extension or the joint it is about.
+/// Why a file gives no pose to the open body, or no shape to put beside it. `about` is the extension or the joint it is about.
 @derive(Eq, Show, std.Json)
-pub enum BadPose { NotGlb, TooLarge, Damaged, NotAlone, NeedsMore { about: str }, NoSkeleton, MissingJoint { about: str }, ChooseClip, NoSuchClip, BadTime }
+pub enum BadGlb { NotGlb, TooLarge, Damaged, NotAlone, NeedsMore { about: str }, NoSkeleton, MissingJoint { about: str }, ChooseClip, NoSuchClip, BadTime, HasSkeleton, NoSurface, TooMany, Crossing }
 
 /// How the values of a track go from one key to the next.
 @derive(Copy, Eq, Show)
@@ -26,12 +26,21 @@ pub struct JointIn { pub node: u64, pub back: Quat, pub at: Vec3 }
 /// there is nothing to guess.
 pub struct PoseFile { pub nodes: Vec<NodeIn>, pub joints: Vec<JointIn>, pub clips: Vec<ClipIn>, pub pairs: Vec<Link>, pub ours: bool }
 
-pub fn read_glb(file: [u8]) -> PoseFile fails { BadPose } {
+/// The two halves of a file that has all it needs in itself.
+priv fn halves(file: [u8]) -> (Gltf, [u8]) fails { BadGlb } {
     if file.len() > MOST_FILE_BYTES { fail .TooLarge }
     let (text, binary) = chunks(file)?
     let raw = (try std.json.decode<Gltf>(text)).ok() ?? fail .NotGlb
     if (raw.extensionsRequired ?? []).len() > 0 { fail .NeedsMore { about: (raw.extensionsRequired ?? [])[0].clone() } }
     if (raw.buffers ?? []).any({ b => b.uri.is_some() }) || (raw.buffers ?? []).len() > 1 { fail .NotAlone }
+    (raw, binary)
+}
+
+priv fn has_joints(g: Gltf) -> bool { (g.skins ?? []).any({ s => !s.joints.is_empty() }) }
+
+pub fn read_glb(file: [u8]) -> PoseFile fails { BadGlb } {
+    let (raw, binary) = halves(file)?
+    if !has_joints(raw) { fail .NoSkeleton }
     let nodes = nodes_in(raw.nodes ?? [])?
     let joints: Vec<JointIn> = []
     // Each part of a character can have a skin of its own over the same joints.
@@ -52,7 +61,7 @@ pub fn read_glb(file: [u8]) -> PoseFile fails { BadPose } {
 }
 
 /// The text and the binary half of the file.
-priv fn chunks(file: [u8]) -> (str, [u8]) fails { BadPose } {
+priv fn chunks(file: [u8]) -> (str, [u8]) fails { BadGlb } {
     let r = std.bytes.Reader.new(file)
     if r.u32_le() != .Some(GLB_MAGIC) || r.u32_le() != .Some(GLB_VERSION) { fail .NotGlb }
     if r.u32_le() != .Some(file.len().to_u32()) { fail .Damaged }
@@ -70,37 +79,48 @@ priv fn chunks(file: [u8]) -> (str, [u8]) fails { BadPose } {
     (text.clone(), rest[CHUNK_HEADER_BYTES..CHUNK_HEADER_BYTES + second])
 }
 
-/// The nodes with their parents. A node with two parents or in a loop is refused.
-priv fn nodes_in(raw: [GltfNode]) -> Vec<NodeIn> fails { BadPose } {
+priv fn nodes_in(raw: [GltfNode]) -> Vec<NodeIn> fails { BadGlb } {
+    let parents = parents_of(raw)?
     let nodes: Vec<NodeIn> = []
-    for n in raw {
+    for i in 0..raw.len() {
+        let n = raw[i]
         let turn = if n.matrix is .Some(m) {
             if m.len() != 16 { fail .Damaged }
             turn_of(m) ?? fail .Damaged
         } else if n.rotation is .Some(q) {
-            if q.len() != 4 { fail .Damaged }
-            Quat.checked(q[0], q[1], q[2], q[3]) ?? fail .Damaged
+            quat_of(q)?
         } else { NO_TURN }
-        nodes.push(NodeIn { name: (n.name ?? "").clone(), parent: .None, turn })
-    }
-    for i in 0..raw.len() {
-        for child in raw[i].children ?? [] {
-            if child >= nodes.len() || nodes[child].parent.is_some() { fail .Damaged }
-            nodes[child].parent = .Some(i)
-        }
-    }
-    for i in 0..nodes.len() {
-        let (up, steps) = (nodes[i].parent, 0u64)
-        while up is .Some(p) {
-            steps += 1
-            if steps > nodes.len() { fail .Damaged }
-            up = nodes[p].parent
-        }
+        nodes.push(NodeIn { name: (n.name ?? "").clone(), parent: parents[i], turn })
     }
     nodes
 }
 
-priv fn joint_in(node: u64, back: [f64]) -> JointIn fails { BadPose } {
+priv fn quat_of(q: [f64]) -> Quat fails { BadGlb } {
+    if q.len() != 4 { fail .Damaged }
+    Quat.checked(q[0], q[1], q[2], q[3]) ?? fail .Damaged
+}
+
+/// The node each one hangs from. A node with two parents or in a loop is refused.
+priv fn parents_of(raw: [GltfNode]) -> Vec<Option<u64>> fails { BadGlb } {
+    let parents: Vec<Option<u64>> = [.None for _n in raw]
+    for i in 0..raw.len() {
+        for child in raw[i].children ?? [] {
+            if child >= parents.len() || parents[child].is_some() { fail .Damaged }
+            parents[child] = .Some(i)
+        }
+    }
+    for i in 0..parents.len() {
+        let (up, steps) = (parents[i], 0u64)
+        while up is .Some(p) {
+            steps += 1
+            if steps > parents.len() { fail .Damaged }
+            up = parents[p]
+        }
+    }
+    parents
+}
+
+priv fn joint_in(node: u64, back: [f64]) -> JointIn fails { BadGlb } {
     let turn = turn_of(back) ?? fail .Damaged
     // The matrix takes the world into the joint, so the joint stands where it takes the point to zero.
     let size = v3(back[0], back[1], back[2]).length()

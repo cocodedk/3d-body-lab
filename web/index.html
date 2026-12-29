@@ -39,6 +39,10 @@
       </div>
       <section id="panel" aria-label="Selected part" hidden></section>
     </div>
+    <div class="bar" id="reference" hidden>
+      <span class="hint" role="status"></span>
+      <button type="button">Take the shape away</button>
+    </div>
     <nav class="bar" aria-label="View">
       <button type="button" data-view="front">Front</button>
       <button type="button" data-view="side">Side</button>
@@ -70,7 +74,7 @@
     <button type="button" id="new">New project</button>
     <button type="button" id="open">Open a file…</button>
     <input type="file" id="file" accept=".limb,.glb" hidden>
-    <p class="hint">A project file (.limb) opens as another project. A GLB file (.glb) from Blender or another 3D program gives its pose to the body you have open.</p>
+    <p class="hint">A project file (.limb) opens as another project. A GLB file (.glb) from Blender or another 3D program gives its pose to the body you have open. If it has no skeleton, it is shown beside the body to compare with.</p>
     <form method="dialog"><button>Close</button></form>
   </dialog>
   <dialog id="export-dialog" aria-labelledby="export-title">

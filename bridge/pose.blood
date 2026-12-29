@@ -3,19 +3,19 @@ namespace bridge
 /// Reads a GLB file and keeps what a pose needs from it, or why there is none. Returns its handle, 0 when there is no room.
 @export("studio_pose_file")
 pub fn pose_file(file: [u8]) -> u64 {
-    match std.hot.try_box_new<Result<limb.PoseFile, limb.BadPose>>(try limb.read_glb(file)) {
+    match std.hot.try_box_new<Result<limb.PoseFile, limb.BadGlb>>(try limb.read_glb(file)) {
         .Ok(handle) => handle
         .Err(_) => 0
     }
 }
 
 @export("studio_close_pose_file")
-pub fn close_pose_file(file: u64) { std.hot.box_drop<Result<limb.PoseFile, limb.BadPose>>(file) }
+pub fn close_pose_file(file: u64) { std.hot.box_drop<Result<limb.PoseFile, limb.BadGlb>>(file) }
 
 /// Says which joint of an open file is one of the asked joints, both by their places; below zero it is none of them.
 @export("studio_pair_joint")
 pub fn pair_joint(file: u64, asked: u32, joint: i32) -> i32 {
-    done(std.hot.try_with_box_mut<Result<limb.PoseFile, limb.BadPose>, bool>(file) { mut f =>
+    done(std.hot.try_with_box_mut<Result<limb.PoseFile, limb.BadGlb>, bool>(file) { mut f =>
         let known = false
         match move f {
             .Ok(read) => {
@@ -39,7 +39,7 @@ priv fn chosen(place: i32) -> Option<u64> { if place < 0 { .None } else { .Some(
 @export("studio_see_pose")
 pub fn see_pose(handle: u64, file: u64, clip: i32, seconds: f64, fingers: u32, mut out: [u8]) -> u32 {
     let .Some(.Some(seen)) = std.hot.try_with_box<limb.Editor, Option<limb.PoseSeen>>(handle) { e =>
-        std.hot.try_with_box<Result<limb.PoseFile, limb.BadPose>, limb.PoseSeen>(file) { f => e.see_pose(f, moment_of(clip, seconds, fingers)) }
+        std.hot.try_with_box<Result<limb.PoseFile, limb.BadGlb>, limb.PoseSeen>(file) { f => e.see_pose(f, moment_of(clip, seconds, fingers)) }
     } else { return 0 }
     write_text(std.json.encode(seen), mut out)
 }
@@ -48,7 +48,7 @@ pub fn see_pose(handle: u64, file: u64, clip: i32, seconds: f64, fingers: u32, m
 @export("studio_open_pose")
 pub fn open_pose(handle: u64, file: u64, clip: i32, seconds: f64, fingers: u32, mut out: [f64]) -> i32 {
     let .Some(answer) = std.hot.try_with_box_mut<limb.Editor, Option<limb.Stop>>(handle) { mut e =>
-        std.hot.try_with_box<Result<limb.PoseFile, limb.BadPose>, Option<limb.Stop>>(file) { f => e.open_pose(f, moment_of(clip, seconds, fingers)) } ?? .None
+        std.hot.try_with_box<Result<limb.PoseFile, limb.BadGlb>, Option<limb.Stop>>(file) { f => e.open_pose(f, moment_of(clip, seconds, fingers)) } ?? .None
     } else { return NO_PROJECT }
     let .Some(stop) = answer else { return BAD_REQUEST }
     done(.Some(write_stop(stop, mut out)))

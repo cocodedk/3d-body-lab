@@ -98,6 +98,8 @@ Recognized rigs map by stable IDs and hierarchy. For unfamiliar rigs suggest nam
 
 How the studio reads another skeleton: names of Mixamo, VRM, Unreal and Rigify are known, the pelvis is where the legs meet and the chest where the arms meet. Its own hips and shoulders say which way the character stands. A limb that points another way at rest takes the shortest way over. **A limb that rests twisted about its own length stays twisted**, because the places of the joints do not show it. The turn of the whole body is named and not taken over. An artist can leave the fingers out.
 
+How the studio shows a mesh without a skeleton: as one grey shape, 0.3 m beside the body and as high as in the file. It is refused when it passes through itself, by the same check as the body, or has more than 200,000 triangles. The body is not checked against it. It belongs to no project, and opening another file takes its place.
+
 ## Returning an imported rig
 
 H15 and H16 distinguish two choices after mapping. **Transfer pose** keeps the current body and copies compatible rotations only. **Edit imported rig** retains the incoming mesh, joint hierarchy, bind transforms, weights, materials, source identifiers and the reversible mapping between source and anatomical frames. Show which shape controls have compatible morph data. Disable unsupported controls with a reason.

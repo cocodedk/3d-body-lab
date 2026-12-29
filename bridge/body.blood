@@ -66,14 +66,19 @@ pub fn pick(handle: u64, lines: [f64], mut out: [f64]) -> i32 {
 @export("studio_surface")
 pub fn surface(handle: u64, mut out: [f32]) -> i32 {
     let .Some(.Some(posed)) = std.hot.try_with_box_mut<limb.Editor, Option<Vec<limb.Vec3>>>(handle) { mut e => e.surface() } else { return NO_PROJECT }
-    if posed.len() * PLACE_VALUES != out.len() { return BAD_REQUEST }
-    for i in 0..posed.len() {
-        let at = posed[i]
+    done(.Some(write_places(posed, mut out)))
+}
+
+/// Writes three numbers for each point. False when they do not fit exactly.
+priv fn write_places(points: [limb.Vec3], mut out: [f32]) -> bool {
+    if points.len() * PLACE_VALUES != out.len() { return false }
+    for i in 0..points.len() {
+        let at = points[i]
         out[i * PLACE_VALUES] = at.x.to_f32()
         out[i * PLACE_VALUES + 1] = at.y.to_f32()
         out[i * PLACE_VALUES + 2] = at.z.to_f32()
     }
-    OK
+    true
 }
 
 /// Writes where two parts met when that stopped the last change. BAD_REQUEST when nothing touched.

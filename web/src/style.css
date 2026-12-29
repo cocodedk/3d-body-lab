@@ -26,6 +26,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   padding: 10px 16px;
   background: var(--panel);
 }
+.bar[hidden] { display: none; }
+#reference .hint { flex: 1 1 260px; }
 /* The panel has a column of its own, so it never covers the body. */
 .work { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 210px minmax(0, 1fr) 300px; }
 #parts { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel); }

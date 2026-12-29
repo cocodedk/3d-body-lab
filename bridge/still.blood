@@ -1,0 +1,43 @@
+namespace bridge
+
+/// Reads a GLB file without a skeleton as a shape beside the open body, or why there is none. Returns its handle, 0 when the
+/// project is unknown or there is no room.
+@export("studio_still")
+pub fn still(handle: u64, file: [u8]) -> u64 {
+    let .Some(read) = std.hot.try_with_box_mut<limb.Editor, Result<limb.Surface, limb.BadGlb>>(handle) { mut e => try e.still(file) } else { return 0 }
+    match std.hot.try_box_new<Result<limb.Surface, limb.BadGlb>>(move read) {
+        .Ok(kept) => kept
+        .Err(_) => 0
+    }
+}
+
+@export("studio_close_still")
+pub fn close_still(still: u64) { std.hot.box_drop<Result<limb.Surface, limb.BadGlb>>(still) }
+
+/// Writes its numbers of points and triangles, or why there is none, as JSON. The answer is the bytes it needs; 0 when the
+/// handle is unknown.
+@export("studio_see_still")
+pub fn see_still(still: u64, mut out: [u8]) -> u32 {
+    let .Some(seen) = std.hot.try_with_box<Result<limb.Surface, limb.BadGlb>, limb.StillSeen>(still) { s => limb.see_still(s) } else { return 0 }
+    write_text(std.json.encode(seen), mut out)
+}
+
+/// Writes where every point is, three numbers each. BAD_REQUEST when there is no shape of this size.
+@export("studio_still_places")
+pub fn still_places(still: u64, mut out: [f32]) -> i32 {
+    let points = std.hot.try_with_box<Result<limb.Surface, limb.BadGlb>, Vec<limb.Vec3>>(still) { read =>
+        if read is .Ok(s) { s.points.clone() } else { [] }
+    } ?? return NO_PROJECT
+    done(.Some(write_places(points, mut out)))
+}
+
+/// Writes the corners of every triangle, in the same way.
+@export("studio_still_corners")
+pub fn still_corners(still: u64, mut out: [u32]) -> i32 {
+    done(std.hot.try_with_box<Result<limb.Surface, limb.BadGlb>, bool>(still) { read =>
+        let .Ok(s) = read else { return false }
+        if s.corners.len() != out.len() { return false }
+        for i in 0..out.len() { out[i] = s.corners[i] }
+        true
+    })
+}
