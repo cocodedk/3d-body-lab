@@ -14,6 +14,7 @@ import { makePlace } from './place'
 import type { Point } from './place-fields'
 import { FIRST_NAME } from './file-words'
 import { LOADED } from './portable'
+import { offerExport } from './project-file'
 import { makeProjects } from './projects'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
@@ -108,7 +109,7 @@ async function start() {
   if (problem) store.begin(await projects.nextName())
   element('#projects').addEventListener('click', projects.open)
   element('#download').addEventListener('click', projects.save)
-  element('#export').addEventListener('click', projects.savePose)
+  offerExport(element('#export'), element('#export-dialog'), projects.savePose)
   element('#panel').hidden = false
   grab(stage, viewport, session, [handleGrip(session, panel, selection.movement, () => figure.handle.position.toArray()), pointGrip(session, point)])
   const picking = clickBody(element('#view'), viewport, editor, selection.select)

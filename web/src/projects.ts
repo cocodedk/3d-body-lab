@@ -99,9 +99,9 @@ export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, 
     session.finish()
     return download(editor, bodies.file(editor.body()), nameNow())
   }
-  const savePose = () => {
+  const savePose = (skeleton: boolean) => {
     session.finish()
-    return exportPose(editor, nameNow())
+    return exportPose(editor, nameNow(), skeleton)
   }
   const open = async () => {
     session.finish()
@@ -165,8 +165,9 @@ export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, 
     },
     {
       name: 'export_pose',
-      description: 'Downloads the body as it stands as a GLB file for Blender and other 3D programs, without a skeleton, and returns its name and size.',
-      execute: async () => ({ ok: true, ...savePose() }),
+      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose; otherwise it is a still shape.',
+      inputSchema: { type: 'object', properties: { skeleton: { type: 'boolean' } } },
+      execute: async input => ({ ok: true, ...savePose(given(input).skeleton === true) }),
     },
   ]
   return { tools, open, save, savePose, nextName }

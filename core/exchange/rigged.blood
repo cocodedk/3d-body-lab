@@ -1,0 +1,75 @@
+namespace limb
+
+/// The clip that holds the pose, and its two times: a clip without length is dropped by some programs.
+priv const CLIP: str = "LimbPose"
+priv const CLIP_SECONDS: [f64; 2] = [0.0, 1.0 / 30.0]
+/// The shape key that carries what the studio corrects in the folds of this pose.
+priv const FOLDS: str = "LimbPose folds"
+priv const FIGURE_NODE: u64 = 0
+priv const FIRST_BONE_NODE: u64 = 1
+
+/// The open body as one GLB file with its skeleton: at rest with its measurements, and the pose as a clip. None without a
+/// surface.
+pub fn Editor.rigged_glb(mut e: Editor) -> Option<Vec<u8>> {
+    let posed = e.surface() ?? return .None
+    let stance = e.doc.stance(e.motions)
+    let .Some(skin) = e.skins[e.doc.kind] else { return .None }
+    let body = skin.body
+    let bones = stance.bones
+    let parts = Parts { bytes: [], slices: [], accessors: [] }
+    let rest = [p.at for p in body.points]
+    let position = parts.vectors(rest, true)
+    let normal = parts.vectors(smooth(rest, body.corners), false)
+    let points = Attributes { POSITION: position, NORMAL: normal, JOINTS_0: .Some(parts.joints(body.points)), WEIGHTS_0: .Some(parts.weights(body.points)) }
+    let moved = body.folds(stance.frames, posed)
+    let fold: Option<u64> = if moved.any({ far => far.length() > 0.0 }) { .Some(parts.vectors(moved, true)) } else { .None }
+    let mesh = body.mesh(mut parts, points, fold)
+    let nodes: Vec<Node> = [Node { name: FIGURE, mesh: .Some(0), skin: .Some(0), children: [], translation: [] }]
+    for i in 0..bones.len() { nodes.push(bone_node(bones, i)) }
+    let rig = Rig { inverseBindMatrices: parts.rests(bones), skeleton: FIRST_BONE_NODE, joints: [i + FIRST_BONE_NODE for i in 0..bones.len()] }
+    let clip = pose_clip(mut parts, bones, stance.frames, fold.is_some())
+    .Some(finished(body, parts, [FIGURE_NODE, FIRST_BONE_NODE], move nodes, move mesh, [move rig], [move clip]))
+}
+
+/// Holds every bone, the place of the first one and the shape key still for the length of the clip.
+priv fn pose_clip(mut parts: Parts, bones: [Bone], pose: [Frame], keyed: bool) -> Clip {
+    let clip = Clip { name: CLIP, channels: [], samplers: [] }
+    let input = parts.numbers(CLIP_SECONDS)
+    for i in 0..bones.len() {
+        let turn = if bones[i].parent is .Some(p) { pose[p].turn.back().times(pose[i].turn) } else { pose[i].turn }
+        add_channel(mut clip, i + FIRST_BONE_NODE, "rotation", input, parts.turns([turn, turn]))
+    }
+    add_channel(mut clip, FIRST_BONE_NODE, "translation", input, parts.places([pose[0].at, pose[0].at]))
+    if keyed { add_channel(mut clip, FIGURE_NODE, "weights", input, parts.numbers([1.0, 1.0])) }
+    clip
+}
+
+priv fn add_channel(mut c: Clip, node: u64, path: str, input: u64, output: u64) {
+    c.channels.push(Channel { sampler: c.samplers.len(), target: Aim { node, path: path.clone() } })
+    c.samplers.push(Sampler { input, output })
+}
+
+/// How far each resting point has to move so that its bones alone carry it to where it is in the pose.
+priv fn Body.folds(body: Body, pose: [Frame], posed: [Vec3]) -> Vec<Vec3> {
+    let moves = [body.rest[i].way(pose[i]) for i in 0..pose.len()]
+    let all: Vec<Vec3> = []
+    for i in 0..posed.len() {
+        let p = body.points[i]
+        let far = posed[i].minus(carried(p.at, p.bones, p.shares, moves))
+        all.push(if far.length() > 0.0 { p.undone(moves, far) } else { far })
+    }
+    all
+}
+
+/// The step at rest that the bones of a point turn into `far`.
+pub fn SkinPoint.undone(p: SkinPoint, moves: [Frame], far: Vec3) -> Vec3 {
+    let axes = [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)]
+    for a in 0..3 {
+        let along = v3(0.0, 0.0, 0.0)
+        for k in 0..PULLS { if p.shares[k] > 0.0 { along = along.plus(moves[p.bones[k]].turn.turn(axes[a]).times(p.shares[k])) } }
+        axes[a] = along
+    }
+    let (x, y, z) = (axes[0], axes[1], axes[2])
+    let size = x.dot(y.cross(z))
+    v3(far.dot(y.cross(z)) / size, far.dot(z.cross(x)) / size, far.dot(x.cross(y)) / size)
+}

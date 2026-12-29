@@ -204,9 +204,9 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 |---|---|---|---|
 | ☑ H01 | A08 P02 | Build asymmetric reference fixture | Known positions, weights, transform markers and materials are recorded |
 | ☑ H02 | H01 L08 | Export baked pose | Validator passes and surface matches viewport |
-| ☐ H03 | H02 | Export rest mesh and skin | Rest skin matrices reproduce neutral surface |
-| ☐ H04 | H03 | Write named pose clip | Both samples reproduce joint angles and default transforms remain neutral |
-| ☐ H11 | H04 | Sample pose-dependent corrections or record E14 exemption | Neutral and both samples pass the [deformation contract](files.md#pose-dependent-deformation) |
+| ☑ H03 | H02 | Export rest mesh and skin | Rest skin matrices reproduce neutral surface |
+| ☑ H04 | H03 | Write named pose clip | Both samples reproduce joint angles and default transforms remain neutral |
+| ☑ H11 | H04 | Sample pose-dependent corrections or record E14 exemption | Neutral and both samples pass the [deformation contract](files.md#pose-dependent-deformation) |
 | ☐ H05 | H04 | Read self-contained GLB in isolation | Unsupported files cannot replace active project |
 | ☐ H12 | H05 | Select a clip | Multiple clips require explicit choice. With none, identify the default transforms |
 | ☐ H17 | H12 | Add seconds, frame number and rate for [pose extraction](files.md#extract-a-pose-from-a-clip) | Changing rate preserves time and Last Key reaches fractional endpoints |

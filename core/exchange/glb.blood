@@ -4,6 +4,11 @@ namespace limb
 @derive(Copy, Eq, Show)
 pub struct Hold { pub first: u64, pub second: u64 }
 
+priv fn Hold.pull(h: Hold, at: Vec3) -> SkinPoint {
+    if h.second == h.first { return SkinPoint { at, bones: [h.first, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0] } }
+    SkinPoint { at, bones: [h.first, h.second, 0, 0], shares: [0.5, 0.5, 0.0, 0.0] }
+}
+
 @derive(Eq, Show)
 pub struct Mark { pub name: str, pub point: u64 }
 
@@ -37,8 +42,9 @@ pub fn Model.glb(m: Model, skeleton: bool) -> Vec<u8> {
     }
     let position = parts.vectors([m.skin.points[i] for i in order], true)
     let normal = parts.vectors(normals, false)
-    let joints: Option<u64> = if skeleton { .Some(parts.joints([m.holds[i] for i in order])) } else { .None }
-    let weights: Option<u64> = if skeleton { .Some(parts.weights([m.holds[i] for i in order])) } else { .None }
+    let pulls = [m.holds[i].pull(m.skin.points[i]) for i in order]
+    let joints: Option<u64> = if skeleton { .Some(parts.joints(pulls)) } else { .None }
+    let weights: Option<u64> = if skeleton { .Some(parts.weights(pulls)) } else { .None }
     let rests: Option<u64> = if skeleton { .Some(parts.rests(m.bones)) } else { .None }
     let indices = parts.indices([i.to_u32() for i in 0..order.len()])
     let marks = [Vertex { name: k.name.clone(), vertex: order.find_index({ i => i == k.point }) ?? 0 } for k in m.marks]
@@ -55,11 +61,13 @@ pub fn Model.glb(m: Model, skeleton: bool) -> Vec<u8> {
         nodes
         meshes: [Mesh {
             name: "Arm"
-            primitives: [Primitive { attributes: Attributes { POSITION: position, NORMAL: normal, JOINTS_0: joints, WEIGHTS_0: weights }, indices, material: 0 }]
-            extras: .Some(Extras { landmarks: marks })
+            primitives: [Primitive { attributes: Attributes { POSITION: position, NORMAL: normal, JOINTS_0: joints, WEIGHTS_0: weights }, indices, material: 0, targets: [] }]
+            weights: []
+            extras: .Some(Extras { landmarks: marks, targetNames: [] })
         }]
         materials: [Material { name: "Skin", pbrMetallicRoughness: Metal { baseColorFactor: [0.8, 0.55, 0.42, 1.0], metallicFactor: 0.0, roughnessFactor: 0.8 } }]
         skins
+        animations: []
         accessors: parts.accessors.clone()
         bufferViews: parts.slices.clone()
         buffers: [Buffer { byteLength: parts.bytes.len() }]

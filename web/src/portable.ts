@@ -27,8 +27,8 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
       lend(Uint8Array, surface.length, at => { file = readBytes((out, bytes) => core.studio_pack(handle, at, surface.length, out, bytes)) as Uint8Array<ArrayBuffer> }, surface)
       return file
     },
-    /** The body as it stands, as a GLB file for other 3D programs. */
-    posedGlb: () => readBytes((out, bytes) => core.studio_posed_glb(handle, out, bytes)) as Uint8Array<ArrayBuffer>,
+    /** The body as it stands, as a GLB file for other 3D programs; with `skeleton` it rests and the pose is a clip. */
+    glb: (skeleton: boolean) => readBytes((out, bytes) => (skeleton ? core.studio_rigged_glb : core.studio_posed_glb)(handle, out, bytes)) as Uint8Array<ArrayBuffer>,
     /** What is in a project file, or why it is refused. Nothing is opened. */
     unpack(file: Uint8Array): { text: string; surface: Uint8Array } | { problem: FileProblem } {
       const parts: (Uint8Array | number)[] = []
