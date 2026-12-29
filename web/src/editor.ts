@@ -1,5 +1,5 @@
 // The open project. Every rule (limits, history, saving) is in the Blood core.
-import { NO_CLIP, projectCalls } from './portable.ts'
+import { NONE, projectCalls, type Moment } from './portable.ts'
 import { OK, type Wasm } from './wasm.ts'
 
 export interface Motion {
@@ -104,8 +104,8 @@ export function openEditor(wasm: Wasm) {
     /** Takes every movement back to zero and lets go of what is kept. The measurements stay. */
     resetPose: () => stopped(read(STOP_VALUES, (out, count) => core.studio_reset_pose(handle, out, count))!, catalogue),
     /** Puts the body in a pose that `seePose` found no problem with; all or nothing. */
-    openPose(file: bigint, clip: number | null, seconds: number) {
-      const answer = read(STOP_VALUES, (out, count) => core.studio_open_pose(handle, file, clip ?? NO_CLIP, seconds, out, count))
+    openPose(file: bigint, { clip, seconds, fingers }: Moment) {
+      const answer = read(STOP_VALUES, (out, count) => core.studio_open_pose(handle, file, clip ?? NONE, seconds, Number(fingers), out, count))
       if (!answer) throw Error('That file has no pose for this body')
       return stopped(answer, catalogue)
     },

@@ -113,14 +113,18 @@ summary { padding: 4px 0; cursor: pointer; }
 .badge { display: block; color: #ffd69c; font-size: 12px; }
 dialog { max-width: 420px; padding: 18px 20px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 dialog ul { max-height: 40vh; overflow: auto; }
-#projects-dialog { width: 420px; }
 #projects-dialog ul { padding: 0; }
 #projects-dialog li { margin-bottom: 6px; }
 #projects-dialog li .hint { display: block; }
 #projects-dialog input[type="text"] { width: 180px; }
 #projects-dialog form, #pose-dialog form { display: inline; }
-#pose-dialog { width: 420px; }
+#pose-dialog, #projects-dialog { width: min(420px, calc(100vw - 16px)); }
 #pose-dialog select { max-width: 260px; }
-#pose-dialog fieldset { margin: 8px 0; padding: 0; border: 0; }
-#pose-dialog fieldset .row { margin-bottom: 6px; }
+#pose-dialog fieldset { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 12px; margin: 8px 0; padding: 0; border: 0; }
+#pose-dialog fieldset[hidden] { display: none; }
+#pose-dialog fieldset > :is(input, button) { grid-column: 1 / -1; justify-self: start; }
+#pose-dialog fieldset .row { flex-direction: column; align-items: start; gap: 2px; font-size: 13px; }
+#pose-dialog ul { max-height: 118px; margin: 6px 0 12px; }
+#pose-dialog .row { margin-bottom: 6px; }
+#pose-dialog details[open] { max-height: 200px; overflow: auto; }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }

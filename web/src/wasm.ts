@@ -31,9 +31,10 @@ export interface Exports extends WebAssembly.Exports {
   studio_posed_glb(handle: bigint, out: number, bytes: number): number
   studio_rigged_glb(handle: bigint, out: number, bytes: number): number
   studio_pose_file(file: number, fileBytes: number): bigint
+  studio_pair_joint(file: bigint, asked: number, joint: number): number
   studio_close_pose_file(file: bigint): void
-  studio_see_pose(handle: bigint, file: bigint, clip: number, seconds: number, out: number, bytes: number): number
-  studio_open_pose(handle: bigint, file: bigint, clip: number, seconds: number, out: number, count: number): number
+  studio_see_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, bytes: number): number
+  studio_open_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, count: number): number
   studio_unpack(file: number, fileBytes: number, which: number, out: number, bytes: number): number
   studio_most_file_bytes(): number
   studio_look_at(handle: bigint, place: number, placeCount: number, out: number, count: number): number

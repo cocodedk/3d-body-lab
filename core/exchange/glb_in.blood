@@ -5,7 +5,7 @@ namespace limb
 
 /// Why a file gives no pose to the open body. `about` is the extension or the joint it is about.
 @derive(Eq, Show, std.Json)
-pub enum BadPose { NotGlb, TooLarge, Damaged, NotAlone, NeedsMore { about: str }, NoSkeleton, MissingJoint { about: str }, OtherRest { about: str }, ChooseClip, NoSuchClip, BadTime }
+pub enum BadPose { NotGlb, TooLarge, Damaged, NotAlone, NeedsMore { about: str }, NoSkeleton, MissingJoint { about: str }, ChooseClip, NoSuchClip, BadTime }
 
 /// How the values of a track go from one key to the next.
 @derive(Copy, Eq, Show)
@@ -22,7 +22,9 @@ pub struct NodeIn { pub name: str, pub parent: Option<u64>, pub turn: Quat }
 /// A joint of the skeleton: its node, and at rest the turn that takes the world into its own frame and its place.
 pub struct JointIn { pub node: u64, pub back: Quat, pub at: Vec3 }
 
-pub struct PoseFile { pub nodes: Vec<NodeIn>, pub joints: Vec<JointIn>, pub clips: Vec<ClipIn> }
+/// `pairs` say which of our joints is which of its own; they start as a guess and the artist can change them. In a file of `ours`
+/// there is nothing to guess.
+pub struct PoseFile { pub nodes: Vec<NodeIn>, pub joints: Vec<JointIn>, pub clips: Vec<ClipIn>, pub pairs: Vec<Link>, pub ours: bool }
 
 pub fn read_glb(file: [u8]) -> PoseFile fails { BadPose } {
     if file.len() > MOST_FILE_BYTES { fail .TooLarge }
@@ -45,7 +47,8 @@ pub fn read_glb(file: [u8]) -> PoseFile fails { BadPose } {
     }
     let clips: Vec<ClipIn> = []
     for clip in raw.animations ?? [] { clips.push(clip_of(raw, clip, binary, nodes.len(), clips.len())?) }
-    PoseFile { nodes, joints, clips }
+    let names = [nodes[j.node].name.clone() for j in joints]
+    PoseFile { nodes, joints, clips, pairs: paired(names), ours: has_our_names(names) }
 }
 
 /// The text and the binary half of the file.

@@ -48,6 +48,9 @@ export function regionOf(joint: string) {
   return region ? `${sideOf(joint)} ${region}` : BOTH_SIDES.find(([pattern]) => pattern.test(joint))![1]
 }
 
+/** True for the palm, the fingers and the thumb. */
+export const isHand = (joint: string) => /^Wrist/.test(joint) || REGIONS[3]![0].test(joint)
+
 interface Move {
   /** What a positive and a negative number on screen do. */
   plus: string

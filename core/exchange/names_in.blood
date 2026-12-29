@@ -1,0 +1,141 @@
+namespace limb
+
+// Which joint of a file is which of ours, by the names that common programs give them: Mixamo, VRM, Unreal and Rigify. What the
+// names do not settle, the artist does.
+
+/// The joints a pose cannot do without. Any other may be missing, and then stays at zero.
+priv const MAIN: [str; 6] = ["Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle"]
+
+/// Our joints, as `name_in` reads them, and what others call them, the surest name first. In most programs the shoulder is the collarbone and the leg is
+/// the shin, so those words come last.
+priv const OTHER_NAMES: [(str, str); 14] = [
+    ("shoulder", "upperarm uparm arm shoulder"), ("elbow", "forearm lowerarm elbow"), ("wrist", "hand wrist")
+    ("hip", "thigh upleg upperleg hip"), ("knee", "shin calf lowerleg knee leg"), ("ankle", "foot ankle")
+    ("neck", "neck"), ("head", "head"), ("eye", "eye")
+    ("thumb", "thumb handthumb"), ("index", "index handindex"), ("middle", "middle handmiddle"), ("ring", "ring handring"), ("little", "pinky little handpinky")
+]
+/// Words that say which program made a joint, and nothing about the body.
+priv const NO_MEANING: [str; 9] = ["mixamorig", "def", "org", "bip", "j", "c", "f", "sec", "bone"]
+/// What VRM calls the three joints of a finger.
+priv const PHALANGES: [str; 3] = ["proximal", "intermediate", "distal"]
+
+/// A name taken apart: `mixamorig:LeftHandIndex1` is a `handindex` on the left with the number 1.
+@derive(Eq, Show)
+pub struct NameIn { pub side: str, pub word: str, pub number: u64 }
+
+pub fn name_in(name: str) -> NameIn {
+    let out = NameIn { side: "", word: "", number: 0 }
+    for part in parts_of(name) {
+        if part == "l" || part == "left" {
+            out.side = SIDES[0].clone()
+        } else if part == "r" || part == "right" {
+            out.side = SIDES[1].clone()
+        } else if is_digit(part.byte(0)) {
+            out.number = 0
+            // More digits than any joint needs would run over.
+            for i in 0..lesser_of(part.len(), 9) { out.number = out.number * 10 + (part.byte(i) - ZERO).to_u64() }
+        } else if PHALANGES.find_index({ p => p == part }) is .Some(i) {
+            out.number = i + 1
+        } else if !NO_MEANING.any({ w => w == part }) {
+            out.word = "${out.word}$part"
+        }
+    }
+    out
+}
+
+priv const ZERO: u8 = 48
+priv const CAPITAL_A: u8 = 65
+priv const SMALL_A: u8 = 97
+priv const LETTERS: str = "abcdefghijklmnopqrstuvwxyz"
+priv fn is_digit(c: u8) -> bool { c >= ZERO && c < ZERO + 10 }
+priv fn is_capital(c: u8) -> bool { c >= CAPITAL_A && c < CAPITAL_A + 26 }
+priv fn is_small(c: u8) -> bool { c >= SMALL_A && c < SMALL_A + 26 }
+priv fn lesser_of(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+
+/// The words and numbers of a name in small letters. A capital after a small letter begins a word. Letters beyond English ones
+/// only part words: no program uses them for a joint we know.
+priv fn parts_of(name: str) -> Vec<str> {
+    let all: Vec<str> = []
+    let now = ""
+    let before: u8 = 0
+    for i in 0..=name.len() {
+        // Past the end the last word is finished as any other.
+        let c = if i < name.len() { name.byte(i) } else { 0 }
+        let letter = is_small(c) || is_capital(c)
+        let joined = if is_digit(c) { is_digit(before) } else { letter && !is_digit(before) && !(is_capital(c) && is_small(before)) }
+        if !joined && !now.is_empty() {
+            all.push(now.clone())
+            now = ""
+        }
+        if letter {
+            let at = (c - (if is_capital(c) { CAPITAL_A } else { SMALL_A })).to_u64()
+            now.push(LETTERS[at..at + 1])
+        } else if is_digit(c) {
+            now.push(name[i..i + 1])
+        }
+        before = c
+    }
+    all
+}
+
+/// True for a file of this studio, whichever of its bodies made it.
+pub fn has_our_names(names: [str]) -> bool { main_joints().all({ main => names.any({ n => n == main }) }) }
+
+/// For each joint of ours the joint of the file that is most likely the same, by its place in `joints`.
+pub fn paired(names: [str]) -> Vec<Link> {
+    let ours = has_our_names(names)
+    let read = [name_in(n) for n in names]
+    let all: Vec<Link> = []
+    for joint in body_joints() {
+        let to = if ours { names.find_index({ n => n == joint.id }) } else { likeliest(joint.id, read) }
+        all.push(Link { joint: joint.id.clone(), to })
+    }
+    all
+}
+
+/// A joint of ours and its partner in the file.
+@derive(Eq, Show, std.Json)
+pub struct Link { pub joint: str, pub to: Option<u64> }
+
+pub fn main_joints() -> Vec<str> {
+    let all: Vec<str> = []
+    for side in SIDES { for part in MAIN { all.push("$part$side") } }
+    all
+}
+
+/// The joints whose partners an artist can check and change. The rest follows from the names and from these.
+pub fn asked_joints() -> Vec<str> {
+    let all = main_joints()
+    all.push("Neck")
+    all.push("Head")
+    all
+}
+
+pub fn PoseFile.partner(f: PoseFile, joint: str) -> Option<u64> { f.pairs[f.pairs.find_index({ p => p.joint == joint }) ?? return .None].to }
+
+/// Gives one of the asked joints another partner, or none. False when there is no such joint.
+pub fn PoseFile.pair(mut f: PoseFile, asked: u64, to: Option<u64>) -> bool {
+    let joints = asked_joints()
+    if asked >= joints.len() || (to is .Some(j) && j >= f.joints.len()) { return false }
+    for i in 0..f.pairs.len() { if f.pairs[i].joint == joints[asked] { f.pairs[i].to = to } }
+    true
+}
+
+priv fn likeliest(joint: str, names: [NameIn]) -> Option<u64> {
+    let wanted = name_in(joint)
+    for (ours, others) in OTHER_NAMES {
+        if ours != wanted.word { continue }
+        for word in others.split(" ") {
+            let best: Option<u64> = .None
+            for i in 0..names.len() {
+                let n = names[i]
+                if n.word != word || n.side != wanted.side || (wanted.number > 0 && n.number != wanted.number) { continue }
+                // A limb has no number, and a second bone of the same name is a part of it further down.
+                if best is .Some(b) && names[b].number <= n.number { continue }
+                best = .Some(i)
+            }
+            if best.is_some() { return best }
+        }
+    }
+    .None
+}

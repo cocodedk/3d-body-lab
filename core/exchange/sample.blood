@@ -1,27 +1,27 @@
 namespace limb
 
-/// How each joint of a file stands at one moment: by name, the turn it makes against the joint it hangs from, seen in the
-/// directions of the world at rest. That is how the studio counts turns too, however a program has turned its own bones.
-/// Only the joints of `bones` count: what stands between two of them goes into the turn of the lower one. Without a clip it
-/// is the pose the file shows by itself.
+/// How each joint of ours that the file has stands at one moment: the turn it makes against the joint of ours it hangs from,
+/// in the directions of our body at rest. That holds however a program has turned its own bones, whichever way its character
+/// faces, and wherever its limbs point at rest. What stands between two of our joints goes into the turn of the lower one.
+/// Without a clip it is the pose the file shows by itself.
 pub fn PoseFile.turns_at(f: PoseFile, bones: [Bone], clip: Option<u64>, seconds: f64) -> Vec<(str, Quat)> {
     let own = [n.turn for n in f.nodes]
     if clip is .Some(c) { for track in f.clips[c].tracks { if track.at(seconds) is .Some(turn) { own[track.node] = turn } } }
-    let ours: Set<str> = Set.new()
-    for b in bones { let _ = ours.insert(b.joint.clone()) }
-    let made = [f.world_turn(own, j.node).times(j.back) for j in f.joints]
+    let links = f.links()
+    let facing = f.facing(links)
+    let rests = f.rests(bones, links, facing)
+    let world: Vec<Quat> = []
     let all: Vec<(str, Quat)> = []
-    for i in 0..f.joints.len() {
-        let node = f.joints[i].node
-        if !ours.contains(f.nodes[node].name) { continue }
-        let up = f.nodes[node].parent
-        let from: Option<u64> = .None
-        while up is .Some(p) && from.is_none() {
-            if ours.contains(f.nodes[p].name) { from = f.joints.find_index({ j => j.node == p }) }
-            up = f.nodes[p].parent
+    for b in 0..bones.len() {
+        let above = if bones[b].parent is .Some(p) { world[p] } else { NO_TURN }
+        // A joint the file does not have goes along with the one it hangs from.
+        let turn = above
+        if (try links.get(bones[b].joint)).ok() is .Some(j) {
+            let JointIn { node, back, .. } = f.joints[j]
+            turn = f.world_turn(own, node).times(back).times(facing.back()).times(rests[b])
+            all.push((bones[b].joint.clone(), above.back().times(turn)))
         }
-        let turn = if from is .Some(j) { made[j].back().times(made[i]) } else { made[i] }
-        all.push((f.nodes[node].name.clone(), turn))
+        world.push(turn)
     }
     all
 }

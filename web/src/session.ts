@@ -1,7 +1,7 @@
 // One open project on screen: gestures in, drawing, saving and status out.
 import type { Applied, Editor, Led, Stop } from './editor'
 import type { Figure } from './figure'
-import { LOADED } from './portable'
+import { LOADED, type Moment } from './portable'
 import type { Store } from './store'
 
 export type Kind = 'motion' | 'control'
@@ -140,7 +140,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     change,
     keep: (joint: string, on: boolean) => alone(() => editor.keep(joint, on)),
     resetPose: () => alone(editor.resetPose),
-    openPose: (file: bigint, clip: number | null, seconds: number) => alone(() => editor.openPose(file, clip, seconds)),
+    openPose: (file: bigint, moment: Moment) => alone(() => editor.openPose(file, moment)),
     joinEyes: (together: boolean, eye: number) => alone(() => editor.joinEyes(together, eye)),
     lookAhead: () => alone(editor.lookAhead),
     /** Both eyes at a place, in a drag or as a change of its own. */

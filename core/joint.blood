@@ -43,6 +43,9 @@ priv fn add(mut all: Vec<Joint>, id: str, parent: str) {
     all.push(Joint { id: id.clone(), parent: parent.clone() })
 }
 
+/// True for a joint of a finger or a thumb.
+pub fn is_finger(joint: str) -> bool { joint.starts_with("Thumb") || FINGERS.any({ f => joint.starts_with(f) }) }
+
 /// Joints are numbered from the base: Index1 is the knuckle, Index3 bends the tip.
 priv fn add_digit(mut all: Vec<Joint>, name: str, side: str, base: str, count: u64) {
     let parent = "$base$side"
