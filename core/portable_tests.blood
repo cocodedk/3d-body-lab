@@ -12,7 +12,7 @@ priv fn posed_project() -> Editor {
 
 test "a project file gives back the project and the surface" {
     let e = posed_project()
-    let back = unpack(e.pack(some_surface())?)?
+    let back = unpack(e.pack(some_surface(), [])?)?
     assert back.surface == some_surface()
     let other = Editor.new()
     other.load(back.text)?
@@ -20,7 +20,7 @@ test "a project file gives back the project and the surface" {
 }
 
 test "a file that was cut or changed anywhere is refused" {
-    let packed = posed_project().pack(some_surface())?
+    let packed = posed_project().pack(some_surface(), [])?
     for length in 0..packed.len() { assert (try unpack(packed[0..length])).is_err() }
     // The dates and versions mean nothing to us, so a change there may pass, but never with another project or surface.
     let good = unpack(packed)?
@@ -52,10 +52,32 @@ test "a compressed, unknown, repeated or swapped entry is refused, and so is a f
 
 test "a file of exactly the limit opens again, and one byte more is refused" {
     let e = posed_project()
-    let around = e.pack([])?.len()
+    let around = e.pack([], [])?.len()
     let surface: Vec<u8> = Vec.filled(MOST_FILE_BYTES - around, 7)
-    let file = e.pack(surface)?
+    let file = e.pack(surface, [])?
     assert file.len() == MOST_FILE_BYTES && unpack(file)?.surface.len() == surface.len()
     surface.push(7)
-    assert (try e.pack(surface)).err() == .Some(.TooLarge)
+    assert (try e.pack(surface, [])).err() == .Some(.TooLarge)
+}
+
+test "a kept character goes along byte for byte, and a missing, changed or swapped one is refused" {
+    let (e, plain) = (posed_project(), dressed())
+    let glb = plain.rigged_glb() ?? []
+    e.keep_character("Hero.glb", glb, read_glb(glb)?)
+    let packed = e.pack(some_surface(), glb)?
+    let back = unpack(packed)?
+    assert back.character == glb
+    let other = Editor.new()
+    other.load(back.text)?
+    assert other.character == e.character && other.character_glb(back.character)? == e.character_glb(glb)?
+    assert (try e.pack(some_surface(), some_surface())).err() == .Some(.WrongCharacter)
+    assert (try other.character_glb(some_surface())).err() == .Some(.Damaged)
+    let entries = unzip(packed)?
+    assert (try unpack(zip(entries[0..2]))).err() == .Some(.NotAProject)
+    entries[2].bytes[100] = entries[2].bytes[100] ^ 1
+    assert (try unpack(zip(entries))).err() == .Some(.WrongCharacter)
+    // It is no part of the pose, so undo leaves it, and another project does not have it.
+    assert e.undo() && e.character.is_some()
+    e.load(Editor.new().save())?
+    assert e.character.is_none() && (try e.character_glb(glb)).is_err()
 }

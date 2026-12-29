@@ -80,11 +80,16 @@
   <dialog id="export-dialog" aria-labelledby="export-title">
     <form method="dialog">
       <h2 id="export-title">Export for other 3D programs</h2>
-      <p>Both choices save a GLB file, which Blender and many other 3D programs can open. To continue in Limb Studio, please use Download instead.</p>
+      <p>Each choice saves a GLB file, which Blender and many other 3D programs can open. To continue in Limb Studio, please use Download instead.</p>
       <button value="skeleton">With skeleton</button>
       <p class="hint">You can bend the joints further in the other program. It will not know the limits of Limb Studio, so parts of the body may pass through each other there.</p>
       <button value="still">Without skeleton</button>
       <p class="hint">A still shape, exactly as you see it here. Its joints cannot be bent any more.</p>
+      <div id="character" hidden>
+        <button value="character"></button>
+        <p class="hint">Saves the character you kept, with your pose as one more animation called “LimbPose”. Only its joints turn. It keeps its place, so a character that crouches may hang above the floor. Its shape, colours and other animations stay as they are. Limb Studio does not check its shape, so parts of it may pass through each other.</p>
+        <button type="button" id="drop-character">Stop keeping this character</button>
+      </div>
       <button value="">Cancel</button>
     </form>
   </dialog>
@@ -101,6 +106,8 @@
     </fieldset>
     <label class="row"><input type="checkbox" name="fingers" checked> Fingers too</label>
     <details></details>
+    <label class="row"><input type="checkbox" name="keep"> Keep this character with the project</label>
+    <p class="hint">Then you can give it the pose you make here, under Export.</p>
     <p class="stop" role="status"></p>
     <p class="hint"></p>
     <ul></ul>

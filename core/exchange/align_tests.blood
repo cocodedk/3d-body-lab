@@ -5,6 +5,13 @@ priv const MIXAMO: [(str, str); 14] = [
     ("Index1", "HandIndex1"), ("Index2", "HandIndex2"), ("Index3", "HandIndex3"), ("Middle1", "HandMiddle1"), ("Middle2", "HandMiddle2"), ("Middle3", "HandMiddle3")
 ]
 
+/// Both arms, a leg, a finger and the head are bent.
+priv fn in_a_pose() -> Editor {
+    let e = dressed()
+    for (id, degrees) in [("elbow-bend.L", 60.0f64), ("shoulder-lift.L", 40.0), ("shoulder-side.R", -50.0), ("knee-bend.R", -30.0), ("index-base-bend.L", 25.0), ("neck-turn", 20.0)] { turn(mut e, id, degrees) }
+    e
+}
+
 /// Our own file as another program would have made it: other names, arms resting straight out, and a character made lying down.
 priv fn stranger(mut e: Editor) -> PoseFile fails { BadGlb } {
     let file = read_glb(e.rigged_glb() ?? [])?
@@ -41,8 +48,7 @@ priv fn arm_of(bones: [Bone], name: str) -> (f64, u64) {
 }
 
 test "a skeleton with other names, another rest and another way up gives back the pose" {
-    let e = dressed()
-    for (id, degrees) in [("elbow-bend.L", 60.0f64), ("shoulder-lift.L", 40.0), ("shoulder-side.R", -50.0), ("knee-bend.R", -30.0), ("index-base-bend.L", 25.0), ("neck-turn", 20.0)] { turn(mut e, id, degrees) }
+    let e = in_a_pose()
     let file = stranger(mut e)?
     let fitted = e.pose_at(file, at(.None, 0.0))?
     assert fitted.off.is_empty()

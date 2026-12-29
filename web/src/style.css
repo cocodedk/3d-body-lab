@@ -129,4 +129,5 @@ dialog ul { max-height: 40vh; overflow: auto; }
 #pose-dialog ul { max-height: 118px; margin: 6px 0 12px; }
 #pose-dialog .row { margin-bottom: 6px; }
 #pose-dialog details[open] { max-height: 200px; overflow: auto; }
+#character { margin-bottom: 14px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }

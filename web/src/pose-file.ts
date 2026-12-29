@@ -1,4 +1,5 @@
 // Takes the pose of a GLB file over to the open body. Nothing changes until the artist, or a tool, takes it.
+import type { KeptCharacter } from './character'
 import { make } from './make'
 import type { Moment, PoseSeen } from './portable'
 import { CHOOSE_CLIP, clipText, LETS_GO, NO_CLIPS, NOTHING_OFF, offText, problemText, SOME_OFF, takenText } from './pose-words'
@@ -6,17 +7,21 @@ import { jointsOf, pairRows, setPairs } from './pose-joints'
 import { bytesOf, GIVE_GLB, glbFrom } from './project-file'
 import type { makeReference } from './reference'
 import type { Session } from './session'
-import { given, refuse, type Tool } from './webmcp'
+import { given, refuse, textIn, type Tool } from './webmcp'
 
-export function makePoseFile(dialog: HTMLDialogElement, session: Session, reference: ReturnType<typeof makeReference>) {
+/** What a character is called that a tool keeps without a name. */
+const NO_NAME = 'character.glb'
+
+export function makePoseFile(dialog: HTMLDialogElement, session: Session, reference: ReturnType<typeof makeReference>, character: KeptCharacter) {
   const { editor } = session
   const named = <T extends HTMLElement>(name: string) => dialog.querySelector<T>(`[name="${name}"]`)!
   const number = (name: string) => named<HTMLInputElement>(name)
-  const [clips, times, problem, off, note] = [named<HTMLSelectElement>('clip'), dialog.querySelector('fieldset')!, dialog.querySelector('.stop')!, dialog.querySelector('ul')!, dialog.querySelector('.hint')!]
+  const [clips, times, problem, off, note] = [named<HTMLSelectElement>('clip'), dialog.querySelector('fieldset')!, dialog.querySelector('.stop')!, dialog.querySelector('ul')!, dialog.querySelector('.stop + .hint')!]
   const joints = dialog.querySelector('details')!
   const [along, seconds, frame, rate, take] = [number('along'), number('seconds'), number('frame'), number('rate'), named<HTMLButtonElement>('take')]
-  const fingers = number('fingers')
+  const [fingers, keep] = [number('fingers'), number('keep')]
   let file: bigint
+  let content = { name: '', bytes: new Uint8Array() }
   /** Why a file without a skeleton could not be shown beside the body. */
   let refused = ''
   /** The time counts; the frame is only another way to say it, and the rate never moves it. */
@@ -45,7 +50,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     show()
   }
 
-  async function open(from: Blob) {
+  async function open(from: File) {
     session.finish()
     const bytes = await bytesOf(editor, from)
     file = editor.poseFile(bytes)
@@ -54,6 +59,8 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     refused = still ? reference.show(bytes) : ''
     // It shows beside the body, so there is nothing to ask.
     if (still && !refused) return editor.closePoseFile(file)
+    content = { name: from.name, bytes }
+    keep.checked = false
     joints.hidden = seen.ours || !seen.names.length
     joints.open = false
     joints.replaceChildren(...pairRows(seen, (pair, to) => {
@@ -65,7 +72,10 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     go(0)
     dialog.showModal()
   }
-  dialog.addEventListener('close', () => editor.closePoseFile(file))
+  dialog.addEventListener('close', () => {
+    editor.closePoseFile(file)
+    content.bytes = new Uint8Array()
+  })
   clips.addEventListener('change', () => go(0))
   fingers.addEventListener('change', () => show())
   along.addEventListener('input', () => go(along.valueAsNumber))
@@ -73,20 +83,22 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
   frame.addEventListener('input', () => go(frame.valueAsNumber / rate.valueAsNumber, frame))
   rate.addEventListener('input', () => { if (rate.valueAsNumber > 0) showFrame() })
   named('last').addEventListener('click', () => go(Number(along.max)))
-  take.addEventListener('click', () => {
+  take.addEventListener('click', async () => {
     const text = takenText(session.openPose(file, moment()), fingers.checked)
-    if (text) show(text)
-    else dialog.close()
+    if (text) return show(text)
+    if (keep.checked) await character.keep(file, content.name, content.bytes)
+    dialog.close()
   })
 
   const about = (seen: PoseSeen) => ({ clips: seen.clips, joints: jointsOf(seen), names: seen.names })
   /** A tool about one moment of a file; the core checks what it asks for before `act`. */
-  const tool = (name: string, description: string, act: (sent: bigint, moment: Moment, seen: PoseSeen) => object): Tool => ({
+  const tool = (name: string, description: string, act: (at: { sent: bigint; moment: Moment; seen: PoseSeen; bytes: Uint8Array; asked: Record<string, unknown> }) => object | Promise<object>, more: object = {}): Tool => ({
     name,
     description,
-    inputSchema: { type: 'object', properties: { file: { type: 'string' }, clip: { type: 'integer', minimum: 0 }, seconds: { type: 'number' }, fingers: { type: 'boolean' }, joints: { type: 'object', additionalProperties: { type: ['string', 'null'] } } }, required: ['file'] },
+    inputSchema: { type: 'object', properties: { file: { type: 'string' }, clip: { type: 'integer', minimum: 0 }, seconds: { type: 'number' }, fingers: { type: 'boolean' }, joints: { type: 'object', additionalProperties: { type: ['string', 'null'] } }, ...more }, required: ['file'] },
     async execute(input) {
-      const { file: text, clip = null, seconds: at = 0, fingers: hands, joints: wanted } = given(input)
+      const asked = given(input)
+      const { file: text, clip = null, seconds: at = 0, fingers: hands, joints: wanted } = asked
       const bytes = await glbFrom(editor, text)
       if (!bytes) return refuse(GIVE_GLB)
       if (typeof at !== 'number' || (clip !== null && (!Number.isInteger(clip) || Number(clip) < 0))) return refuse('Give seconds as a number, and clip as its place in the list of clips, counted from 0.')
@@ -96,18 +108,20 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
         if (wrong) return refuse(wrong)
         const moment = { clip: clip as number | null, seconds: at, fingers: hands !== false }
         const seen = editor.seePose(sent, moment)
-        return seen.problem ? refuse(problemText(seen), about(seen)) : act(sent, moment, seen)
+        return seen.problem ? refuse(problemText(seen), about(seen)) : await act({ sent, moment, seen, bytes, asked })
       } finally {
         editor.closePoseFile(sent)
       }
     },
   })
   const tools = [
-    { ...tool('read_pose', 'Reads the pose at a time of one clip of a GLB file, given as base64, and lists the clips and the joints that cannot get there, with the degrees they miss. In joints, give the file\'s name for any joint that was matched wrongly; nothing changes.', (_sent, _moment, seen) => ({ ok: true, ...about(seen), off: seen.off })), annotations: { readOnlyHint: true } },
-    tool('open_pose', 'Puts the open body in the pose at a time of one clip of a GLB file, given as base64, as one undoable edit, and lists the joints that could not get there. With fingers false they stay as they are.', (sent, moment, { off }) => {
+    { ...tool('read_pose', 'Reads the pose at a time of one clip of a GLB file, given as base64, and lists the clips and the joints that cannot get there, with the degrees they miss. In joints, give the file\'s name for any joint that was matched wrongly; nothing changes.', ({ seen }) => ({ ok: true, ...about(seen), off: seen.off })), annotations: { readOnlyHint: true } },
+    tool('open_pose', 'Puts the open body in the pose at a time of one clip of a GLB file, given as base64, as one undoable edit, and lists the joints that could not get there. With fingers false they stay as they are; with keep true the project keeps that character under the given name, for export_character.', async ({ sent, moment, seen: { off }, bytes, asked: { keep: kept, name } }) => {
       const text = takenText(session.openPose(sent, moment), moment.fingers)
-      return text ? refuse(text) : { ok: true, off }
-    }),
+      if (text) return refuse(text)
+      if (kept === true) await character.keep(sent, textIn(name) || NO_NAME, bytes)
+      return { ok: true, off, keeps: character.name() }
+    }, { keep: { type: 'boolean' }, name: { type: 'string' } }),
   ]
   return { open, tools }
 }
