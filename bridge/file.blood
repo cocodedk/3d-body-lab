@@ -1,0 +1,29 @@
+namespace bridge
+
+/// Writes the open project as a file; `surface` is the surface file of its body. Like text, it is written when it fits and the
+/// answer is the bytes it needs. 0 when the handle is unknown.
+@export("studio_pack")
+pub fn pack(handle: u64, surface: [u8], mut out: [u8]) -> u32 {
+    let .Some(file) = std.hot.try_with_box<limb.Editor, Vec<u8>>(handle) { e => e.pack(surface) } else { return 0 }
+    write_bytes(file, mut out)
+}
+
+priv const NOT_A_PROJECT: i32 = -1
+priv const TOO_LARGE: i32 = -2
+priv const DAMAGED: i32 = -3
+
+/// Writes one part of a project file: its project text for 0, the surface of its body for 1. The answer is the bytes it needs,
+/// or why the file is refused, as a number below zero.
+@export("studio_unpack")
+pub fn unpack(file: [u8], which: u32, mut out: [u8]) -> i32 {
+    match try limb.unpack(file) {
+        .Ok(p) => (if which == 0 { write_text(p.text, mut out) } else { write_bytes(p.surface, mut out) }).to_i32(),
+        .Err(.NotAProject) => NOT_A_PROJECT,
+        .Err(.TooLarge) => TOO_LARGE,
+        .Err(_) => DAMAGED,
+    }
+}
+
+/// A larger file is refused, so the page need not read it.
+@export("studio_most_file_bytes")
+pub fn most_file_bytes() -> u32 { limb.MOST_FILE_BYTES.to_u32() }

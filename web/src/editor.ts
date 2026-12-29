@@ -1,4 +1,5 @@
 // The open project. Every rule (limits, history, saving) is in the Blood core.
+import { projectCalls, sendBytes } from './portable.ts'
 import { OK, type Wasm } from './wasm.ts'
 
 export interface Motion {
@@ -35,8 +36,6 @@ const APPLIED_VALUES = 1 + STOP_VALUES
 const STOPS = ['low', 'free', 'high', 'pose', 'locked', 'touch', 'blocked', 'kept'] as const
 /** The joints a limb can be led by and kept at, in the core's order. */
 export const ENDS = ['Wrist.L', 'Wrist.R', 'Ankle.L', 'Ankle.R']
-/** What the core answers when a saved body passes through itself. */
-const TOUCHING = 3
 const BODY_SIZES = 6
 
 function stopped([code = 0, first = 0, second = 0]: number[], { rules, bones }: { rules: string[]; bones: Bone[] }): Stop {
@@ -47,18 +46,13 @@ function stopped([code = 0, first = 0, second = 0]: number[], { rules, bones }: 
   return { stop }
 }
 
-export function openEditor({ core, lend, read, readText }: Wasm) {
+export function openEditor(wasm: Wasm) {
+  const { core, lend, read, readText } = wasm
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
   const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[] }
   const boneCount = catalogue.bones.length
   const applied = (numbers: number[] | null): Applied | null => numbers && { value: numbers[0]!, ...stopped(numbers.slice(1), catalogue) }
-  /** Lends bytes to the core for one call and returns its answer. */
-  function send(bytes: Uint8Array, ask: (address: number, length: number) => number) {
-    let answer = 0
-    lend(Uint8Array, bytes.length, address => { answer = ask(address, bytes.length) }, bytes)
-    return answer
-  }
   /** Lends lists of numbers to the core and reads the numbers it answers with; null when it refuses. */
   function ask(lists: number[][], count: number, use: (addresses: number[], out: number, count: number) => number, lent: number[] = []): number[] | null {
     const [list, ...rest] = lists
@@ -67,7 +61,6 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     lend(Float64Array, list.length, address => { answer = ask(rest, count, use, [...lent, address]) }, list)
     return answer
   }
-  const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
 
   return {
     ...catalogue,
@@ -128,7 +121,7 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     body: () => core.studio_body(handle),
     /** Gives the core the surface of a body and returns its triangles. The core refuses a file that does not fit its bones. */
     wear(kind: number, file: Uint8Array) {
-      const taken = send(file, (at, length) => core.studio_wear(handle, kind, at, length)) === OK
+      const taken = sendBytes(wasm, file, (at, length) => core.studio_wear(handle, kind, at, length)) === OK
       const sizes = taken && read(BODY_SIZES, (out, count) => core.studio_body_sizes(handle, kind, out, count))
       if (!sizes) throw Error('The core refused the body')
       const [points = 0, ...parts] = sizes
@@ -176,17 +169,7 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     /** Where the page looks from and at, for the saved project; null until the artist has moved it. */
     camera: () => read(CAMERA_VALUES, (out, count) => core.studio_camera(handle, out, count)),
     setCamera: (camera: number[]) => lend(Float64Array, camera.length, at => { core.studio_set_camera(handle, at, camera.length) }, camera),
-    save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
-    /** The body a saved project is about, or the open one when the text cannot be read. Its surface has to be there first. */
-    savedBody(text: string) {
-      const kind = sendText(text, core.studio_saved_body)
-      return kind < 0 ? core.studio_body(handle) : kind
-    },
-    /** Opens a saved project. When its body passes through itself or this version cannot read it, the open project stays. */
-    load(text: string) {
-      const status = sendText(text, (address, length) => core.studio_load(handle, address, length))
-      return status === OK ? 'opened' : status === TOUCHING ? 'touching' : 'unreadable'
-    },
+    ...projectCalls(wasm, handle),
   }
 }
 

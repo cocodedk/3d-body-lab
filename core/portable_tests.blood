@@ -1,0 +1,51 @@
+namespace limb
+
+/// Any bytes will do: what a surface holds is judged when a body wears it.
+priv fn some_surface() -> Vec<u8> { [(i * 7 % 251).to_u8() for i in 0..500] }
+
+priv fn posed_project() -> Editor {
+    let e = extended()
+    turn(mut e, "elbow-bend.L", 70.0)
+    e.camera = camera(v3(1.0, 1.5, 2.0), v3(0.0, 1.4, 0.0))
+    e
+}
+
+test "a project file gives back the project and the surface" {
+    let e = posed_project()
+    let back = unpack(e.pack(some_surface()))?
+    assert back.surface == some_surface()
+    let other = Editor.new()
+    other.load(back.text)?
+    assert other.doc == e.doc && other.camera == e.camera
+}
+
+test "a file that was cut or changed anywhere is refused" {
+    let packed = posed_project().pack(some_surface())
+    for length in 0..packed.len() { assert (try unpack(packed[0..length])).is_err() }
+    // The dates and versions mean nothing to us, so a change there may pass, but never with another project or surface.
+    let good = unpack(packed)?
+    for i in 0..packed.len() {
+        let changed = packed.clone()
+        changed[i] = changed[i] ^ 0x15
+        if (try unpack(changed)).ok() is .Some(back) { assert back == good }
+    }
+}
+
+priv fn named(name: str) -> Entry { Entry { name: name.clone(), bytes: some_surface() } }
+
+test "a compressed, unknown, repeated or swapped entry is refused, and so is a file that is too large" {
+    let hash = "0000000000000000000000000000000000000000000000000000000000000000"
+    let project = Entry { name: "project.json", bytes: std.bytes.of_str("{\"schema\":1,\"surface\":\"$hash\",\"angles\":[],\"shape\":[]}") }
+    assert (try unpack(zip([project.clone(), named("assets/$hash.bin")]))).err() == .Some(.WrongSurface)
+    assert (try unpack(zip([project.clone(), named("../../evil.bin")]))).err() == .Some(.WrongName { name: "../../evil.bin" })
+    assert (try unpack(zip([project.clone(), project.clone()]))).err() == .Some(.WrongName { name: "project.json" })
+    assert (try unpack(zip([project.clone()]))).err() == .Some(.NotAProject)
+    assert (try unpack(zip([project.clone(), named("a"), named("b")]))).err() == .Some(.NotAProject)
+    assert (try unpack(std.bytes.of_str("a text that is long enough for a list"))).err() == .Some(.NotAProject)
+    let packed = zip([project.clone()])
+    // The way of packing stands ten bytes into the list, which starts where the last six bytes say.
+    packed[packed.len() - 22 - 46 - 12 + 10] = 8
+    assert (try unpack(packed)).err() == .Some(.Compressed)
+    let huge: Vec<u8> = Vec.filled(MOST_FILE_BYTES + 1, 0)
+    assert (try unpack(huge)).err() == .Some(.TooLarge)
+}

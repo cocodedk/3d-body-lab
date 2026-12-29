@@ -184,8 +184,8 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
 | ☑ G01 | F12 | Implement full project schema | Round-trip shape, pose, profile, camera, world targets and poles without a fresh solve |
-| ☐ G02 | G01 | Bundle assets with hashes | Offline reopen works in a clean browser profile |
-| ☐ G03 | G02 | Validate archive paths and budgets | Unsafe or oversized input leaves scene intact |
+| ☑ G02 | G01 | Bundle assets with hashes | Offline reopen works in a clean browser profile |
+| ☑ G03 | G02 | Validate archive paths and budgets | Unsafe or oversized input leaves scene intact |
 | ☐ G04 | G03 | Add schema migration fixture | Old copy upgrades and future version fails safely |
 | ☐ G05 | G04 | Commit atomic autosave revisions | Interrupted write leaves previous revision loadable |
 | ☐ G13 | G05 | Serialize overlapping saves per project | A delayed 73° save cannot mark a later 95° edit clean or overwrite a newer revision |

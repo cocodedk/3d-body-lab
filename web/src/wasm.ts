@@ -27,6 +27,9 @@ export interface Exports extends WebAssembly.Exports {
   studio_look_ahead(handle: bigint, out: number, count: number): number
   studio_set_camera(handle: bigint, camera: number, cameraCount: number): number
   studio_camera(handle: bigint, out: number, count: number): number
+  studio_pack(handle: bigint, surface: number, surfaceBytes: number, out: number, bytes: number): number
+  studio_unpack(file: number, fileBytes: number, which: number, out: number, bytes: number): number
+  studio_most_file_bytes(): number
   studio_look_at(handle: bigint, place: number, placeCount: number, out: number, count: number): number
   studio_gaze_point(handle: bigint, out: number, count: number): number
   studio_aimed(handle: bigint): number
@@ -91,13 +94,14 @@ export async function loadWasm(file: Response | Promise<Response> = fetch('/core
     return status === OK ? [...numbers] : null
   }
 
-  /** Reads text from a call that writes when it fits and always answers with the bytes it needs. */
-  function readText(ask: (address: number, bytes: number) => number) {
+  /** Reads bytes from a call that writes when they fit and always answers with how many it needs; that number when it is below zero. */
+  function readBytes(ask: (address: number, bytes: number) => number) {
     const bytes = ask(0, 0)
-    return new TextDecoder().decode(lend(Uint8Array, bytes, address => ask(address, bytes)))
+    return bytes < 0 ? bytes : lend(Uint8Array, bytes, address => ask(address, bytes))
   }
+  const readText = (ask: (address: number, bytes: number) => number) => new TextDecoder().decode(readBytes(ask) as Uint8Array)
 
-  return { core, lend, read, readText }
+  return { core, lend, read, readBytes, readText }
 }
 
 export type Wasm = Awaited<ReturnType<typeof loadWasm>>

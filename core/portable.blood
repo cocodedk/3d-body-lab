@@ -1,0 +1,30 @@
+namespace limb
+
+// The file an artist takes along: the project and the surface of its body, so that it opens without anything else.
+
+priv const PROJECT: str = "project.json"
+
+@derive(Eq, Show)
+pub struct Portable { pub text: str, pub surface: Vec<u8> }
+
+/// The open project as a file. `surface` is the surface file of its body.
+pub fn Editor.pack(e: Editor, surface: [u8]) -> Vec<u8> {
+    let hash = hash_of(surface)
+    let text = e.text(.Some(hash.clone()))
+    zip([Entry { name: PROJECT.clone(), bytes: std.bytes.of_str(text) }, Entry { name: asset(hash), bytes: surface.to_vec() }])
+}
+
+/// Reads such a file. Nothing is opened yet: `Editor.load` still judges the project itself.
+pub fn unpack(file: [u8]) -> Portable fails { BadFile } {
+    let entries = unzip(file)?
+    if entries.len() != 2 || entries[0].name != PROJECT { fail .NotAProject }
+    let text = std.text.from_utf8_slice(entries[0].bytes) catch { std.Malformed { .. } => fail .NotAProject }
+    let hash = surface_hash(text) ?? fail .NotAProject
+    if entries[1].name != asset(hash) { fail .WrongName { name: entries[1].name.clone() } }
+    if hash_of(entries[1].bytes) != hash { fail .WrongSurface }
+    Portable { text: text.clone(), surface: entries[1].bytes.clone() }
+}
+
+priv fn asset(hash: str) -> str { "assets/$hash.bin" }
+
+priv fn hash_of(bytes: [u8]) -> str { std.enc.hex_32(std.crypto.sha256(bytes)) }

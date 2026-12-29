@@ -73,6 +73,7 @@ export function makeViewport(canvas: HTMLCanvasElement, core: Core) {
     draw,
     /** Tells when a movement of the camera has ended. */
     onMoved: (listener: () => void) => { moved.push(listener) },
+    start: [...START_EYE, ...START_TARGET],
     /** Three numbers for where it stands, then three for what it looks at. */
     standing: () => [...camera.position.toArray(), ...controls.target.toArray()],
     place(standing: number[]) {

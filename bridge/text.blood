@@ -1,8 +1,9 @@
 namespace bridge
 
 /// Writes text when it fits. Always returns the bytes it needs, so the page can try again with more room.
-priv fn write_text(text: str, mut out: [u8]) -> u32 {
-    let bytes = std.bytes.of_str(text)
+priv fn write_text(text: str, mut out: [u8]) -> u32 { write_bytes(std.bytes.of_str(text), mut out) }
+
+priv fn write_bytes(bytes: [u8], mut out: [u8]) -> u32 {
     if bytes.len() <= out.len() {
         for i in 0..bytes.len() { out[i] = bytes[i] }
     }

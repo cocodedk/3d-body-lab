@@ -13,6 +13,8 @@ Use a portable ZIP container named `.limb`. Keep the authoring state authoritati
 | assets/ | Redistributable mesh, morphs, textures and optional original import, addressed by content hash |
 | view.json | Camera and display options, optional |
 
+**Today** a `.limb` file has two entries, both stored without compression: `project.json`, the same text that is saved in the browser, and `assets/<SHA-256>.bin`, the surface of the body. `core/archive.blood` and `core/portable.blood` write and read it. The other entries come when something needs them.
+
 Only [verified, nonpenetrating states](contact.md) may enter the project or a portable file. Validate stored geometry and pose before display, including recovery, migration and opening an older project. A failure shows a diagnostic and offers a previous verified revision or another file. Preserve the rejected original outside the scene.
 
 Manual Save commits an IndexedDB revision. Download Project creates the portable copy. Autosave after 750 ms idle following a committed edit. Write assets first, then atomically commit the snapshot and current revision pointer. Retain the previous good revision. Detect competing tabs with revision checks. On quota failure keep dirty state and offer download. Recovery opens a copy.
