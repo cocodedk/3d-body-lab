@@ -3,7 +3,7 @@ import type { Bodies } from './body'
 import { FILE_TEXTS, FIRST_NAME, IN_USE, savedText, UNSAVED } from './file-words'
 import { make } from './make'
 import { LOADED } from './portable'
-import { download, FILE_TYPE, nameOf, readFile } from './project-file'
+import { download, exportPose, FILE_TYPE, nameOf, readFile } from './project-file'
 import type { Session } from './session'
 import type { Store } from './store'
 import type { Viewport } from './viewport'
@@ -99,6 +99,10 @@ export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, 
     session.finish()
     return download(editor, bodies.file(editor.body()), nameNow())
   }
+  const savePose = () => {
+    session.finish()
+    return exportPose(editor, nameNow())
+  }
   const open = async () => {
     session.finish()
     await session.save()
@@ -159,6 +163,11 @@ export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, 
       description: 'Downloads the open project as one file that opens on any computer, and returns its name and size.',
       execute: async () => ({ ok: true, ...save() }),
     },
+    {
+      name: 'export_pose',
+      description: 'Downloads the body as it stands as a GLB file for Blender and other 3D programs, without a skeleton, and returns its name and size.',
+      execute: async () => ({ ok: true, ...savePose() }),
+    },
   ]
-  return { tools, open, save, nextName }
+  return { tools, open, save, savePose, nextName }
 }

@@ -1,4 +1,4 @@
-// A project as a file an artist can take along.
+// A project, or the pose in it, as a file an artist can take along.
 import type { Editor } from './editor'
 import { FILE_TEXTS } from './file-words'
 import { FILE_PROBLEMS } from './portable'
@@ -6,16 +6,20 @@ import { FILE_PROBLEMS } from './portable'
 const ENDING = '.limb'
 export const FILE_TYPE = 'application/zip'
 
-/** `surface` is the surface file of the open body. */
-export function download(editor: Editor, surface: Uint8Array, name: string) {
-  const file = new Blob([editor.pack(surface)], { type: FILE_TYPE })
+/** Hands bytes to the browser as a download called after the project. */
+function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, ending: string) {
+  const file = new Blob([bytes], { type })
   // Letters and digits of any language; the rest can mean something to a file system.
-  const safe = name.replace(/[^\p{L}\p{M}\p{N} _-]+/gu, '_')
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: safe + ENDING })
+  const safe = project.replace(/[^\p{L}\p{M}\p{N} _-]+/gu, '_')
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: safe + ending })
   link.click()
   URL.revokeObjectURL(link.href)
   return { name: link.download, bytes: file.size }
 }
+
+/** `surface` is the surface file of the open body. */
+export const download = (editor: Editor, surface: Uint8Array, name: string) => give(editor.pack(surface), FILE_TYPE, name, ENDING)
+export const exportPose = (editor: Editor, name: string) => give(editor.posedGlb(), 'model/gltf-binary', name, '.glb')
 
 export const nameOf = (file: string) => (file.endsWith(ENDING) ? file.slice(0, -ENDING.length) : file)
 

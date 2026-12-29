@@ -1,0 +1,19 @@
+namespace limb
+
+test "a pose leaves as a GLB file without changing the project, and only when the body is there" {
+    let e = dressed()
+    turn(mut e, "elbow-bend.L", 20.0)
+    let before = e.doc.clone()
+    let bent = e.posed_glb() ?? []
+    assert bent[0..4] == std.bytes.of_str("glTF") && e.doc == before
+    turn(mut e, "elbow-bend.L", 30.0)
+    assert e.posed_glb() != .Some(bent)
+    let bare = Editor.new()
+    assert bare.posed_glb() == .None
+}
+
+test "a colour is stored as light" {
+    let look = Look { name: "Half", colour: 0xFF8000, roughness: 0.5 }
+    let light = look.material().pbrMetallicRoughness.baseColorFactor
+    assert light[0] == 1.0 && (light[1] - 0.2158605).abs() < 0.000001 && light[2] == 0.0 && light[3] == 1.0
+}

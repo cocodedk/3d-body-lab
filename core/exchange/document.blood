@@ -25,7 +25,10 @@ priv struct Node {
 }
 
 @derive(std.Json)
-priv struct Mesh { name: str, primitives: Vec<Primitive>, extras: Extras }
+priv struct Mesh {
+    name: str, primitives: Vec<Primitive>
+    @std.Json(omit_empty) extras: Option<Extras>
+}
 
 @derive(std.Json)
 priv struct Primitive { attributes: Attributes, indices: u64, material: u64 }

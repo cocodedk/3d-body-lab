@@ -27,3 +27,10 @@ pub fn unpack(file: [u8], which: u32, mut out: [u8]) -> i32 {
 /// A larger file is refused, so the page need not read it.
 @export("studio_most_file_bytes")
 pub fn most_file_bytes() -> u32 { limb.MOST_FILE_BYTES.to_u32() }
+
+/// Writes the body in its pose as a GLB file. The answer is the bytes it needs; 0 without a body.
+@export("studio_posed_glb")
+pub fn posed_glb(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(.Some(file)) = std.hot.try_with_box_mut<limb.Editor, Option<Vec<u8>>>(handle) { mut e => e.posed_glb() } else { return 0 }
+    write_bytes(file, mut out)
+}

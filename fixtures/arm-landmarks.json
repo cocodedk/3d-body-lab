@@ -1,6 +1,17 @@
 {
   "about": "Worked out by hand, in metres, +Y up, facing +Z. Neither the writer nor a reader made these numbers. Joints at rest: shoulder (-0.2, 1.4, 0), elbow E 0.3 below it, wrist W 0.25 below E, finger F at W + (0.02, -0.09, 0.01). Bend: the elbow turns 90 degrees about -X, which sends (x, y, z) to (x, z, -y); the finger turns 90 degrees about +Z in the hand, which sends (x, y, z) to (-y, x, z). The finger turn is applied first, then the elbow turn. A point on a joint's ring takes the mean of both sides.",
   "bend": { "Elbow": [-0.7071067811865476, 0, 0, 0.7071067811865476], "Finger": [0, 0, 0.7071067811865476, 0.7071067811865476] },
+  "material": { "name": "Skin", "colour": [0.8, 0.55, 0.42], "roughness": 0.8, "metalness": 0 },
+  "weights": {
+    "shoulder_front": { "Shoulder": 1 },
+    "elbow_front": { "Shoulder": 0.5, "Elbow": 0.5 },
+    "forearm_back": { "Elbow": 1 },
+    "wrist_front": { "Elbow": 0.5, "Wrist": 0.5 },
+    "palm_front": { "Wrist": 1 },
+    "knuckle_front": { "Wrist": 0.5, "Finger": 0.5 },
+    "tip_front": { "Finger": 1 },
+    "tip_back": { "Finger": 1 }
+  },
   "joints": {
     "Shoulder": { "rest": [-0.2, 1.4, 0], "bent": [-0.2, 1.4, 0] },
     "Elbow": { "rest": [-0.2, 1.1, 0], "bent": [-0.2, 1.1, 0] },
