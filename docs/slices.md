@@ -215,7 +215,7 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ H07 | H06 | Add manual mapping and rest alignment | Renamed rig transfers a known bend |
 | ☑ H08 | H07 | Route incoming poses through limits | Artist sees every correction before applying |
 | ☑ H19 | H08 L09 F14 | Validate one sample and transfer its pose | Intersecting frames stay off screen. Transfer is one undoable edit and Cancel changes nothing |
-| ☐ H09 | H19 | Support static reference imports | Unrigged mesh opens with editing limitations shown |
+| ☑ H09 | H19 | Support static reference imports | Unrigged mesh opens with editing limitations shown |
 | ☐ H15 | H19 L10 | Persist an imported rig with its source geometry | Reopen without the original GLB and compare rest frames, bind matrices, mesh and weights |
 | ☐ H16 | H15 | Export a pose through the inverse joint mapping | An edited foreign rig keeps its hierarchy and untouched helper transforms |
 | ☐ H10 | H09 H16 | Write exchange bundle and reconcile changes | Modified GLB triggers comparison before project restore |

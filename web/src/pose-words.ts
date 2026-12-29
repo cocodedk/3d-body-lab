@@ -1,7 +1,7 @@
 // What an artist reads while opening a pose from another 3D program.
 import type { Stop } from './editor'
 import { isHand, jointName, partOf } from './names'
-import type { PoseProblem, PoseSeen } from './portable'
+import type { GlbProblem, PoseSeen } from './portable'
 import { ruleText, wouldTouch } from './words'
 
 export const NO_CLIPS = 'No animation: the pose as the file shows it'
@@ -15,7 +15,7 @@ export const JOINTS_HINT = 'The joints have other names in this file. If the pos
 export const NO_JOINT = 'None'
 export const pairName = (joint: string) => partOf(joint).replace(/^./, letter => letter.toUpperCase())
 
-const PROBLEMS: Record<PoseProblem, (about: string) => string> = {
+const PROBLEMS: Record<GlbProblem, (about: string) => string> = {
   NotGlb: () => 'This is not a GLB file. Please export your character as “glTF Binary (.glb)” in the other program and choose that file.',
   TooLarge: () => 'This file is larger than 100 MB. Please export only the character and choose the smaller file.',
   Damaged: () => 'This file is damaged or incomplete. Please export it again.',
@@ -26,12 +26,16 @@ const PROBLEMS: Record<PoseProblem, (about: string) => string> = {
   ChooseClip: () => 'This file has several animations. Please choose one.',
   NoSuchClip: () => 'This file has no animation with that number.',
   BadTime: () => 'The animation has no pose at this time. Please choose a time between 0 and its last key.',
+  HasSkeleton: () => 'This file has a skeleton. Please open it to take its pose instead.',
+  NoSurface: () => 'There is nothing to see in this file. Please check that your export includes the mesh.',
+  TooMany: () => 'This shape has more than 200,000 triangles, which is more than Limb Studio can check. Please simplify it in the other program and export it again.',
+  Crossing: () => 'Parts of this shape pass through each other, so it is not shown. Please join or separate them in the other program and export it again.',
 }
 
-export function problemText({ problem }: PoseSeen) {
+export function problemText({ problem }: Pick<PoseSeen, 'problem'>) {
   if (!problem) return ''
   const [name, { about }] = typeof problem === 'string' ? [problem, { about: '' }] : Object.entries(problem)[0]!
-  return PROBLEMS[name as PoseProblem](about)
+  return PROBLEMS[name as GlbProblem](about)
 }
 export const clipText = ({ name, seconds }: PoseSeen['clips'][number], index: number) => `${index + 1}. ${name} (${seconds.toFixed(2)} s)`
 export const offText = ({ joint, degrees }: PoseSeen['off'][number]) => `${jointName(joint)}: ${degrees.toFixed(1)}° from the file`
@@ -43,3 +47,6 @@ export function takenText({ stop, rule, touching }: Stop, fingers: boolean) {
   if (fingers && touching?.some(isHand)) return `${why} Please turn off “Fingers too”, or choose another time.`
   return `${why} Please choose another time or another file.`
 }
+
+/** What an artist can and cannot do with a shape beside the body. */
+export const REFERENCE_NOTE = 'The grey shape beside the body is only there to compare with. It cannot be bent, changed or exported, its own colours are not shown, and it is not saved with your project.'

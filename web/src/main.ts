@@ -105,7 +105,7 @@ async function start() {
   }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
-  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), choose: element('#file') }, blank, bodies, session, viewport, store)
+  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), beside: element('#reference'), choose: element('#file') }, blank, bodies, session, viewport, store)
   if (problem) store.begin(await projects.nextName())
   element('#projects').addEventListener('click', projects.open)
   element('#download').addEventListener('click', () => { const file = projects.save(); if (typeof file === 'string') panel.tell(file) })
@@ -164,9 +164,9 @@ async function start() {
   registerTools([
     {
       name: 'describe',
-      description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
+      description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for, what is shown and whether a shape to compare with stands beside the body.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown, reference: !element('#reference').hidden }),
     },
     ...projects.tools,
     choice.tool,

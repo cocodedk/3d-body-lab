@@ -1,7 +1,8 @@
 // Draws the body the core describes: skin on bones, the skeleton, and the arc and handle of the selected movement.
 import * as THREE from 'three'
 import type { Bodies } from './body'
-import { PLACE_VALUES, type Editor } from './editor'
+import type { Editor } from './editor'
+import { PLACE_VALUES } from './wasm'
 
 const COLOURS = { bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82, end: 0x6fb8ff, touch: 0xff5a4d }
 export const ARC_RADIUS_METRES = 0.2

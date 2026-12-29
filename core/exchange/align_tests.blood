@@ -6,7 +6,7 @@ priv const MIXAMO: [(str, str); 14] = [
 ]
 
 /// Our own file as another program would have made it: other names, arms resting straight out, and a character made lying down.
-priv fn stranger(mut e: Editor) -> PoseFile fails { BadPose } {
+priv fn stranger(mut e: Editor) -> PoseFile fails { BadGlb } {
     let file = read_glb(e.rigged_glb() ?? [])?
     let bones = template(NEUTRAL)
     let frames = world_frames(bones, e.motions, [0.0 for _m in e.motions])

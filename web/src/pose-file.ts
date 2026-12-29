@@ -3,11 +3,12 @@ import { make } from './make'
 import type { Moment, PoseSeen } from './portable'
 import { CHOOSE_CLIP, clipText, LETS_GO, NO_CLIPS, NOTHING_OFF, offText, problemText, SOME_OFF, takenText } from './pose-words'
 import { jointsOf, pairRows, setPairs } from './pose-joints'
-import { fileFrom } from './project-file'
+import { bytesOf, GIVE_GLB, glbFrom } from './project-file'
+import type { makeReference } from './reference'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
 
-export function makePoseFile(dialog: HTMLDialogElement, session: Session) {
+export function makePoseFile(dialog: HTMLDialogElement, session: Session, reference: ReturnType<typeof makeReference>) {
   const { editor } = session
   const named = <T extends HTMLElement>(name: string) => dialog.querySelector<T>(`[name="${name}"]`)!
   const number = (name: string) => named<HTMLInputElement>(name)
@@ -16,11 +17,11 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session) {
   const [along, seconds, frame, rate, take] = [number('along'), number('seconds'), number('frame'), number('rate'), named<HTMLButtonElement>('take')]
   const fingers = number('fingers')
   let file: bigint
+  /** Why a file without a skeleton could not be shown beside the body. */
+  let refused = ''
   /** The time counts; the frame is only another way to say it, and the rate never moves it. */
   let time = 0
 
-  /** Too large a file is not even read whole; the core says so about its first bytes. */
-  const read = async (from: Blob) => editor.poseFile(new Uint8Array(await from.slice(0, editor.mostFileBytes + 1).arrayBuffer()))
   const moment = (): Moment => ({ clip: clips.value ? Number(clips.value) : null, seconds: time, fingers: fingers.checked })
 
   function show(text = '') {
@@ -30,7 +31,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session) {
     times.hidden = last === undefined
     along.max = String(last ?? 0)
     along.value = String(time)
-    problem.textContent = text || problemText(seen)
+    problem.textContent = text || refused || problemText(seen)
     off.replaceChildren(...seen.off.toSorted((a, b) => b.degrees - a.degrees).map(joint => make('li', {}, offText(joint))))
     note.textContent = seen.problem ? '' : [seen.off.length ? SOME_OFF : NOTHING_OFF, editor.kept().length ? LETS_GO : ''].join(' ').trim()
     take.disabled = !!seen.problem
@@ -46,8 +47,13 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session) {
 
   async function open(from: Blob) {
     session.finish()
-    file = await read(from)
+    const bytes = await bytesOf(editor, from)
+    file = editor.poseFile(bytes)
     const seen = editor.seePose(file)
+    const still = seen.problem === 'NoSkeleton'
+    refused = still ? reference.show(bytes) : ''
+    // It shows beside the body, so there is nothing to ask.
+    if (still && !refused) return editor.closePoseFile(file)
     joints.hidden = seen.ours || !seen.names.length
     joints.open = false
     joints.replaceChildren(...pairRows(seen, (pair, to) => {
@@ -81,10 +87,10 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session) {
     inputSchema: { type: 'object', properties: { file: { type: 'string' }, clip: { type: 'integer', minimum: 0 }, seconds: { type: 'number' }, fingers: { type: 'boolean' }, joints: { type: 'object', additionalProperties: { type: ['string', 'null'] } } }, required: ['file'] },
     async execute(input) {
       const { file: text, clip = null, seconds: at = 0, fingers: hands, joints: wanted } = given(input)
-      const blob = typeof text === 'string' ? await fileFrom(text) : null
-      if (!blob) return refuse('Give the GLB file as base64.')
+      const bytes = await glbFrom(editor, text)
+      if (!bytes) return refuse(GIVE_GLB)
       if (typeof at !== 'number' || (clip !== null && (!Number.isInteger(clip) || Number(clip) < 0))) return refuse('Give seconds as a number, and clip as its place in the list of clips, counted from 0.')
-      const sent = await read(blob)
+      const sent = editor.poseFile(bytes)
       try {
         const wrong = setPairs(editor, sent, wanted)
         if (wrong) return refuse(wrong)

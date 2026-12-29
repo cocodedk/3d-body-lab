@@ -149,3 +149,4 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | H08 | The dialog names each joint and the degrees it misses before Take: 150° at the elbow stops at 130°, 20° named (#84) |
 | H19 | core/exchange/fit_tests.blood: a touching pose changes nothing; on the page one Undo takes a pose back and Cancel changes nothing (#84) |
 | G08 | core/portable_tests.blood: a file of exactly 100 MiB opens again and one byte more is refused; on the page, with the refusal forced, Download saves nothing and says why (#88) |
+| H09 | core/exchange/still_in_tests.blood: a mesh without a skeleton comes back with the same triangles, and a crossing, cut or too large one is refused; on the page a chair from Blender stands beside the body with a line on what cannot be done with it (#89) |

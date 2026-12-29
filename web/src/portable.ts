@@ -1,5 +1,5 @@
 // The calls of the core about a whole project: its text and its file.
-import { OK, type Wasm } from './wasm.ts'
+import { OK, PLACE_VALUES, type Wasm } from './wasm.ts'
 
 /** Why the core refuses a project file: it answers -1, -2 or -3. */
 export const FILE_PROBLEMS = ['other', 'large', 'damaged'] as const
@@ -13,11 +13,14 @@ export interface PoseSeen {
   /** True for a file of this studio: then there is nothing to check about the joints. */
   ours: boolean
   off: { joint: string; degrees: number }[]
-  problem: PoseProblem | Partial<Record<PoseProblem, { about: string }>> | null
+  problem: GlbProblem | Partial<Record<GlbProblem, { about: string }>> | null
 }
-export type PoseProblem = 'NotGlb' | 'TooLarge' | 'Damaged' | 'NotAlone' | 'NeedsMore' | 'NoSkeleton' | 'MissingJoint' | 'ChooseClip' | 'NoSuchClip' | 'BadTime'
+/** A shape beside the body: the places of its points and the corners of its triangles. */
+export interface Still { places: Float32Array; corners: Uint32Array }
+export type GlbProblem = 'NotGlb' | 'TooLarge' | 'Damaged' | 'NotAlone' | 'NeedsMore' | 'NoSkeleton' | 'MissingJoint' | 'ChooseClip' | 'NoSuchClip' | 'BadTime' | 'HasSkeleton' | 'NoSurface' | 'TooMany' | 'Crossing'
 /** Which moment of a file is meant. `clip` is null while none is chosen; without `fingers` ours stay as they are. */
 export interface Moment { clip: number | null; seconds: number; fingers: boolean }
+export const TRIANGLE_CORNERS = 3
 /** What the core takes for no clip and for no joint. */
 export const NONE = -1
 /** What `load` answers when the project is open. */
@@ -26,7 +29,7 @@ export const LOADED = 'opened'
 const TOUCHING = 3
 
 export function projectCalls(wasm: Wasm, handle: bigint) {
-  const { core, send, readBytes, readText } = wasm
+  const { core, lend, send, readBytes, readText } = wasm
   const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
   return {
     mostFileBytes: core.studio_most_file_bytes() >>> 0,
@@ -49,6 +52,21 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
     /** Shows one moment of it and changes nothing. */
     seePose: (file: bigint, { clip, seconds, fingers }: Moment = { clip: null, seconds: 0, fingers: true }): PoseSeen =>
       JSON.parse(readText((out, bytes) => core.studio_see_pose(handle, file, clip ?? NONE, seconds, Number(fingers), out, bytes))),
+    /** Reads a GLB file without a skeleton as a shape beside the body, or says why there is none. The core keeps nothing of it. */
+    still(file: Uint8Array): Still | Pick<PoseSeen, 'problem'> {
+      const still = send(file, (at, length) => core.studio_still(handle, at, length))
+      if (!still) throw Error('No room for that file')
+      try {
+        const { points, triangles, problem } = JSON.parse(readText((out, bytes) => core.studio_see_still(still, out, bytes))) as { points: number; triangles: number } & Pick<PoseSeen, 'problem'>
+        if (problem) return { problem }
+        return {
+          places: lend(Float32Array, points * PLACE_VALUES, at => core.studio_still_places(still, at, points * PLACE_VALUES)),
+          corners: lend(Uint32Array, triangles * TRIANGLE_CORNERS, at => core.studio_still_corners(still, at, triangles * TRIANGLE_CORNERS)),
+        }
+      } finally {
+        core.studio_close_still(still)
+      }
+    },
     /** What is in a project file, or why it is refused. Nothing is opened. */
     unpack(file: Uint8Array): { text: string; surface: Uint8Array } | { problem: FileProblem } {
       const [text, surface] = send(file, (at, length) => [0, 1].map(which => readBytes((out, bytes) => core.studio_unpack(at, length, which, out, bytes))))

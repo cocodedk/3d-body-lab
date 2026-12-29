@@ -31,14 +31,16 @@ test "a file that was cut anywhere is refused" {
     }
 }
 
-test "a file that is not alone, needs an extension or loops is refused" {
+test "a file that is not alone, needs an extension, loops or has no skeleton is refused" {
+    let e = dressed()
+    assert (try read_glb(e.posed_glb() ?? [])).err() == .Some(.NoSkeleton)
     let skin = "\"skins\":[{\"joints\":[0]}]"
     for (json, why) in [
-        ("{\"buffers\":[{\"uri\":\"https://example.com/a.bin\"}],$skin}", BadPose.NotAlone),
-        ("{\"extensionsRequired\":[\"KHR_draco_mesh_compression\"],$skin}", BadPose.NeedsMore { about: "KHR_draco_mesh_compression" }),
-        ("{\"nodes\":[{\"children\":[1]},{\"children\":[0]}],$skin}", BadPose.Damaged),
-        ("{\"nodes\":[{\"children\":[7]}],$skin}", BadPose.Damaged),
-        ("no json", BadPose.NotGlb),
+        ("{\"buffers\":[{\"uri\":\"https://example.com/a.bin\"}],$skin}", BadGlb.NotAlone),
+        ("{\"extensionsRequired\":[\"KHR_draco_mesh_compression\"],$skin}", BadGlb.NeedsMore { about: "KHR_draco_mesh_compression" }),
+        ("{\"nodes\":[{\"children\":[1]},{\"children\":[0]}],$skin}", BadGlb.Damaged),
+        ("{\"nodes\":[{\"children\":[7]}],$skin}", BadGlb.Damaged),
+        ("no json", BadGlb.NotGlb),
     ] { assert (try read_glb(packed(json, []))).err() == .Some(why.clone()) }
 }
 
