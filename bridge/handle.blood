@@ -20,13 +20,13 @@ pub fn arc(handle: u64, motion: u32, radius: f64, mut out: [f64]) -> i32 {
     OK
 }
 
-/// Writes the angle a pointer ray asks of a movement, unwrapped to stay near `previous`.
+/// Writes the angle a pointer ray asks of a movement, going from `previous` along the arc of this radius.
 @export("studio_point")
-pub fn point(handle: u64, motion: u32, ray: [f64], previous: f64, mut out: [f64]) -> i32 {
+pub fn point(handle: u64, motion: u32, radius: f64, ray: [f64], previous: f64, mut out: [f64]) -> i32 {
     if ray.len() != RAY_VALUES || out.len() != 1 { return BAD_REQUEST }
     let eye = limb.v3(ray[0], ray[1], ray[2])
     let toward = limb.v3(ray[3], ray[4], ray[5])
-    let asked = std.hot.try_with_box<limb.Editor, Option<f64>>(handle) { e => e.pointed(motion.to_u64(), eye, toward, previous) }
+    let asked = std.hot.try_with_box<limb.Editor, Option<f64>>(handle) { e => e.pointed(motion.to_u64(), radius, eye, toward, previous) }
     let .Some(answer) = asked else { return NO_PROJECT }
     let .Some(degrees) = answer else { return BAD_REQUEST }
     out[0] = degrees

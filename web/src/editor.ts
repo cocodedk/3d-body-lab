@@ -165,9 +165,9 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
       const [count = 0, ...bones] = ask([lines], 1 + lines.length / RAY_VALUES, ([at = 0], out, room) => core.studio_pick(handle, at, lines.length, out, room)) ?? []
       return bones.slice(0, count).map(bone => catalogue.bones[bone]!.joint)
     },
-    /** The degrees a pointer ray asks for, or null when it runs along the plane the joint turns in. */
-    point: (motion: number, eye: number[], toward: number[], previous: number) =>
-      ask([[...eye, ...toward]], 1, ([at = 0], out, count) => core.studio_point(handle, motion, at, RAY_VALUES, previous, out, count))?.[0] ?? null,
+    /** The degrees a pointer ray asks for, going from `previous` along the arc of this radius. */
+    point: (motion: number, radius: number, eye: number[], toward: number[], previous: number) =>
+      ask([[...eye, ...toward]], 1, ([at = 0], out, count) => core.studio_point(handle, motion, radius, at, RAY_VALUES, previous, out, count))?.[0] ?? null,
     /** Points along the allowed range of a movement, then the point for its current angle. */
     arc(motion: number, radius: number, steps: number) {
       return read((steps + 2) * PLACE_VALUES, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []

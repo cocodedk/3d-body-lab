@@ -35,11 +35,44 @@ priv fn middle_child(bones: [Bone], at: u64) -> Vec3 {
     if children.is_empty() { FACING } else { children[children.len() / 2] }
 }
 
-/// The angle a pointer ray asks of one movement, unwrapped to stay near `previous`.
-pub fn Editor.pointed(e: Editor, motion: u64, eye: Vec3, ray: Vec3, previous: f64) -> Option<f64> {
+/// The first step along the arc, in degrees, and how often it is halved: down to less than a thousandth.
+priv const FIRST_STEP: f64 = 8.0
+priv const STEP_HALVINGS: u64 = 14
+/// How far beyond its end a movement is asked to go, so that the end is reported.
+priv const BEYOND_DEGREES: f64 = 1.0
+
+/// The angle a pointer ray asks of one movement: from `previous` along the arc of this radius for as long as that comes nearer
+/// to the ray. So it never jumps, also where the arc is seen edge-on. A little beyond the range when the ray lies past its end.
+pub fn Editor.pointed(e: Editor, motion: u64, radius: f64, eye: Vec3, ray: Vec3, previous: f64) -> Option<f64> {
     let .Some(h) = e.hinge(motion) else { return .None }
-    let .Some(degrees) = pointed_degrees(h.joint, h.axis, h.resting, eye, ray) else { return .None }
-    .Some(unwrap_degrees(degrees, previous))
+    let (low, high) = (e.motions[motion].low.degrees, e.motions[motion].high.degrees)
+    let reach = h.resting.times(radius / h.resting.length())
+    let at = previous.max(low).min(high)
+    let away = off_ray(h.at(reach, at), eye, ray)
+    if !away.is_finite() { return .None }
+    let step = FIRST_STEP
+    for _half in 0..=STEP_HALVINGS {
+        for way in [step, 0.0 - step] {
+            loop {
+                let next = (at + way).max(low).min(high)
+                let there = off_ray(h.at(reach, next), eye, ray)
+                if !(there < away) { break }
+                at = next
+                away = there
+            }
+        }
+        step = step / 2.0
+    }
+    for (end, beyond) in [(low, low - BEYOND_DEGREES), (high, high + BEYOND_DEGREES)] {
+        if at == end && off_ray(h.at(reach, beyond), eye, ray) < away { return .Some(beyond) }
+    }
+    .Some(at)
+}
+
+/// How far a place looks from a line of sight, as the sine of the angle between them.
+priv fn off_ray(place: Vec3, eye: Vec3, ray: Vec3) -> f64 {
+    let to = place.minus(eye)
+    to.cross(ray).length() / (to.length() * ray.length())
 }
 
 /// Points along the whole allowed range of a movement, then the point for its current angle.

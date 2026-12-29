@@ -12,7 +12,7 @@ const PARTS = [
   { color: 0x0c0f12, roughness: 0.2 },
   { color: 0x4d6b78, roughness: 0.85 },
 ]
-const ARC_RADIUS_METRES = 0.2
+export const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
 const END_RADIUS_METRES = 0.026

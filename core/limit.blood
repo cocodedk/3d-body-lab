@@ -18,8 +18,3 @@ pub fn hold(requested: f64, low: f64, high: f64) -> Option<Applied> {
     if requested > high { return .Some(Applied { requested, value: high, stop: .High }) }
     .Some(Applied { requested, value: requested, stop: .Free })
 }
-
-/// Picks the turn closest to `previous`, so a drag past the stop does not jump to the other end.
-pub fn unwrap_degrees(degrees: f64, previous: f64) -> f64 {
-    degrees + 360.0 * ((previous - degrees) / 360.0).round()
-}

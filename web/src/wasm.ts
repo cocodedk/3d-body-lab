@@ -38,7 +38,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_reshape(handle: bigint, control: number, value: number, linked: number, out: number, count: number): number
   studio_values(handle: bigint, out: number, count: number): number
   studio_frames(handle: bigint, resting: number, out: number, count: number): number
-  studio_point(handle: bigint, motion: number, ray: number, rayCount: number, previous: number, out: number, count: number): number
+  studio_point(handle: bigint, motion: number, radius: number, ray: number, rayCount: number, previous: number, out: number, count: number): number
   studio_arc(handle: bigint, motion: number, radius: number, out: number, count: number): number
   studio_catalogue(out: number, bytes: number): number
   studio_save(handle: bigint, out: number, bytes: number): number

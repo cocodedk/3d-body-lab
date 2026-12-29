@@ -72,16 +72,3 @@ test "the arc spans the range and the handle sits at the current bend" {
     assert arc[11].minus(arc[10]).length() < TENTH_MM
     assert e.arc(e.motions.len(), 0.2, 10).is_empty()
 }
-
-test "a pointer dragged past the stop does not jump to the other end" {
-    let joint = place(Editor.new(), "Elbow.R")
-    let axis = v3(-1.0, 0.0, 0.0)
-    let down = v3(0.0, -1.0, 0.0)
-    let eye = joint.at.plus(v3(5.0, 0.0, 0.0))
-    let forward = pointed_degrees(joint, axis, down, eye, v3(-5.0, 0.0, 0.3))
-    assert forward is .Some(d) && (d - 90.0).abs() < 0.001
-    let behind = pointed_degrees(joint, axis, down, eye, v3(-5.0, 0.1, -0.1))
-    assert behind is .Some(d) && unwrap_degrees(d, 130.0) > 200.0
-    assert pointed_degrees(joint, axis, down, eye, v3(0.0, 0.0, 1.0)).is_none()
-    assert pointed_degrees(joint, axis, down, eye, v3(5.0, 0.0, 0.3)).is_none()
-}

@@ -56,22 +56,3 @@ pub fn joint_turn(joint: str, motions: [Motion], angles: [f64], turns: u64) -> Q
     }
     turn
 }
-
-/// The angle a pointer asks for: where its ray meets the plane the joint turns in.
-///
-/// `resting` points along the limb at zero degrees. None when the ray runs along the plane or away from it.
-pub fn pointed_degrees(joint: Frame, axis: Vec3, resting: Vec3, eye: Vec3, ray: Vec3) -> Option<f64> {
-    let normal = joint.turn.turn(axis)
-    let slope = ray.dot(normal)
-    if slope.abs() < MIN_SLOPE { return .None }
-    let ahead = joint.at.minus(eye).dot(normal) / slope
-    if ahead <= 0.0 { return .None }
-    let hit = eye.plus(ray.times(ahead))
-    let arm = hit.minus(joint.at)
-    let rest = joint.turn.turn(resting)
-    if arm.length() < MIN_ARM_METRES { return .None }
-    .Some(std.f64.atan2(rest.cross(arm).dot(normal), rest.dot(arm)) / RADIANS_PER_DEGREE)
-}
-
-priv const MIN_SLOPE: f64 = 0.02
-priv const MIN_ARM_METRES: f64 = 0.001
