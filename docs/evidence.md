@@ -77,3 +77,4 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | D09 | docs/coverage.md counts NASA, published, chosen and locked apart, 102 in all, and the four of the eyes on their own line |
 | M01 | core/eye_tests.blood: a 40 degree head turn carries both eye centres and lines of sight once, against numbers worked out from docs/body.md |
 | M02 | Locked in NASA only, labelled as chosen by Limb Studio in Extended, centres fixed, oval kept also when a file is opened. Seen in Chrome 159 |
+| E01 | assets/body-source.json: MakeHuman hm08, CC0, read from its own license file and header on 2026-12-29, checksum compared; closed, mirrored, one piece |

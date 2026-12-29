@@ -121,7 +121,7 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ E01 | D09 P05 | Select original creation or a licensed asset and document rights | Manifest permits intended redistribution |
+| ☑ E01 | D09 P05 | Select original creation or a licensed asset and document rights | Manifest permits intended redistribution |
 | ☐ E16 | E01 | Create or acquire the neutral mesh under E01 terms | Reusable mesh has distinct digits, eyelids and socket cavities |
 | ☐ E17 | E16 | Align mesh and mark landmarks | Matching joint centres, metre scale and bind-to-zero transform recorded |
 | ☐ E18 | E17 M03 | Audit topology and freeze template | Steps 1–3 of the [base body workflow](studio.md#base-body-workflow) pass with indexed mesh hash and reference views |
