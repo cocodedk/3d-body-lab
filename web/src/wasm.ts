@@ -30,6 +30,10 @@ export interface Exports extends WebAssembly.Exports {
   studio_pack(handle: bigint, surface: number, surfaceBytes: number, out: number, bytes: number): number
   studio_posed_glb(handle: bigint, out: number, bytes: number): number
   studio_rigged_glb(handle: bigint, out: number, bytes: number): number
+  studio_pose_file(file: number, fileBytes: number): bigint
+  studio_close_pose_file(file: bigint): void
+  studio_see_pose(handle: bigint, file: bigint, clip: number, seconds: number, out: number, bytes: number): number
+  studio_open_pose(handle: bigint, file: bigint, clip: number, seconds: number, out: number, count: number): number
   studio_unpack(file: number, fileBytes: number, which: number, out: number, bytes: number): number
   studio_most_file_bytes(): number
   studio_look_at(handle: bigint, place: number, placeCount: number, out: number, count: number): number
@@ -74,20 +78,32 @@ export async function loadWasm(file: Response | Promise<Response> = fetch('/core
   const core = instance.exports as Exports
   core['__wasm_call_ctors']()
 
-  /** Lends the core room for `count` numbers and returns a copy of what is there afterwards. */
-  function lend<T extends Numbers>(Kind: NumbersClass<T>, count: number, use: (address: number) => void, fill?: ArrayLike<number>) {
-    const bytes = Math.max(1, count * Kind.BYTES_PER_ELEMENT)
+  /** Gives the core room for one call and returns the answer of that call. */
+  function room<R>(bytes: number, use: (address: number) => R) {
     const address = core.blood_alloc(bytes, ALIGN) >>> 0
     if (!address) throw Error('Out of memory')
     try {
-      if (fill) new Kind(core.memory.buffer, address, count).set(fill)
-      use(address)
-      // Looked up after the call: the memory can grow and leave an older view empty.
-      return new Kind(core.memory.buffer, address, count).slice() as T
+      return use(address)
     } finally {
       core.blood_free(address, bytes)
     }
   }
+
+  /** Lends the core room for `count` numbers and returns a copy of what is there afterwards. */
+  const lend = <T extends Numbers>(Kind: NumbersClass<T>, count: number, use: (address: number) => void, fill?: ArrayLike<number>) =>
+    room(Math.max(1, count * Kind.BYTES_PER_ELEMENT), address => {
+      if (fill) new Kind(core.memory.buffer, address, count).set(fill)
+      use(address)
+      // Looked up after the call: the memory can grow and leave an older view empty.
+      return new Kind(core.memory.buffer, address, count).slice() as T
+    })
+
+  /** Lends the bytes of a file for one call and returns the answer of that call. Nothing is copied back. */
+  const send = <R>(content: Uint8Array, use: (address: number, length: number) => R) =>
+    room(Math.max(1, content.length), address => {
+      new Uint8Array(core.memory.buffer, address, content.length).set(content)
+      return use(address, content.length)
+    })
 
   /** Reads numbers the core writes; null when it refuses. */
   function read(count: number, ask: (address: number, count: number) => number, fill?: ArrayLike<number>) {
@@ -103,7 +119,7 @@ export async function loadWasm(file: Response | Promise<Response> = fetch('/core
   }
   const readText = (ask: (address: number, bytes: number) => number) => new TextDecoder().decode(readBytes(ask) as Uint8Array)
 
-  return { core, lend, read, readBytes, readText }
+  return { core, lend, send, read, readBytes, readText }
 }
 
 export type Wasm = Awaited<ReturnType<typeof loadWasm>>

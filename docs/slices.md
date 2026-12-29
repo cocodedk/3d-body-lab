@@ -207,11 +207,11 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ H03 | H02 | Export rest mesh and skin | Rest skin matrices reproduce neutral surface |
 | ☑ H04 | H03 | Write named pose clip | Both samples reproduce joint angles and default transforms remain neutral |
 | ☑ H11 | H04 | Sample pose-dependent corrections or record E14 exemption | Neutral and both samples pass the [deformation contract](files.md#pose-dependent-deformation) |
-| ☐ H05 | H04 | Read self-contained GLB in isolation | Unsupported files cannot replace active project |
-| ☐ H12 | H05 | Select a clip | Multiple clips require explicit choice. With none, identify the default transforms |
-| ☐ H17 | H12 | Add seconds, frame number and rate for [pose extraction](files.md#extract-a-pose-from-a-clip) | Changing rate preserves time and Last Key reaches fractional endpoints |
-| ☐ H18 | H17 | Evaluate every channel at the selected time off screen | [Clip tests](verification.md#clip-tests) pass for different key times, interpolation and unanimated properties |
-| ☐ H06 | H18 | Map known rig by IDs | Left and right survive shuffled node order |
+| ☑ H05 | H04 | Read self-contained GLB in isolation | Unsupported files cannot replace active project |
+| ☑ H12 | H05 | Select a clip | Multiple clips require explicit choice. With none, identify the default transforms |
+| ☑ H17 | H12 | Add seconds, frame number and rate for [pose extraction](files.md#extract-a-pose-from-a-clip) | Changing rate preserves time and Last Key reaches fractional endpoints |
+| ☑ H18 | H17 | Evaluate every channel at the selected time off screen | [Clip tests](verification.md#clip-tests) pass for different key times, interpolation and unanimated properties |
+| ☑ H06 | H18 | Map known rig by IDs | Left and right survive shuffled node order |
 | ☐ H07 | H06 | Add manual mapping and rest alignment | Renamed rig transfers a known bend |
 | ☐ H08 | H07 | Route incoming poses through limits | Artist sees every correction before applying |
 | ☐ H19 | H08 L09 F14 | Validate one sample and transfer its pose | Intersecting frames stay off screen. Transfer is one undoable edit and Cancel changes nothing |

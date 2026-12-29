@@ -3,7 +3,8 @@ import type { Bodies } from './body'
 import { FILE_TEXTS, FIRST_NAME, IN_USE, savedText, UNSAVED } from './file-words'
 import { make } from './make'
 import { LOADED } from './portable'
-import { download, exportPose, FILE_TYPE, nameOf, readFile } from './project-file'
+import { makePoseFile } from './pose-file'
+import { download, exportPose, fileFrom, nameOf, POSE_ENDING, readFile } from './project-file'
 import type { Session } from './session'
 import type { Store } from './store'
 import type { Viewport } from './viewport'
@@ -11,10 +12,11 @@ import { given, refuse, type Tool } from './webmcp'
 
 const LEAVE = 'leave'
 
-interface Parts { dialog: HTMLDialogElement; unsaved: HTMLDialogElement; choose: HTMLInputElement }
+interface Parts { dialog: HTMLDialogElement; unsaved: HTMLDialogElement; pose: HTMLDialogElement; choose: HTMLInputElement }
 
-export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null) {
+export function makeProjects({ dialog, unsaved, pose, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null) {
   const { editor } = session
+  const poseFile = makePoseFile(pose, session)
   const [list, name, problem] = [dialog.querySelector('ul')!, dialog.querySelector('input')!, dialog.querySelector<HTMLElement>('.stop')!]
   const nameNow = () => store?.name() ?? FIRST_NAME
   const showName = () => { document.title = `${nameNow()} · Limb Studio` }
@@ -93,7 +95,10 @@ export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, 
     const file = choose.files?.[0]
     // So that the same file can be chosen again.
     choose.value = ''
-    if (file) done(openFile(file, nameOf(file.name)))
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith(POSE_ENDING)) return done(openFile(file, nameOf(file.name)))
+    dialog.close()
+    poseFile.open(file)
   })
   const save = () => {
     session.finish()
@@ -121,6 +126,7 @@ export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, 
     return text ? refuse(text) : { ok: true, name: nameNow() }
   }
   const tools: Tool[] = [
+    ...poseFile.tools,
     {
       name: 'list_projects',
       description: 'Lists the projects this browser keeps, with id, name, body and when each was saved, and says which one is open.',
@@ -135,7 +141,7 @@ export function makeProjects({ dialog, unsaved, choose }: Parts, blank: string, 
         const { id, file, name: wanted } = given(input)
         if (typeof id === 'string') return answer(given(input), sure => openSaved(id, sure))
         if (typeof file !== 'string') return refuse('Give the id of a kept project, or a file as base64.')
-        const bytes = await fetch(`data:${FILE_TYPE};base64,${file}`).then(got => got.blob(), () => null)
+        const bytes = await fileFrom(file)
         if (!bytes) return refuse('Give the file as base64.')
         const called = typeof wanted === 'string' && wanted.trim() ? wanted.trim() : await nextName()
         return answer(given(input), sure => openFile(bytes, called, sure))

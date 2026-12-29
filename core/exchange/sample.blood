@@ -1,0 +1,64 @@
+namespace limb
+
+/// How each joint of a file stands at one moment: by name, the turn it makes against the joint it hangs from, seen in the
+/// directions of the world at rest. That is how the studio counts turns too, however a program has turned its own bones.
+/// Only the joints of `bones` count: what stands between two of them goes into the turn of the lower one. Without a clip it
+/// is the pose the file shows by itself.
+pub fn PoseFile.turns_at(f: PoseFile, bones: [Bone], clip: Option<u64>, seconds: f64) -> Vec<(str, Quat)> {
+    let own = [n.turn for n in f.nodes]
+    if clip is .Some(c) { for track in f.clips[c].tracks { if track.at(seconds) is .Some(turn) { own[track.node] = turn } } }
+    let ours: Set<str> = Set.new()
+    for b in bones { let _ = ours.insert(b.joint.clone()) }
+    let made = [f.world_turn(own, j.node).times(j.back) for j in f.joints]
+    let all: Vec<(str, Quat)> = []
+    for i in 0..f.joints.len() {
+        let node = f.joints[i].node
+        if !ours.contains(f.nodes[node].name) { continue }
+        let up = f.nodes[node].parent
+        let from: Option<u64> = .None
+        while up is .Some(p) && from.is_none() {
+            if ours.contains(f.nodes[p].name) { from = f.joints.find_index({ j => j.node == p }) }
+            up = f.nodes[p].parent
+        }
+        let turn = if from is .Some(j) { made[j].back().times(made[i]) } else { made[i] }
+        all.push((f.nodes[node].name.clone(), turn))
+    }
+    all
+}
+
+priv fn PoseFile.world_turn(f: PoseFile, own: [Quat], node: u64) -> Quat {
+    let turn = own[node]
+    let up = f.nodes[node].parent
+    while up is .Some(p) {
+        turn = own[p].times(turn)
+        up = f.nodes[p].parent
+    }
+    turn
+}
+
+/// The turn at a time by the rules of glTF. Before its first key and after its last a track stands still.
+pub fn Track.at(t: Track, seconds: f64) -> Option<Quat> {
+    let next = t.seconds.find_index({ s => s > seconds }) ?? t.seconds.len()
+    if next == 0 { return whole_turn(t.key(0)) }
+    if next == t.seconds.len() || t.between == .Step { return whole_turn(t.key(next - 1)) }
+    let (from, to) = (next - 1, next)
+    let long = t.seconds[to] - t.seconds[from]
+    let s = (seconds - t.seconds[from]) / long
+    if t.between == .Line {
+        let start = whole_turn(t.key(from)) ?? return .None
+        let end = whole_turn(t.key(to)) ?? return .None
+        return .Some(start.times(start.back().times(end).part(s)))
+    }
+    let (s2, s3) = (s * s, s * s * s)
+    let out: [f64; 4] = [0.0; 4]
+    for i in 0..4 {
+        out[i] = (2.0 * s3 - 3.0 * s2 + 1.0) * t.key(from)[i] + long * (s3 - 2.0 * s2 + s) * t.turns[from * 3 + 2][i]
+            + (3.0 * s2 - 2.0 * s3) * t.key(to)[i] + long * (s3 - s2) * t.turns[to * 3][i]
+    }
+    whole_turn(out)
+}
+
+/// The turn at one key.
+priv fn Track.key(t: Track, i: u64) -> [f64; 4] { if t.between == .Curve { t.turns[i * 3 + 1] } else { t.turns[i] } }
+
+priv fn whole_turn(q: [f64; 4]) -> Option<Quat> { Quat.checked(q[0], q[1], q[2], q[3]) }

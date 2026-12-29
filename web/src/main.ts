@@ -105,7 +105,7 @@ async function start() {
   }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
-  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), choose: element('#file') }, blank, bodies, session, viewport, store)
+  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), choose: element('#file') }, blank, bodies, session, viewport, store)
   if (problem) store.begin(await projects.nextName())
   element('#projects').addEventListener('click', projects.open)
   element('#download').addEventListener('click', projects.save)

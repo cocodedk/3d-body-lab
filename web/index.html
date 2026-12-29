@@ -16,7 +16,7 @@
     <button type="button" id="reset" title="Takes every movement back to 0° and turns Keep in place off. The measurements stay.">Reset pose</button>
     <button type="button" id="download" title="Saves this project as a file, so you can keep it or open it on another computer.">Download</button>
     <button type="button" id="export" title="Saves the body and its pose as a file for Blender and other 3D programs.">Export…</button>
-    <button type="button" id="projects" title="Shows the projects this browser keeps. Begin a new one or open a file there.">Projects…</button>
+    <button type="button" id="projects" title="Shows the projects this browser keeps. Begin a new one, or open a project or a pose from a file there.">Projects…</button>
     <label>Body <select id="body"></select></label>
     <label>Ranges
       <select id="ranges">
@@ -69,7 +69,8 @@
     <p class="stop" role="status"></p>
     <button type="button" id="new">New project</button>
     <button type="button" id="open">Open a file…</button>
-    <input type="file" id="file" accept=".limb" hidden>
+    <input type="file" id="file" accept=".limb,.glb" hidden>
+    <p class="hint">A project file (.limb) opens as another project. A GLB file (.glb) from Blender or another 3D program gives its pose to the body you have open.</p>
     <form method="dialog"><button>Close</button></form>
   </dialog>
   <dialog id="export-dialog" aria-labelledby="export-title">
@@ -82,6 +83,23 @@
       <p class="hint">A still shape, exactly as you see it here. Its joints cannot be bent any more.</p>
       <button value="">Cancel</button>
     </form>
+  </dialog>
+  <dialog id="pose-dialog" aria-labelledby="pose-title">
+    <h2 id="pose-title">Take the pose from this file?</h2>
+    <p>The body you have open turns its joints as in the file. Its measurements and its place stay as they are. You can undo this.</p>
+    <label class="row"><span class="name">Animation</span><select name="clip"></select></label>
+    <fieldset>
+      <input type="range" name="along" min="0" step="any" aria-label="Time in the animation">
+      <label class="row"><span class="name">Seconds</span><input type="number" name="seconds" min="0" step="any"></label>
+      <label class="row"><span class="name">Frame</span><input type="number" name="frame" min="0" step="any"></label>
+      <label class="row"><span class="name">Frames per second</span><input type="number" name="rate" min="1" step="any" value="30"></label>
+      <button type="button" name="last">Go to the last key</button>
+    </fieldset>
+    <p class="stop" role="status"></p>
+    <p class="hint"></p>
+    <ul></ul>
+    <form method="dialog"><button>Cancel</button></form>
+    <button type="button" name="take">Take this pose</button>
   </dialog>
   <dialog id="unsaved-dialog" aria-labelledby="unsaved-title">
     <form method="dialog">

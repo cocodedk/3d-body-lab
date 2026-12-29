@@ -1,0 +1,128 @@
+namespace limb
+
+// Reads a GLB file of any program. Every length and number is checked before it is used, and nothing outside the file is
+// ever fetched. Only what a pose needs is kept: the joints, their rest, and the clips.
+
+/// Why a file gives no pose to the open body. `about` is the extension or the joint it is about.
+@derive(Eq, Show, std.Json)
+pub enum BadPose { NotGlb, TooLarge, Damaged, NotAlone, NeedsMore { about: str }, NoSkeleton, MissingJoint { about: str }, OtherRest { about: str }, ChooseClip, NoSuchClip, BadTime }
+
+/// How the values of a track go from one key to the next.
+@derive(Copy, Eq, Show)
+pub enum Between { Step, Line, Curve }
+
+/// The turns of one node over time. A curve has three values for each key: the way in, the turn and the way out.
+pub struct Track { pub node: u64, pub between: Between, pub seconds: Vec<f64>, pub turns: Vec<[f64; 4]> }
+
+pub struct ClipIn { pub name: str, pub seconds: f64, pub tracks: Vec<Track> }
+
+/// One node of the file: the node it hangs from and its own turn when no clip moves it.
+pub struct NodeIn { pub name: str, pub parent: Option<u64>, pub turn: Quat }
+
+/// A joint of the skeleton: its node, and at rest the turn that takes the world into its own frame and its place.
+pub struct JointIn { pub node: u64, pub back: Quat, pub at: Vec3 }
+
+pub struct PoseFile { pub nodes: Vec<NodeIn>, pub joints: Vec<JointIn>, pub clips: Vec<ClipIn> }
+
+pub fn read_glb(file: [u8]) -> PoseFile fails { BadPose } {
+    if file.len() > MOST_FILE_BYTES { fail .TooLarge }
+    let (text, binary) = chunks(file)?
+    let raw = (try std.json.decode<Gltf>(text)).ok() ?? fail .NotGlb
+    if (raw.extensionsRequired ?? []).len() > 0 { fail .NeedsMore { about: (raw.extensionsRequired ?? [])[0].clone() } }
+    if (raw.buffers ?? []).any({ b => b.uri.is_some() }) || (raw.buffers ?? []).len() > 1 { fail .NotAlone }
+    let nodes = nodes_in(raw.nodes ?? [])?
+    let joints: Vec<JointIn> = []
+    // Each part of a character can have a skin of its own over the same joints.
+    for skin in raw.skins ?? [] {
+        // Without them every joint rests at the middle of the world, unturned.
+        let rests: Option<Vec<f64>> = if skin.inverseBindMatrices is .Some(at) { .Some(rows_of(raw, binary, at, 16)?) } else { .None }
+        if rests is .Some(r) && r.len() != skin.joints.len() * 16 { fail .Damaged }
+        for i in 0..skin.joints.len() {
+            if skin.joints[i] >= nodes.len() { fail .Damaged }
+            if joints.any({ j => j.node == skin.joints[i] }) { continue }
+            joints.push(if rests is .Some(r) { joint_in(skin.joints[i], r[i * 16..i * 16 + 16])? } else { JointIn { node: skin.joints[i], back: NO_TURN, at: v3(0.0, 0.0, 0.0) } })
+        }
+    }
+    let clips: Vec<ClipIn> = []
+    for clip in raw.animations ?? [] { clips.push(clip_of(raw, clip, binary, nodes.len(), clips.len())?) }
+    PoseFile { nodes, joints, clips }
+}
+
+/// The text and the binary half of the file.
+priv fn chunks(file: [u8]) -> (str, [u8]) fails { BadPose } {
+    let r = std.bytes.Reader.new(file)
+    if r.u32_le() != .Some(GLB_MAGIC) || r.u32_le() != .Some(GLB_VERSION) { fail .NotGlb }
+    if r.u32_le() != .Some(file.len().to_u32()) { fail .Damaged }
+    let first = (r.u32_le() ?? fail .Damaged).to_u64()
+    if r.u32_le() != .Some(JSON_CHUNK) { fail .NotGlb }
+    let start = HEADER_BYTES + CHUNK_HEADER_BYTES
+    if first > file.len() - start { fail .Damaged }
+    let text = std.text.from_utf8_slice(file[start..start + first]) catch { std.Malformed { .. } => fail .NotGlb }
+    let rest = file[start + first..file.len()]
+    if rest.is_empty() { return (text.clone(), rest) }
+    let head = std.bytes.Reader.new(rest)
+    let second = (head.u32_le() ?? fail .Damaged).to_u64()
+    if head.u32_le() != .Some(BINARY_CHUNK) { fail .NotGlb }
+    if second > rest.len() - CHUNK_HEADER_BYTES { fail .Damaged }
+    (text.clone(), rest[CHUNK_HEADER_BYTES..CHUNK_HEADER_BYTES + second])
+}
+
+/// The nodes with their parents. A node with two parents or in a loop is refused.
+priv fn nodes_in(raw: [GltfNode]) -> Vec<NodeIn> fails { BadPose } {
+    let nodes: Vec<NodeIn> = []
+    for n in raw {
+        let turn = if n.matrix is .Some(m) {
+            if m.len() != 16 { fail .Damaged }
+            turn_of(m) ?? fail .Damaged
+        } else if n.rotation is .Some(q) {
+            if q.len() != 4 { fail .Damaged }
+            Quat.checked(q[0], q[1], q[2], q[3]) ?? fail .Damaged
+        } else { NO_TURN }
+        nodes.push(NodeIn { name: (n.name ?? "").clone(), parent: .None, turn })
+    }
+    for i in 0..raw.len() {
+        for child in raw[i].children ?? [] {
+            if child >= nodes.len() || nodes[child].parent.is_some() { fail .Damaged }
+            nodes[child].parent = .Some(i)
+        }
+    }
+    for i in 0..nodes.len() {
+        let (up, steps) = (nodes[i].parent, 0u64)
+        while up is .Some(p) {
+            steps += 1
+            if steps > nodes.len() { fail .Damaged }
+            up = nodes[p].parent
+        }
+    }
+    nodes
+}
+
+priv fn joint_in(node: u64, back: [f64]) -> JointIn fails { BadPose } {
+    let turn = turn_of(back) ?? fail .Damaged
+    // The matrix takes the world into the joint, so the joint stands where it takes the point to zero.
+    let size = v3(back[0], back[1], back[2]).length()
+    let at = turn.back().turn(v3(back[12], back[13], back[14])).times(-1.0 / size)
+    JointIn { node, back: turn, at }
+}
+
+/// The turn in a matrix written column by column. None when it squashes, mirrors or is no number.
+priv fn turn_of(m: [f64]) -> Option<Quat> {
+    let (x, y, z) = (v3(m[0], m[1], m[2]), v3(m[4], m[5], m[6]), v3(m[8], m[9], m[10]))
+    let size = x.length()
+    if !size.is_finite() || size == 0.0 { return .None }
+    let (a, b, c) = (x.times(1.0 / size), y.times(1.0 / size), z.times(1.0 / size))
+    if a.cross(b).minus(c).length() > SQUARE || (b.length() - 1.0).abs() > SQUARE { return .None }
+    // The largest of the four numbers is found first, so nothing is divided by almost zero.
+    let sizes = [1.0 + a.x + b.y + c.z, 1.0 + a.x - b.y - c.z, 1.0 - a.x + b.y - c.z, 1.0 - a.x - b.y + c.z]
+    let most: u64 = 0
+    for i in 1..4 { if sizes[i] > sizes[most] { most = i } }
+    let big = sizes[most]
+    match most {
+        0 => Quat.checked(b.z - c.y, c.x - a.z, a.y - b.x, big)
+        1 => Quat.checked(big, a.y + b.x, c.x + a.z, b.z - c.y)
+        2 => Quat.checked(a.y + b.x, big, b.z + c.y, c.x - a.z)
+        _ => Quat.checked(c.x + a.z, b.z + c.y, big, a.y - b.x)
+    }
+}
+/// How far a matrix may be from a turn: programs round their numbers.
+priv const SQUARE: f64 = 0.001

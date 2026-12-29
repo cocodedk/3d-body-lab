@@ -27,9 +27,21 @@ pub fn Editor.mirror(mut e: Editor) -> Mirrored {
 /// Takes every movement back to zero and lets go of every kept end. The rest of the project stays. Like a mirrored pose it is a
 /// new pose and no movement, and all or nothing.
 pub fn Editor.reset_pose(mut e: Editor) -> Stop {
+    e.reach(e.posed([0.0 for _m in e.motions]), false)
+}
+
+/// Puts the body in a pose from elsewhere, in the same way. Eyes that look different ways come apart.
+pub fn Editor.take_pose(mut e: Editor, move angles: Vec<f64>) -> Stop {
+    let to = e.posed(move angles)
+    to.eyes_apart = !e.eyes_parallel(to)
+    e.reach(move to, false)
+}
+
+/// The project with these angles, and nothing that holds on to the pose from before.
+priv fn Editor.posed(e: Editor, move angles: Vec<f64>) -> Doc {
     let to = e.doc.clone()
-    to.angles = [0.0 for _m in e.motions]
+    to.angles = angles
     to.kept = [.None for _e in ENDS]
     to.gaze = .None
-    e.reach(move to, false)
+    to
 }

@@ -1,0 +1,114 @@
+namespace limb
+
+/// The angles that come closest to a pose from a file, and the joints that are not quite there.
+@derive(Eq, Show)
+pub struct Fitted { pub angles: Vec<f64>, pub off: Vec<JointOff> }
+
+@derive(Eq, Show, std.Json)
+pub struct JointOff { pub joint: str, pub degrees: f64 }
+
+/// A joint that is less than this from where the file has it counts as there.
+priv const OFF_DEGREES: f64 = 0.1
+/// Files store short numbers, so an angle comes back with a little noise.
+priv const STEPS_PER_DEGREE: f64 = 1000.0
+/// How far the bones of a file may point another way than ours at rest. Our own bodies differ by up to 17, at the eyes.
+priv const REST_DEGREES: f64 = 25.0
+priv const MOST_ROUNDS: u64 = 500
+priv const DONE_DEGREES: f64 = 0.0000001
+
+/// True when the file has our joints by name, resting as ours do.
+pub fn PoseFile.check_ours(f: PoseFile, bones: [Bone]) fails { BadPose } {
+    if f.joints.is_empty() { fail .NoSkeleton }
+    let places: Map<str, Vec3> = Map.new()
+    for j in f.joints { let _ = places.insert(f.nodes[j.node].name.clone(), j.at) }
+    for b in bones {
+        if b.follows != b.joint { continue }
+        let at = places.get(b.joint) ?? fail .MissingJoint { about: b.joint.clone() }
+        let .Some(p) = b.parent else { continue }
+        let from = places.get(bones[p].joint) ?? fail .MissingJoint { about: bones[p].joint.clone() }
+        let way = at.minus(from)
+        if b.offset.length() == 0.0 { continue }
+        if way.length() == 0.0 || arc_degrees(way.cross(b.offset).length(), way.dot(b.offset)) > REST_DEGREES { fail .OtherRest { about: b.joint.clone() } }
+    }
+}
+
+/// Finds the angles for the turns of a file, inside the ranges that are open.
+pub fn Editor.fit(e: Editor, turns: [(str, Quat)]) -> Fitted {
+    let wanted: Map<str, Quat> = Map.new()
+    for (name, turn) in turns { let _ = wanted.insert(name.clone(), turn) }
+    // Two joints that share a movement make it together.
+    for (lower, upper) in SHARED { let _ = wanted.insert(lower.clone(), (wanted.get(lower) ?? NO_TURN).times(wanted.get(upper) ?? NO_TURN)) }
+    let still = [e.locked(i) for i in 0..e.motions.len()]
+    let fitted = e.fit_with(wanted, still)
+    // Outside the one pose it was measured in a movement stays at zero, and the others come as close as they can.
+    while broken_rule(e.rules, e.motions, fitted.angles, e.doc.extended) is .Some(rule) {
+        let .OnlyAhead { motion } = e.rules[rule].condition else { break }
+        let at = e.movement(motion) ?? break
+        if still[at] { break }
+        still[at] = true
+        fitted = e.fit_with(wanted, still)
+    }
+    fitted
+}
+
+priv fn Editor.fit_with(e: Editor, wanted: Map<str, Quat>, still: [bool]) -> Fitted {
+    let out = Fitted { angles: [0.0 for _m in e.motions], off: [] }
+    for b in template(e.doc.kind) {
+        if b.follows != b.joint { continue }
+        let goal = wanted.get(b.joint) ?? NO_TURN
+        // None for a joint the studio cannot turn, such as the pelvis.
+        let own = [i for i in 0..e.motions.len() if e.motions[i].joint == b.joint]
+        let limits = [if still[i] { (0.0f64, 0.0f64) } else { (e.motions[i].low.degrees, e.motions[i].high.degrees) } for i in own]
+        let axes = [e.motions[i].axis for i in own]
+        let angles = closest(axes, limits, goal)
+        for k in 0..own.len() { out.angles[own[k]] = (angles[k] * STEPS_PER_DEGREE).round() / STEPS_PER_DEGREE + 0.0 }
+        let degrees = apart(made_by(axes, angles), goal)
+        if degrees > OFF_DEGREES { out.off.push(JointOff { joint: b.joint.clone(), degrees }) }
+    }
+    out
+}
+
+/// The angles about `axes`, the first outermost, whose turn is nearest to `goal`. One angle at a time takes its best place
+/// while the others wait. That can end in a corner, so it starts from several places and the best end wins.
+priv fn closest(axes: [Vec3], limits: [(f64, f64)], goal: Quat) -> Vec<f64> {
+    let best = settled(axes, limits, goal, [0.0 for _a in axes])
+    for k in 0..axes.len() {
+        for end in [limits[k].0, limits[k].1] {
+            if apart(made_by(axes, best), goal) < DONE_DEGREES { return best }
+            let start = [0.0f64 for _a in axes]
+            start[k] = end / 2.0
+            let other = settled(axes, limits, goal, move start)
+            if apart(made_by(axes, other), goal) < apart(made_by(axes, best), goal) { best = other }
+        }
+    }
+    best
+}
+
+priv fn settled(axes: [Vec3], limits: [(f64, f64)], goal: Quat, move angles: Vec<f64>) -> Vec<f64> {
+    for _round in 0..MOST_ROUNDS {
+        let moved: f64 = 0.0
+        for k in 0..axes.len() {
+            let before = made_by(axes[0..k], angles[0..k])
+            let after = made_by(axes[k + 1..axes.len()], angles[k + 1..axes.len()])
+            let left = before.back().times(goal).times(after.back())
+            let ideal = 2.0 * arc_degrees(v3(left.x, left.y, left.z).dot(axes[k].unit()), left.w)
+            let next = into(ideal, limits[k].0, limits[k].1)
+            moved = greater(moved, (next - angles[k]).abs())
+            angles[k] = next
+        }
+        if moved < DONE_DEGREES { break }
+    }
+    angles
+}
+
+priv fn made_by(axes: [Vec3], angles: [f64]) -> Quat {
+    let turn = NO_TURN
+    for k in 0..axes.len() { turn = turn.times(Quat.about(axes[k], angles[k]) ?? NO_TURN) }
+    turn
+}
+
+/// The degrees between two turns.
+priv fn apart(a: Quat, b: Quat) -> f64 {
+    let d = a.back().times(b)
+    2.0 * arc_degrees(v3(d.x, d.y, d.z).length(), d.w.abs())
+}

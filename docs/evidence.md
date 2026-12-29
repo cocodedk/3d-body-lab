@@ -140,3 +140,8 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | H03 | scripts/check-exchange.sh on 2026-12-29, all five bodies: 0 validator errors and warnings, and every point of the resting skin on its bones is within 0.0003 mm of the neutral surface |
 | H04 | scripts/check-exchange.sh on 2026-12-29, all five bodies: both samples of LimbPose put every point within 0.0003 mm of the page, and without the clip the body rests. Blender 5.3.1 shows the same |
 | H11 | scripts/check-exchange.sh on 2026-12-29, all five bodies: the fold corrections are one shape key, 0 at rest and 1 at both samples; all three match the page |
+| H05 | core/exchange/glb_in_tests.blood: cut at every seventh byte, outside files, required extensions and loops are refused; on the page a refused file leaves Undo empty (#84) |
+| H12 | core/exchange/fit_tests.blood: several clips need a choice, none gives the pose the file shows; a two-clip file from Blender 5.3.1 on the page |
+| H17 | On the page: 0.5 s is frame 15 at 30 and frame 30 at 60, the rate never moves the time, and the last key is reached |
+| H18 | core/exchange/glb_in_tests.blood: straight, step and curve tracks at the numbers of docs/verification.md; Blender's 0 to 100° bend gives 50° at half |
+| H06 | core/exchange/fit_tests.blood: a file with its nodes in reverse order gives the same left and right; Blender's own order too |
