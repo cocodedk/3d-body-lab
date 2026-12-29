@@ -1,0 +1,93 @@
+namespace limb
+
+priv const TENTH_OF_MM: f64 = 0.0001
+
+/// How far the line of sight of an eye passes from a place in front of it.
+priv fn sight_off(e: Editor, side: str, at: Vec3) -> f64 {
+    let bones = template(e.doc.kind)
+    let frames = e.frames()
+    let eye = frames[bone_number(bones, "Eye$side") ?? 0].at
+    let way = frames[bone_number(bones, "EyeFront$side") ?? 0].at.minus(eye).unit()
+    let to = at.minus(eye)
+    if to.dot(way) <= 0.0 { return std.f64.INFINITY }
+    to.minus(way.times(to.dot(way))).length()
+}
+
+priv fn both_see(e: Editor, at: Vec3) -> bool { SIDES.all({ side => sight_off(e, side, at) < TENTH_OF_MM }) }
+
+/// A place as far ahead of the middle between the eyes as `z`, with the head upright.
+priv fn before_eyes(e: Editor, x: f64, y: f64, z: f64) -> Vec3 {
+    place(e, "Eye.L").at.plus(place(e, "Eye.R").at).times(0.5).plus(v3(x, y, z))
+}
+
+test "both lines of sight meet in the point, near, far and off centre, and turn more inward for a near one" {
+    let e = extended()
+    let inward: Vec<f64> = []
+    for (x, y, z) in [(0.0f64, 0.0f64, 3.0f64), (0.0, 0.0, 0.18), (0.07, 0.03, 0.35), (-0.1, -0.12, 0.4)] {
+        let at = before_eyes(e, x, y, z)
+        assert e.look_at(at) == .Some(.Free) && both_see(e, at) && near(e.gaze_point(), at)
+        inward.push(0.0 - eyes(e)[0])
+    }
+    assert inward[1] > inward[0] + 5.0 && !e.doc.eyes_apart
+}
+
+test "the point goes along with a turned head, and a larger head and another body look at it again" {
+    let e = extended()
+    assert e.look_at(before_eyes(e, 0.05, 0.02, 0.4)) == .Some(.Free)
+    let angles = eyes(e)
+    turn(mut e, "neck-turn", 40.0)
+    assert eyes(e) == angles && both_see(e, e.gaze_point())
+    let gaze = e.doc.gaze
+    let size = e.control("head-size") ?? 0
+    let _ = e.reshape(size, e.controls()[size].high, false)
+    assert e.doc.gaze == gaze && eyes(e) != angles && both_see(e, e.gaze_point())
+    assert e.choose_body(3) == .Some(.Free) && e.doc.gaze == gaze && both_see(e, e.gaze_point())
+}
+
+test "a point one eye cannot reach changes nothing, and a drag holds at the last one both can see" {
+    let e = extended()
+    assert e.look_at(before_eyes(e, 0.0, 0.0, 0.4)) == .Some(.Free)
+    let before = e.doc.clone()
+    for (x, z) in [(0.0f64, -0.4f64), (0.4, 0.4), (0.0, 0.02)] {
+        let refused = match e.look_at(before_eyes(e, x, 0.0, z)) { .Some(.Pose { .. }) => true, _ => false }
+        assert refused && e.doc == before
+    }
+    e.begin()
+    let _ = e.look_at(before_eyes(e, 0.6, 0.0, 0.4))
+    let held = e.gaze_point()
+    assert both_see(e, held) && held.x > 0.1 && held.x < 0.4 && eyes(e)[0] <= 35.0
+    // The right eye has to turn further for the same point, and stops both.
+    assert (eyes(e)[2] + 35.0).abs() < 0.01
+    let _ = e.commit()
+    assert e.undo() && e.doc == before
+    let strict = Editor.new()
+    assert e.look_at(v3(std.f64.NAN, 0.0, 0.0)).is_none() && strict.look_at(held) == .Some(.Locked)
+}
+
+test "turning an eye, taking the eyes apart, looking ahead, NASA only and a reset end the aim, and a mirror turns it around" {
+    for way in 0..5 {
+        let e = extended()
+        let at = before_eyes(e, 0.05, 0.02, 0.4)
+        assert e.look_at(at) == .Some(.Free)
+        let aimed = e.doc.clone()
+        assert e.mirror().stop == .Free && near(e.gaze_point(), v3(0.0 - at.x, at.y, at.z)) && both_see(e, e.gaze_point()) && e.undo()
+        if way == 0 { turn(mut e, "eye-lift.L", 5.0) }
+        if way == 1 { assert e.join_eyes(false, SIDES[0]) == .Free && eyes(e)[0] == aimed.angles[e.movement("eye-side.L") ?? 0] }
+        if way == 2 { assert e.look_ahead() == .Free }
+        if way == 3 { assert e.choose_ranges(false) == .Free && eyes(e) == [0.0, 0.0, 0.0, 0.0] }
+        if way == 4 { assert e.reset_pose() == .Free && eyes(e) == [0.0, 0.0, 0.0, 0.0] }
+        assert e.doc.gaze.is_none() && (way == 1 || e.eyes_parallel(e.doc)) && e.undo() && e.doc == aimed
+    }
+}
+
+test "saving keeps the point, and a point the eyes do not look at is dropped" {
+    let e = extended()
+    assert e.look_at(before_eyes(e, 0.05, 0.02, 0.4)) == .Some(.Free)
+    let size = e.control("head-size") ?? 0
+    let _ = e.reshape(size, e.controls()[size].high, false)
+    let other = Editor.new()
+    other.load(e.save())?
+    assert other.doc == e.doc
+    other.load(r#"{"schema":1,"extended":true,"gaze":[0.0,0.0,1.0],"angles":[{"id":"eye-side.L","value":10.0}],"shape":[]}"#)?
+    assert other.doc.gaze.is_none() && other.doc.eyes_apart && eyes(other) == [10.0, 0.0, 0.0, 0.0]
+}

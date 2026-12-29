@@ -19,3 +19,29 @@ pub fn look_ahead(handle: u64, mut out: [f64]) -> i32 {
 /// OK when the eyes turn together, BAD_REQUEST when each turns alone.
 @export("studio_eyes_together")
 pub fn eyes_together(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => !e.doc.eyes_apart }) }
+
+/// Aims both eyes at a place in the world. Writes what stopped that.
+@export("studio_look_at")
+pub fn look_at(handle: u64, place: [f64], mut out: [f64]) -> i32 {
+    if place.len() != PLACE_VALUES || out.len() != STOP_VALUES { return BAD_REQUEST }
+    let to = limb.v3(place[0], place[1], place[2])
+    let answer = std.hot.try_with_box_mut<limb.Editor, Option<limb.Stop>>(handle) { mut e => e.look_at(to) } ?? return NO_PROJECT
+    let stop = answer ?? return BAD_REQUEST
+    let _ = write_stop(stop, mut out)
+    OK
+}
+
+/// Writes the place in the world the eyes look at, or one ahead of them while they are not aimed.
+@export("studio_gaze_point")
+pub fn gaze_point(handle: u64, mut out: [f64]) -> i32 {
+    if out.len() != PLACE_VALUES { return BAD_REQUEST }
+    let at = std.hot.try_with_box<limb.Editor, limb.Vec3>(handle) { e => e.gaze_point() } ?? return NO_PROJECT
+    out[0] = at.x
+    out[1] = at.y
+    out[2] = at.z
+    OK
+}
+
+/// OK while the eyes are aimed at a point, BAD_REQUEST when they are not.
+@export("studio_aimed")
+pub fn aimed(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.doc.gaze.is_some() }) }

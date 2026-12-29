@@ -110,6 +110,11 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     /** Lets each eye turn alone, or joins them: both then look the way eye 0, the left one, or 1 does. */
     joinEyes: (together: boolean, eye: number) => stopped(read(STOP_VALUES, (out, count) => core.studio_join_eyes(handle, Number(together), eye, out, count))!, catalogue),
     lookAhead: () => stopped(read(STOP_VALUES, (out, count) => core.studio_look_ahead(handle, out, count))!, catalogue),
+    /** Aims both eyes at a place in the world. */
+    lookAt: (place: number[]) => stopped(ask([place], STOP_VALUES, ([at = 0], out, count) => core.studio_look_at(handle, at, PLACE_VALUES, out, count))!, catalogue),
+    /** The place both eyes look at, or one ahead of them while they are not aimed. */
+    gazePoint: () => read(PLACE_VALUES, (out, count) => core.studio_gaze_point(handle, out, count))!,
+    aimed: () => core.studio_aimed(handle) === OK,
     eyesTogether: () => core.studio_eyes_together(handle) === OK,
     /** Gives each side the pose of the other. `shortened` are the movements that go less far to the other side. */
     mirror() {

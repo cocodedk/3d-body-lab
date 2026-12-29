@@ -25,6 +25,9 @@ export interface Exports extends WebAssembly.Exports {
   studio_reset_pose(handle: bigint, out: number, count: number): number
   studio_join_eyes(handle: bigint, together: number, eye: number, out: number, count: number): number
   studio_look_ahead(handle: bigint, out: number, count: number): number
+  studio_look_at(handle: bigint, place: number, placeCount: number, out: number, count: number): number
+  studio_gaze_point(handle: bigint, out: number, count: number): number
+  studio_aimed(handle: bigint): number
   studio_eyes_together(handle: bigint): number
   studio_mirror(handle: bigint, out: number, count: number): number
   studio_needs_extended(handle: bigint, motion: number): number

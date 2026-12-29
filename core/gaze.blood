@@ -3,8 +3,8 @@ namespace limb
 // The two eyes look the same way unless the artist takes them apart. A sideways angle counts away from the nose, so in parallel
 // eyes one is the opposite of the other.
 
-priv const EYE_SIDE: str = "eye-side"
-priv const EYE_LIFT: str = "eye-lift"
+pub const EYE_SIDE: str = "eye-side"
+pub const EYE_LIFT: str = "eye-lift"
 
 pub fn is_eye(joint: str) -> bool { joint.starts_with("Eye") }
 
@@ -19,9 +19,11 @@ priv fn Editor.align_eyes(e: Editor, mut angles: Vec<f64>, side: str) {
     }
 }
 
-/// After an eye has turned the other follows, unless they are apart.
+/// After the artist has turned an eye, the other follows unless they are apart. That ends an aim.
 pub fn Editor.follow_eye(e: Editor, mut to: Doc, motion: u64) {
-    if to.eyes_apart || !is_eye(e.motions[motion].joint) { return }
+    if !is_eye(e.motions[motion].joint) { return }
+    to.gaze = .None
+    if to.eyes_apart { return }
     e.align_eyes(mut to.angles, if e.motions[motion].id.ends_with(SIDES[0]) { SIDES[0] } else { SIDES[1] })
 }
 
@@ -35,6 +37,7 @@ pub fn Editor.eyes_parallel(e: Editor, d: Doc) -> bool {
 pub fn Editor.join_eyes(mut e: Editor, together: bool, side: str) -> Stop {
     let to = e.doc.clone()
     to.eyes_apart = !together
+    to.gaze = .None
     if together { e.align_eyes(mut to.angles, side) }
     e.go(move to)
 }
@@ -43,6 +46,7 @@ pub fn Editor.join_eyes(mut e: Editor, together: bool, side: str) -> Stop {
 pub fn Editor.look_ahead(mut e: Editor) -> Stop {
     let to = e.doc.clone()
     to.eyes_apart = false
+    to.gaze = .None
     for i in 0..e.motions.len() { if is_eye(e.motions[i].joint) { to.angles[i] = 0.0 } }
     e.go(move to)
 }
