@@ -37,10 +37,10 @@ pub fn Editor.begin(mut e: Editor) {
 /// None for an unknown movement or a number that is not finite.
 pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> {
     if motion >= e.motions.len() { return .None }
-    if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
     let applied = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees)
     let .Some(a) = applied else { return .None }
     let before = e.doc.angles[motion]
+    if e.locked(motion) { return .Some(Applied { requested: degrees, value: before, stop: .Locked }) }
     e.doc.angles[motion] = a.value
     let .Some(rule) = broken_rule(e.rules, e.motions, e.doc.angles) else { return applied }
     e.doc.angles[motion] = before

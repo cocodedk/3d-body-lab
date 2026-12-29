@@ -1,6 +1,6 @@
 namespace limb
 
-/// The frame one movement turns in, and the way the limb points across its axis with that movement at zero.
+/// The frame one movement turns in, its axis at length one, and the way the limb points across its axis with that movement at zero.
 @derive(Eq, Show)
 priv struct Hinge { joint: Frame, axis: Vec3, resting: Vec3 }
 
@@ -9,6 +9,7 @@ priv fn Editor.hinge(e: Editor, motion: u64) -> Option<Hinge> {
     let bones = bones(e.doc.shape)
     let at = bone_number(bones, e.motions[motion].joint) ?? return .None
     let m = e.motions[motion]
+    let axis = m.axis.times(1.0 / m.axis.length())
     let before = joint_turn(m.joint, e.motions, e.doc.angles, m.order)
     let place = Frame { at: bones[at].offset, turn: before }
     let joint = if bones[at].parent is .Some(p) { e.frames()[p].child(place) } else { place }
@@ -16,17 +17,17 @@ priv fn Editor.hinge(e: Editor, motion: u64) -> Option<Hinge> {
     let own = Quat.about(m.axis, e.doc.angles[motion]) ?? NO_TURN
     let after = before.times(own).back().times(joint_turn(m.joint, e.motions, e.doc.angles, ALL_TURNS))
     let way = after.turn(middle_child(bones, at))
-    let limb = across(way, m.axis)
-    let resting = if limb.length() < MIN_ACROSS_SHARE * way.length() { across(after.turn(FACING), m.axis) } else { limb }
-    .Some(Hinge { joint, axis: m.axis, resting })
+    let limb = across(way, axis)
+    let resting = if limb.length() < MIN_ACROSS_SHARE * way.length() { across(after.turn(FACING), axis) } else { limb }
+    .Some(Hinge { joint, axis, resting })
 }
 
 /// A limb almost in line with the axis shows no turning; the way the body faces does.
-priv const MIN_ACROSS_SHARE: f64 = 0.2
+priv const MIN_ACROSS_SHARE: f64 = 0.07
 priv const FACING: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 }
 
-/// The part of `way` at a right angle to an axis.
-priv fn across(way: Vec3, axis: Vec3) -> Vec3 { way.minus(axis.times(way.dot(axis) / axis.dot(axis))) }
+/// The part of `way` at a right angle to an axis of length one.
+priv fn across(way: Vec3, axis: Vec3) -> Vec3 { way.minus(axis.times(way.dot(axis))) }
 
 /// Toward the middle one of the bones that hang from a joint: the middle finger, the middle toe.
 priv fn middle_child(bones: [Bone], at: u64) -> Vec3 {

@@ -17,6 +17,7 @@ test "nothing without a NASA range moves until the artist chooses Extended" {
         assert (e.bend(i, m.high.degrees) ?? Applied { requested: 0.0, value: 1.0, stop: .Free }) == Applied { requested: m.high.degrees, value: 0.0, stop: .Locked }
     }
     assert locked == 72 && e.motions.len() - locked == 29
+    assert e.bend(e.movement("index-tip-bend.L") ?? 0, std.f64.NAN).is_none()
     assert e.frames() == before
 }
 
