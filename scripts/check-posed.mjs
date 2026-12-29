@@ -13,7 +13,7 @@ const CLIP = 'LimbPose'
 const CLIP_SECONDS = 1 / 30
 const PLACE = 3
 // The raised arm and the hips are where the studio corrects folds.
-const POSE = { 'elbow-bend.L': 80, 'shoulder-lift.R': 60, 'shoulder-side.L': -120, 'hip-lift.L': 70, 'knee-bend.R': -60 }
+const POSE = { 'elbow-bend.L': 80, 'shoulder-lift.R': 145, 'shoulder-side.L': -120, 'hip-lift.L': 70, 'knee-bend.R': -60 }
 
 globalThis.fetch = async () => new Response(readFileSync('web/public/core.wasm'), { headers: { 'content-type': 'application/wasm' } })
 const editor = openEditor(await loadWasm())

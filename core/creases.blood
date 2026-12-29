@@ -119,22 +119,23 @@ pub fn Crease.pressed(c: Crease, pose: [Frame], posed: [Vec3]) -> Vec<u64> {
     [s.point for s in c.squeezed if posed[s.point].minus(fold.middle).dot(fold.normal) * s.side < c.reach * SOFT]
 }
 
-/// Works one crease into the posed points. `moves` takes each bone from neutral to the pose.
-pub fn Crease.squeeze(c: Crease, points: [SkinPoint], pose: [Frame], moves: [Frame], mut posed: [Vec3]) {
+/// Works a share of one crease into the posed points. `moves` takes each bone from neutral to the pose.
+pub fn Crease.squeeze(c: Crease, points: [SkinPoint], pose: [Frame], moves: [Frame], share: f64, mut posed: [Vec3]) {
     let Fold { middle, normal, across, bend } = c.fold(pose)
-    if bend == 0.0 { return }
+    if bend == 0.0 || share == 0.0 { return }
     let inward = across.unit()
     let soft = c.reach * SOFT * bend
     let left = lesser(LEFT_METRES, soft * MOST_LEFT)
     for s in c.squeezed {
         let p = points[s.point]
         let at = posed[s.point]
-        let inside = s.amount * bend * smoothstep(at.minus(middle).dot(inward), 0.0, c.reach * INSIDE)
-        if inside > 0.0 && s.own.any({ share => share > 0.0 }) { at = at.plus(carried(p.at, s.bones, s.own, moves).minus(at).times(inside)) }
+        let amount = s.amount * share
+        let inside = amount * bend * smoothstep(at.minus(middle).dot(inward), 0.0, c.reach * INSIDE)
+        if inside > 0.0 && s.own.any({ part => part > 0.0 }) { at = at.plus(carried(p.at, s.bones, s.own, moves).minus(at).times(inside)) }
         let away = at.minus(middle).dot(normal) * s.side
         if away < soft {
             let kept = left + (soft - left) * std.f64.exp((away - soft) / (soft - left))
-            at = at.plus(normal.times((kept - away) * s.side * s.amount))
+            at = at.plus(normal.times((kept - away) * s.side * amount))
         }
         posed[s.point] = at
     }

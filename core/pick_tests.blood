@@ -12,7 +12,7 @@ priv fn seen(mut e: Editor, rays: [(Vec3, Vec3)]) -> Vec<str> {
 
 /// Plates of 10 cm, one above the other, each on a bone of its own. The first is at the height of 10 cm.
 priv fn stack(joints: [str]) -> Editor {
-    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
+    let body = bare_body()
     for i in 0..joints.len() {
         let low = 0.1 + i.to_f64() * 0.1
         add_box(mut body, joints[i], v3(0.0, low, 0.0), v3(0.1, low + 0.1, 0.1))

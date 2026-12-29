@@ -31,8 +31,7 @@ test "a movement that goes less far to the other side stops there and is named" 
 }
 
 test "a mirrored pose may pass where a movement could not, but parts that would touch in it change nothing" {
-    let rest = world_frames(template(NEUTRAL), [], [])
-    let body = Body { points: [], corners: [], parts: [], rest, creases: [], groins: [] }
+    let body = bare_body()
     // Turned forward, each wrist carries a block to the height of the elbow. Only a plate at the right one is in the way.
     add_box(mut body, "Wrist.L", v3(0.185, 0.815, -0.005), v3(0.195, 0.825, 0.005))
     add_box(mut body, "Wrist.R", v3(-0.195, 0.815, -0.005), v3(-0.185, 0.825, 0.005))

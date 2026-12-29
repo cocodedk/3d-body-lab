@@ -18,7 +18,7 @@ test "when parts would touch in the reset pose, nothing changes and every end st
     turn(mut e, "elbow-bend.L", 90.0)
     assert e.keep("Wrist.L", true) == .Some(.Free)
     // With the arm hanging, the block on the wrist would stand in this one.
-    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
+    let body = bare_body()
     add_box(mut body, "Wrist.L", v3(0.18, 0.81, -0.01), v3(0.2, 0.83, 0.01))
     add_box(mut body, "Chest", v3(0.185, 0.7, -0.005), v3(0.195, 0.9, 0.005))
     e.wear(NEUTRAL, body)
