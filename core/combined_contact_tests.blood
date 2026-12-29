@@ -1,0 +1,58 @@
+namespace limb
+
+// A hand that is led, a hand that is kept and a changed measurement, each with something in the way. The block on the left wrist and
+// the plate that hangs from the chest in front of it are those of `block_and_plate`.
+
+priv fn touches(stop: Stop) -> bool { match stop { .Touch { .. } => true, _ => false } }
+
+/// The movements that differ, by name.
+priv fn turned_between(e: Editor, a: Doc, b: Doc) -> Vec<str> { [e.motions[i].id.clone() for i in 0..e.motions.len() if a.angles[i] != b.angles[i]] }
+
+test "a hand led to a place behind an obstacle stops in front of it and does not go around" {
+    let e = dressed()
+    let start = e.doc.clone()
+    let behind = v3(0.19, 0.88, 0.35)
+    // At once it is all or nothing.
+    let blocked = match led(mut e, "Wrist.L", behind).stop { .Blocked { .. } => true, _ => false }
+    assert blocked && e.doc == start
+    e.begin()
+    assert touches(led(mut e, "Wrist.L", behind).stop)
+    let held = place(e, "Wrist.L").at
+    assert held.z > 0.1 && held.z < 0.2
+    for id in turned_between(e, start, e.doc) { assert id == "shoulder-lift.L" || id == "shoulder-side.L" || id == "elbow-bend.L" }
+    // More of the same drag does not bring it past.
+    for _again in 0..5 { let _ = led(mut e, "Wrist.L", behind) }
+    assert place(e, "Wrist.L").at.z < 0.2
+    // Back is always free.
+    assert led(mut e, "Wrist.L", v3(0.19, 0.84, 0.05)).stop == .Free
+    e.cancel()
+    assert e.doc == start
+}
+
+test "with a kept hand, a leaning torso and a wider chest stop at the first touch and the hand is not released" {
+    // Leaning forward swings the plate, which hangs below the waist, back toward a hand behind it. A wider chest pushes it
+    // toward a hand in front of it, which got there over its upper edge.
+    let behind = [v3(0.19, 0.86, 0.14)]
+    let over = [v3(0.19, 1.04, 0.14), v3(0.19, 1.04, 0.24), v3(0.19, 0.9, 0.215)]
+    for lean in [true, false] {
+        let e = dressed()
+        let way: [Vec3] = if lean { behind } else { over }
+        for point in way { assert led(mut e, "Wrist.L", point).stop == .Free }
+        assert e.keep("Wrist.L", true) == .Some(.Free)
+        let (start, at) = (e.doc.clone(), place(e, "Wrist.L").at)
+        let (bend, girth) = (e.movement("torso-bend") ?? 0, e.control("chest-girth") ?? 0)
+        e.begin()
+        let last = Applied { requested: 0.0, value: 0.0, stop: .Free }
+        for i in 1..=45 {
+            if last.stop != .Free { continue }
+            last = (if lean { e.bend(bend, 0.0 - i.to_f64(), false) } else { e.reshape(girth, start.shape[girth] + i.to_f64() * 0.01, false) }) ?? last
+        }
+        assert touches(last.stop)
+        assert place(e, "Wrist.L").at.minus(at).length() <= IN_PLACE_METRES && e.doc.kept == start.kept
+        // Only what was asked for and the arm that makes up for it.
+        for id in turned_between(e, start, e.doc) { assert (lean && id == "torso-bend") || id == "shoulder-lift.L" || id == "shoulder-side.L" || id == "elbow-bend.L" }
+        for c in 0..start.shape.len() { assert start.shape[c] == e.doc.shape[c] || (!lean && c == girth) }
+        e.cancel()
+        assert e.doc == start
+    }
+}
