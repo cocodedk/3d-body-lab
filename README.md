@@ -32,7 +32,7 @@ After each probe run its edit test, P03 or P04. Use P05 to record the results or
 
 ## Critical decisions
 
-- **Can the artist stay in control?** Use [controls beside the selected part](docs/studio.md#controls-within-reach). Never move another limb, enable symmetry or change a profile to get past a stop.
+- **Can the artist stay in control?** Use [controls beside the picture](docs/studio.md#controls-within-reach). Never move another limb, enable symmetry or change a profile to get past a stop.
 - **Can the rig travel?** Test a weighted limb with a moving finger through both tools before finalizing the body topology. [Bloodshot source review](docs/files.md#bloodshot-source-review) identifies separate static and character paths.
 - **Which axes have evidence?** Start with the unsuited NASA profile. Keep unsupported movements visibly separate. [Motion coverage](docs/motion.md#coverage-and-release) defines when the original all-limb requirement can be claimed.
 - **What happens when an edit conflicts with a pin?** [Pin rules and reshape previews](docs/studio.md#pinned-limbs) define what the artist sees before committing.

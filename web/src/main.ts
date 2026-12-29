@@ -2,7 +2,6 @@ import { makeBodies, type Bodies } from './body'
 import { makeBodyChoice } from './body-choice'
 import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
-import { dock } from './dock'
 import { grab, handleGrip, pointGrip } from './drag'
 import { editTools } from './edit-tools'
 import { openEditor, type Editor } from './editor'
@@ -89,15 +88,6 @@ async function start() {
 
   const placeOf = (bone: string, frames = editor.frames()) => frames[editor.bones.findIndex(({ joint }) => joint === bone)]!.slice(0, 3)
   const frameSelected = () => viewport.frame(placeOf(selection.joint()), SELECTED_RADIUS_METRES)
-  function placePanel() {
-    if (session.active()) return
-    const frames = editor.frames()
-    // The whole body has no handle; its panel stands clear of the hand.
-    const limbAt = selection.movement() ? figure.handle.position.toArray() : placeOf('Wrist.L', frames)
-    const [joint, limb, middle] = [placeOf(selection.joint(), frames), limbAt, placeOf('Pelvis', frames)].map(viewport.toScreen)
-    dock(element('#panel'), joint!, limb!, middle!, stage.clientWidth, stage.clientHeight)
-  }
-  viewport.onDraw(placePanel)
   const display = makeDisplay(viewport, figure, core, element('#speed'))
   viewport.draw()
 
