@@ -50,6 +50,8 @@ The last joint of each finger and toe stands for its whole chain: a slip in an e
 
 Each forearm has two extra bones, `ForearmMiddle` halfway and `ForearmEnd` at the wrist. They take half and all of the forearm twist, so the skin turns evenly between elbow and hand. They add no movement of their own.
 
+Each shoulder has one, `ShoulderMiddle`, in the joint itself. It takes half of the arm's turn and carries 40% of what the skin of chest and upper arm has in common. Without it a raised arm gets thin at the shoulder, and with 100% the armpit hangs down. The share was chosen by eye.
+
 ## Shared turns
 
 The torso turns at `Spine` and `Chest`, the neck at `Neck` and `Head`. Each joint takes half of the whole turn, about the same line, so the chest and the head end up at exactly the angle the artist set.
@@ -149,7 +151,7 @@ MakeHuman's eyeballs are 15 to 17 mm in radius and stick through the eyelids. Ea
 
 The core works out where every point is in a pose, and the page draws exactly those points. So the surface you see is also the one that is [checked for contact](contact.md#how-the-core-does-it).
 
-Skin that only follows its bones passes through itself on the inside of a deep bend. So each joint of the neck, limbs, fingers and toes has a crease: the plane that halves the bend. On the inside of the bend a point follows only the bones on its own side, and is squeezed toward the plane but never through it. In neutral a crease does nothing.
+Skin that only follows its bones passes through itself on the inside of a deep bend. So each joint of the neck, limbs, fingers and toes has a crease: the plane that halves the bend. On the inside of the bend a point follows only the bones on its own side, and is squeezed toward the plane but never through it. In neutral a crease does nothing. The side of the chest hangs beside the arm, so the crease of a shoulder presses it only as far as it follows the arm.
 
 These places still fold early. The movement stops there:
 
@@ -157,7 +159,10 @@ These places still fold early. The movement stops there:
 - behind the knee, at 98° to 112° of its 125°; the man is clear
 - the groin, when a thigh is lifted: at 42° in the girl, 46° in the man, 70° in the boy, 76° in the woman, 106° in the neutral body
 - between some toes of the woman, the girl and the boy
-- the armpit and the base of the thumb
+- the shoulder, when an arm is lifted straight forward: at 73° in the boy, 74° in the man, 85° in the woman, 103° in the girl, 107° in the neutral body
+- the base of the thumb
+
+On 2026-12-29 pictures of deep bends of the shoulder, elbow, hip and knee were reviewed in all five bodies. The shoulder got thin and pulled a hard fold across the chest, which is corrected. The elbow, the hip and the knee keep their volume. That review was done by Claude, not by an artist.
 
 ## The frozen version
 

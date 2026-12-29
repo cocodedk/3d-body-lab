@@ -2,8 +2,8 @@ namespace limb
 
 /// A joint with its place in the parent's frame while the body stands in neutral.
 ///
-/// A bone takes the turns of the joint it follows, normally its own. A helper bone spreads a twist along a limb: it takes
-/// only the first turn of another joint, whole or halved, and so adds no movement of its own.
+/// A bone takes the turns of the joint it follows, normally its own. A helper bone adds no movement of its own: along a limb
+/// it takes only the first turn of another joint, whole or halved, and in a shoulder half of all its turns.
 @derive(Eq, Show)
 pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3, pub follows: str, pub turns: u64, pub halved: bool, pub growth: Vec3, pub girth: Vec3 }
 

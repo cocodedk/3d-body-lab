@@ -9,6 +9,7 @@ export const WHOLE = 255 // The shares of a point are whole numbers that add up 
 const EVENINGS = 3
 // Measured outward from the shoulder joint: where the upper arm starts to pull, and where it pulls in full.
 const SHOULDER_BLEND_METRES = [-0.03, 0.08]
+const HALFWAY_SHARE = 0.4 // Chosen by eye, with an arm raised to 90 and to 130 degrees.
 
 const addTo = (map, key, value) => map.set(key, (map.get(key) ?? 0) + value)
 
@@ -52,9 +53,25 @@ function withoutCollar(own) {
   return out
 }
 
+/**
+ * Part of what chest and upper arm hold in common follows a bone that takes half the turn. The average of two places that
+ * far apart lies close to the joint, so a raised arm would be thin there. With all of it, the armpit would hang down.
+ */
+function halfway(own) {
+  for (const side of SIDES) {
+    const [chest = 0, arm = 0] = [own.get('Chest'), own.get(`Shoulder.${side}`)]
+    const common = Math.min(chest, arm) * HALFWAY_SHARE
+    if (!common) continue
+    own.set('Chest', chest - common)
+    own.set(`Shoulder.${side}`, arm - common)
+    own.set(`ShoulderMiddle.${side}`, common * 2)
+  }
+  return own
+}
+
 /** At most four joints, in whole shares that add up to WHOLE. What rounding leaves over goes to the largest. */
 export function rounded(own) {
-  const top = [...withoutCollar(own)].filter(([, share]) => share > 0).toSorted((a, b) => b[1] - a[1]).slice(0, MOST_JOINTS)
+  const top = [...halfway(withoutCollar(own))].filter(([, share]) => share > 0).toSorted((a, b) => b[1] - a[1]).slice(0, MOST_JOINTS)
   const sum = top.reduce((total, [, share]) => total + share, 0)
   const whole = top.map(([joint, share]) => [joint, Math.round((share / sum) * WHOLE)])
   whole[0][1] += WHOLE - whole.reduce((total, [, share]) => total + share, 0)
