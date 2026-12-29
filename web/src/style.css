@@ -22,7 +22,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 16px;
   background: var(--panel);
 }
@@ -48,6 +48,7 @@ button, select {
   font: inherit;
   cursor: pointer;
 }
+.bar button, .bar select { padding: 8px 10px; }
 button:hover, select:hover { border-color: var(--light); }
 button[aria-pressed="true"] { border-color: var(--light); background: #2c4742; }
 button:disabled, input:disabled { opacity: 0.42; cursor: default; }

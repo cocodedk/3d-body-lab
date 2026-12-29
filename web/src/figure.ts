@@ -4,14 +4,6 @@ import type { Bodies } from './body'
 import { PLACE_VALUES, type Editor } from './editor'
 
 const COLOURS = { bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82, end: 0x6fb8ff, touch: 0xff5a4d }
-// In the order of the parts of a body: skin, white, iris, pupil, suit.
-const PARTS = [
-  { color: 0xd8c3b0, roughness: 0.75 },
-  { color: 0xf4f2ec, roughness: 0.3 },
-  { color: 0x5b7f95, roughness: 0.3 },
-  { color: 0x0c0f12, roughness: 0.2 },
-  { color: 0x4d6b78, roughness: 0.85 },
-]
 export const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
@@ -22,7 +14,7 @@ export const NO_MOVEMENT = -1
 
 export function makeFigure(editor: Editor, bodies: Bodies) {
   const group = new THREE.Group()
-  const materials = PARTS.map(look => new THREE.MeshStandardMaterial(look))
+  const materials = editor.looks.map(({ colour, roughness }) => new THREE.MeshStandardMaterial({ color: colour, roughness }))
   let selected = NO_MOVEMENT
 
   const arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COLOURS.arc, depthTest: false }))

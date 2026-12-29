@@ -28,6 +28,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_set_camera(handle: bigint, camera: number, cameraCount: number): number
   studio_camera(handle: bigint, out: number, count: number): number
   studio_pack(handle: bigint, surface: number, surfaceBytes: number, out: number, bytes: number): number
+  studio_posed_glb(handle: bigint, out: number, bytes: number): number
   studio_unpack(file: number, fileBytes: number, which: number, out: number, bytes: number): number
   studio_most_file_bytes(): number
   studio_look_at(handle: bigint, place: number, placeCount: number, out: number, count: number): number

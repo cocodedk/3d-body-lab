@@ -40,7 +40,7 @@ pub fn Model.glb(m: Model, skeleton: bool) -> Vec<u8> {
     let joints: Option<u64> = if skeleton { .Some(parts.joints([m.holds[i] for i in order])) } else { .None }
     let weights: Option<u64> = if skeleton { .Some(parts.weights([m.holds[i] for i in order])) } else { .None }
     let rests: Option<u64> = if skeleton { .Some(parts.rests(m.bones)) } else { .None }
-    let indices = parts.indices(order.len())
+    let indices = parts.indices([i.to_u32() for i in 0..order.len()])
     let marks = [Vertex { name: k.name.clone(), vertex: order.find_index({ i => i == k.point }) ?? 0 } for k in m.marks]
     let nodes: Vec<Node> = [Node { name: "Arm", mesh: .Some(0), skin: if skeleton { .Some(0) } else { .None }, children: [], translation: [] }]
     let skins: Vec<Rig> = []
@@ -56,7 +56,7 @@ pub fn Model.glb(m: Model, skeleton: bool) -> Vec<u8> {
         meshes: [Mesh {
             name: "Arm"
             primitives: [Primitive { attributes: Attributes { POSITION: position, NORMAL: normal, JOINTS_0: joints, WEIGHTS_0: weights }, indices, material: 0 }]
-            extras: Extras { landmarks: marks }
+            extras: .Some(Extras { landmarks: marks })
         }]
         materials: [Material { name: "Skin", pbrMetallicRoughness: Metal { baseColorFactor: [0.8, 0.55, 0.42, 1.0], metallicFactor: 0.0, roughnessFactor: 0.8 } }]
         skins

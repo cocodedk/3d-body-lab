@@ -135,3 +135,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | G11 | On 2026-12-29 on the page: new and opened projects are added, none is replaced. With unsaved work a question comes first, and Cancel keeps the edit |
 | G12 | On 2026-12-29: Saving, Saved and two kinds of Not saved were seen, and a tab that could not save downloaded its own edit |
 | K02 | On 2026-12-29 in Chromium with WEBGL_lose_context: the picture came back by itself and equal, and an edit made while it was gone was there afterwards and after a reload |
+| H01 | On 2026-12-29: fixtures/arm-landmarks.json has positions, joints, weights and material worked out by hand, and scripts/check-exchange.sh finds them all in the file |
+| H02 | scripts/check-exchange.sh on 2026-12-29: all five bodies posed, 0 validator errors and warnings, every point, triangle and colour as on the page. A file from the page opened in Blender |

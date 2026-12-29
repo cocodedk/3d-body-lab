@@ -1,0 +1,29 @@
+namespace limb
+
+/// How a part of a body looks, on the page and in a file. The colour is what a screen shows: red, green and blue of one byte each.
+@derive(Eq, Show, std.Json)
+pub struct Look { pub name: str, pub colour: u32, pub roughness: f64 }
+
+/// In the order of `Body.parts`.
+pub fn looks() -> Vec<Look> {
+    [
+        Look { name: "Skin", colour: 0xD8C3B0, roughness: 0.75 },
+        Look { name: "White of the eyes", colour: 0xF4F2EC, roughness: 0.3 },
+        Look { name: "Iris", colour: 0x5B7F95, roughness: 0.3 },
+        Look { name: "Pupil", colour: 0x0C0F12, roughness: 0.2 },
+        Look { name: "Suit", colour: 0x4D6B78, roughness: 0.85 },
+    ]
+}
+
+/// A file holds a colour by how much light it sends back, not by what a screen shows.
+pub fn Look.material(look: Look) -> Material {
+    let light = [linear((look.colour >> shift) & 0xFF) for shift in [16u32, 8, 0]]
+    light.push(1.0)
+    Material { name: look.name.clone(), pbrMetallicRoughness: Metal { baseColorFactor: light, metallicFactor: 0.0, roughnessFactor: look.roughness } }
+}
+
+/// The curve of the sRGB standard.
+priv fn linear(shown: u32) -> f64 {
+    let c = shown.to_f64() / 255.0
+    if c <= 0.04045 { c / 12.92 } else { std.f64.pow((c + 0.055) / 1.055, 2.4) }
+}

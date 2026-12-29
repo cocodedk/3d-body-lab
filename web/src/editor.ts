@@ -16,6 +16,8 @@ export interface Bone { joint: string; parent: number | null }
  * size is counted in. */
 export interface Control { id: string; joint: string; unit: 'Metres' | 'Share'; low: number; high: number; start: number }
 export interface BodyFacts { id: string; child: boolean; controls: Control[] }
+/** How one part of every body looks, in the order of the parts. */
+export interface Look { name: string; colour: number; roughness: number }
 export type Touching = [string, string]
 /** What held a request back. `rule` names what refused a whole pose; the joint then stays where it was. `touching` has the
  * bones of two parts that touch: a drag stops there, and any other change is blocked and changes nothing. `kept` has the ends
@@ -50,7 +52,7 @@ export function openEditor(wasm: Wasm) {
   const { core, lend, read, readText } = wasm
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
-  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[] }
+  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[]; looks: Look[] }
   const boneCount = catalogue.bones.length
   const applied = (numbers: number[] | null): Applied | null => numbers && { value: numbers[0]!, ...stopped(numbers.slice(1), catalogue) }
   /** Lends lists of numbers to the core and reads the numbers it answers with; null when it refuses. */

@@ -68,8 +68,8 @@ pub fn Parts.rests(mut p: Parts, bones: [Bone]) -> u64 {
     p.add(start, move plain(FLOAT, bones.len(), "MAT4"), .None)
 }
 
-pub fn Parts.indices(mut p: Parts, count: u64) -> u64 {
+pub fn Parts.indices(mut p: Parts, all: [u32]) -> u64 {
     let start = p.bytes.len()
-    for i in 0..count { p.bytes.push_u32_le(i.to_u32()) }
-    p.add(start, move plain(INDEX, count, "SCALAR"), .Some(INDICES))
+    for i in all { p.bytes.push_u32_le(i) }
+    p.add(start, move plain(INDEX, all.len(), "SCALAR"), .Some(INDICES))
 }
