@@ -51,7 +51,7 @@ export function makeSelection({ list, find, nothing }: Parts, rows: Row[], sessi
     selected = joint
     sections.forEach(section => section.show(joint))
     list.value = joint
-    panel.show(joint, rows.filter(row => row.joint === joint || row.id === swing), [alsoHere([joint, ...others]), ...sections.map(({ element }) => element)], use)
+    panel.show(joint, [...rows.filter(row => row.joint === joint), ...rows.filter(row => row.id === swing)], [alsoHere([joint, ...others]), ...sections.map(({ element }) => element)], use)
     give(movements.find(row => row.joint === joint))
   }
 

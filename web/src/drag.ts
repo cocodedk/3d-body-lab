@@ -1,4 +1,5 @@
 // Dragging in the 3D view: a joint by its handle, a hand, a foot or the gaze by its point. The core turns the pointer into degrees and places.
+import { ARC_RADIUS_METRES } from './figure'
 import type { Panel } from './panel'
 import type { Point } from './place-fields'
 import type { Session } from './session'
@@ -65,7 +66,7 @@ export function handleGrip(session: Session, panel: Panel, selected: () => Row |
       const row = selected()!
       let asked = session.editor.values().angles[row.index]!
       return ({ eye, toward }) => {
-        const degrees = session.editor.point(row.index, eye, toward, asked)
+        const degrees = session.editor.point(row.index, ARC_RADIUS_METRES, eye, toward, asked)
         if (degrees === null) return
         asked = degrees
         panel.ask(row, degrees * row.scale, 'set')

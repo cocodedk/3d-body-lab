@@ -22,7 +22,7 @@ test "pointing at a handle asks for the angle the joint has, for every movement 
     let e = posed_arm()
     let eye = v3(3.0, 2.0, 5.0)
     for i in 0..e.motions.len() {
-        let asked = e.pointed(i, eye, handle_at(e, i).minus(eye), e.doc.angles[i])
+        let asked = e.pointed(i, 0.2, eye, handle_at(e, i).minus(eye), e.doc.angles[i])
         assert asked is .Some(degrees) && (degrees - e.doc.angles[i]).abs() < 0.001
     }
 }
@@ -45,4 +45,53 @@ test "the handle sits on the limb even after the joint has turned about another 
         let handle = handle_at(e, e.movement("shoulder-side$side") ?? e.motions.len()).minus(shoulder)
         assert near(handle, limb.times(0.2 / limb.length()))
     }
+}
+
+/// What the elbow is asked for when the pointer moves from its handle by `by`, in steps of a tenth.
+priv fn pulled(mut e: Editor, eye: Vec3, by: Vec3) -> Vec<f64> {
+    let elbow = e.movement("elbow-bend.L") ?? 0
+    let from = handle_at(e, elbow)
+    let asked = e.doc.angles[elbow]
+    let all: Vec<f64> = []
+    for i in 1..=10 {
+        asked = e.pointed(elbow, 0.2, eye, from.plus(by.times(i.to_f64() / 10.0)).minus(eye), asked) ?? std.f64.NAN
+        all.push(asked)
+    }
+    all
+}
+
+test "seen edge-on, an elbow does not jump when its handle is pulled to the side, and follows it up and down" {
+    for (start, z) in [(0.0f64, 4.0f64), (60.0, 4.0), (0.0, -4.0), (60.0, -4.0)] {
+        let e = Editor.new()
+        turn(mut e, "elbow-bend.L", start)
+        let eye = place(e, "Elbow.L").at.plus(v3(0.0, 0.0, z))
+        for x in [-0.06f64, 0.06] {
+            for asked in pulled(mut e, eye, v3(x, 0.0, 0.0)) { assert (asked - start).abs() < 3.0 }
+        }
+        let up = pulled(mut e, eye, v3(0.0, 0.05, 0.0))
+        let last = start
+        for asked in up {
+            assert asked > last && asked - last < 30.0
+            last = asked
+        }
+    }
+}
+
+test "a pointer past the end of a range asks for a little more, and never for the other end" {
+    let e = Editor.new()
+    let elbow = e.movement("elbow-bend.R") ?? 0
+    let high = e.motions[elbow].high.degrees
+    let joint = place(e, "Elbow.R").at
+    let eye = joint.plus(v3(-5.0, 0.0, 0.0))
+    let asked = 0.0
+    // Once around the elbow, seen from its side.
+    for i in 0..=34 {
+        let turned = Quat.about(v3(-1.0, 0.0, 0.0), i.to_f64() * 10.0) ?? NO_TURN
+        let next = e.pointed(elbow, 0.2, eye, joint.plus(turned.turn(v3(0.0, -0.2, 0.0))).minus(eye), asked) ?? std.f64.NAN
+        if i.to_f64() * 10.0 <= high { assert (next - i.to_f64() * 10.0).abs() < 0.01 }
+        if i == 16 { assert next == high + 1.0 }
+        assert next >= asked - 0.01 || i > 30
+        asked = next
+    }
+    assert e.pointed(elbow, 0.2, eye, v3(0.0, 0.0, 0.0), 0.0).is_none() && e.pointed(e.motions.len(), 0.2, eye, v3(1.0, 0.0, 0.0), 0.0).is_none()
 }
