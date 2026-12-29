@@ -49,7 +49,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     return result
   }
 
-  const change = (kind: Kind, index: number, value: number, linked: boolean) => (kind === 'motion' ? editor.bend(index, value) : editor.reshape(index, value, linked))
+  const change = (kind: Kind, index: number, value: number, linked: boolean) => (kind === 'motion' ? editor.bend(index, value, linked) : editor.reshape(index, value, linked))
 
   /** Ends a drag first, so the change is an undo step of its own. */
   function alone<T>(make: () => T) {
@@ -67,7 +67,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       active = true
       editor.begin()
     },
-    /** With `linked` a measurement takes the other side along. */
+    /** With `linked` the other side comes along. */
     set(kind: Kind, index: number, value: number, linked: boolean): Applied | null {
       const applied = change(kind, index, value, linked)
       show()

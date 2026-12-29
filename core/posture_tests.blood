@@ -1,7 +1,7 @@
 namespace limb
 
 priv fn asked(mut e: Editor, id: str, degrees: f64) -> Applied {
-    e.bend(e.movement(id) ?? e.motions.len(), degrees) ?? Applied { requested: degrees, value: std.f64.NAN, stop: .Free }
+    e.bend(e.movement(id) ?? e.motions.len(), degrees, false) ?? Applied { requested: degrees, value: std.f64.NAN, stop: .Free }
 }
 
 priv fn refused(e: Editor, a: Applied, rule: str) -> bool {

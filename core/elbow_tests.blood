@@ -6,7 +6,7 @@ priv fn place(e: Editor, joint: str) -> Frame { e.frames()[bone_number(template(
 
 /// Bends a movement by name. An unknown name must not pass as a body at rest.
 priv fn turn(mut e: Editor, id: str, degrees: f64) {
-    let applied = e.bend(e.movement(id) ?? e.motions.len(), degrees)
+    let applied = e.bend(e.movement(id) ?? e.motions.len(), degrees, false)
     assert applied.is_some()
 }
 
@@ -33,7 +33,7 @@ test "every movement in the catalogue is valid and turns a known joint" {
 test "an angle that is not a number is refused and changes nothing" {
     let e = bent(73.0)
     let before = e.doc.clone()
-    assert e.bend(0, std.f64.INFINITY).is_none()
+    assert e.bend(0, std.f64.INFINITY, false).is_none()
     assert e.doc == before
 }
 

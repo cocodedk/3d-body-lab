@@ -62,9 +62,9 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     redo: () => core.studio_redo(handle) === OK,
     canUndo: () => core.studio_can_undo(handle) === OK,
     canRedo: () => core.studio_can_redo(handle) === OK,
-    bend: (motion: number, degrees: number) =>
-      applied(read(APPLIED_VALUES, (out, count) => core.studio_bend(handle, motion, degrees, out, count))),
-    /** With `linked` the other side takes the same change. */
+    /** With `linked` the other side takes the same change, here and in `reshape`. */
+    bend: (motion: number, degrees: number, linked: boolean) =>
+      applied(read(APPLIED_VALUES, (out, count) => core.studio_bend(handle, motion, degrees, Number(linked), out, count))),
     reshape: (control: number, value: number, linked: boolean) =>
       applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, value, Number(linked), out, count))),
     /** From the crown to the lower sole in neutral, in metres. */

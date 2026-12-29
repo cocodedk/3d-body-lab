@@ -83,8 +83,8 @@ function controlRow({ id, joint, unit }: Control, index: number, { bodies, body,
 /** Everything an artist can change, joint by joint. */
 export const allRows = (editor: Editor) => [...editor.motions.map(motionRow), ...editor.bodies[0]!.controls.map((control, index) => controlRow(control, index, editor))]
 
-/** True for a measurement that each side has for itself. */
-export const hasSides = ({ kind, id }: Row) => kind === 'control' && baseOf(id) !== id
+/** True for what Link sides changes on both sides. The core leaves the eyes out. */
+export const hasSides = ({ joint, id }: Row) => baseOf(id) !== id && !joint.startsWith('Eye')
 
 export const heightText = (metres: number) =>
   `Height: ${(metres * CENTIMETRES).toFixed(1)} cm, from the top of the head to the lower sole when the body stands straight. The size and the lengths of the torso and the legs change it.`
