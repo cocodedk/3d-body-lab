@@ -75,3 +75,15 @@ pub fn surface(handle: u64, mut out: [f32]) -> i32 {
     }
     OK
 }
+
+/// Writes where two parts met when that stopped the last change. BAD_REQUEST when nothing touched.
+@export("studio_touched")
+pub fn touched(handle: u64, mut out: [f64]) -> i32 {
+    if out.len() != PLACE_VALUES { return BAD_REQUEST }
+    let answer = std.hot.try_with_box<limb.Editor, Option<limb.Vec3>>(handle) { e => e.touched } ?? return NO_PROJECT
+    let at = answer ?? return BAD_REQUEST
+    out[0] = at.x
+    out[1] = at.y
+    out[2] = at.z
+    OK
+}

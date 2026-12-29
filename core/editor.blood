@@ -13,6 +13,8 @@ pub struct Editor {
     priv before: Option<Doc>
     priv undone: Vec<Doc>
     priv done: Vec<Doc>
+    /// Where two parts met when that last stopped a change. A change that nothing touched has none, nor has another body.
+    pub touched: Option<Vec3>
     /// The surface of each body, once it has been given.
     pub skins: Vec<Option<Skin>>
 }
@@ -20,7 +22,7 @@ pub struct Editor {
 pub fn Editor.new() -> Editor {
     let motions = movements()
     let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false, lift: 0.0, kept: [.None for _e in ENDS] }
-    Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], skins: [.None for _b in 0..BODIES.len()] }
+    Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], touched: .None, skins: [.None for _b in 0..BODIES.len()] }
 }
 
 /// Where a movement sits in the list.
@@ -44,6 +46,7 @@ pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64, linked: bool) -> Op
     // The same change outward would make the eyes look apart.
     let other: Option<u64> = if linked && !e.motions[motion].joint.starts_with("Eye") { other_side([m.id.clone() for m in e.motions], motion) } else { .None }
     let .Some(a) = change_sides(mut to.angles, motion, other, degrees, [(m.low.degrees, m.high.degrees) for m in e.motions]) else { return .None }
+    e.touched = .None
     if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
     let stop = e.go(move to)
     .Some(if stop == .Free { a } else { Applied { requested: degrees, value: e.doc.angles[motion], stop } })
@@ -135,6 +138,7 @@ pub fn Editor.can_redo(e: Editor) -> bool { !e.undone.is_empty() }
 /// One step back. An open drag is cancelled first.
 pub fn Editor.undo(mut e: Editor) -> bool {
     e.cancel()
+    e.touched = .None
     let doc = e.done.pop() catch { NotFound { .. } => return false }
     e.undone.push(std.mem.replace(mut e.doc, move doc))
     true
@@ -142,6 +146,7 @@ pub fn Editor.undo(mut e: Editor) -> bool {
 
 pub fn Editor.redo(mut e: Editor) -> bool {
     e.cancel()
+    e.touched = .None
     let doc = e.undone.pop() catch { NotFound { .. } => return false }
     e.done.push(std.mem.replace(mut e.doc, move doc))
     true

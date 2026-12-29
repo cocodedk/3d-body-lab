@@ -18,6 +18,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
   const tell = () => listeners.forEach(listener => listener())
 
   function show() {
+    figure.mark(editor.touched())
     figure.bend()
     redraw()
     tell()
@@ -64,6 +65,11 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     active: () => active,
     status: () => status,
     onChange: (listener: () => void) => { listeners.push(listener) },
+    /** Takes the mark of a touch out of the picture, when nothing on the page speaks of it any more. */
+    unmark() {
+      figure.mark(null)
+      redraw()
+    },
     /** Starts a drag; one drag is one undo step however many values it passes. */
     start() {
       active = true
@@ -94,6 +100,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       if (!active) return
       editor.cancel()
       ended(null)
+      session.unmark()
     },
     /** A typed or requested value: all of it or nothing. */
     edit: (kind: Kind, index: number, value: number, linked: boolean) => alone(() => change(kind, index, value, linked)),

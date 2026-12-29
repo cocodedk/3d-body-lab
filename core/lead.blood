@@ -21,6 +21,7 @@ pub fn Editor.lead(mut e: Editor, end: str, target: Vec3) -> Option<Led> {
     let to = e.doc.clone()
     l.lead_in(mut to)
     let stop: Stop = .Free
+    e.touched = .None
     if to != e.doc {
         // The artist moves the end itself, so a kept one takes its place along.
         let kept = to.kept[i].is_some()

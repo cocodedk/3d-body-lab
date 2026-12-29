@@ -100,17 +100,18 @@ function meet([one, other]: Touching, itself: string, each: string) {
   return first === second ? `The skin of the ${first} ${itself}` : `The ${first} and the ${second} ${each}`
 }
 
+const MARKED = ' The red mark shows where.'
 const wouldTouch = (touching: Touching) => meet(touching, 'would press against itself', 'would touch')
 
 function touchText(touching: Touching, value: string) {
   const hint = partOf(touching[0]) === partOf(touching[1]) ? '' : ' To go further, move one of them away first.'
-  return `${meet(touching, 'presses against itself', 'touch')}, so this stops at ${value}.${hint}`
+  return `${meet(touching, 'presses against itself', 'touch')}, so this stops at ${value}.${MARKED}${hint}`
 }
 
 /** What mirroring did besides swapping the sides; empty when nothing went another way. */
 export function mirrorText(rows: Row[], { touching, kept, shortened }: Mirrored, values: number[]) {
   if (kept) return keptText(kept)
-  if (touching) return `${wouldTouch(touching)} in the mirrored pose, so nothing has changed.`
+  if (touching) return `${wouldTouch(touching)} in the mirrored pose, so nothing has changed.${MARKED}`
   const ends = shortened.map(index => {
     const row = rows.find(known => known.kind === 'motion' && known.index === index)!
     return `${jointName(row.joint)}: ${endText(row, Math.round(values[index]! * row.scale))}`
@@ -139,15 +140,15 @@ const FURTHER = ' With Extended under Ranges the upper arm can also turn, which 
 /** Why a hand or a foot is not where it was asked to go; empty when it is. */
 export function leadText(joint: string, { stop, rule, touching, short }: Led, extended: boolean) {
   const part = partOf(joint)
-  if (stop === 'blocked') return `${wouldTouch(touching!)} on the way there, so nothing has changed. Drag the blue point to see how far it goes.`
-  if (stop === 'touch') return `${meet(touching!, 'presses against itself', 'touch')}, so the ${part} stops here.`
+  if (stop === 'blocked') return `${wouldTouch(touching!)} on the way there, so nothing has changed.${MARKED} Drag the blue point to see how far it goes.`
+  if (stop === 'touch') return `${meet(touching!, 'presses against itself', 'touch')}, so the ${part} stops here.${MARKED}`
   if (stop === 'pose') return ruleText(rule)
   if (short < NEAR_METRES) return ''
   return `The ${part} stays ${(short * CENTIMETRES).toFixed(0)} cm from there, because the limb cannot reach it.${extended || !joint.startsWith('Wrist') ? '' : FURTHER}`
 }
 
 export const rangesText = ({ touching, kept }: Stop) =>
-  kept ? keptText(kept) : !touching ? '' : `${wouldTouch(touching)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
+  kept ? keptText(kept) : !touching ? '' : `${wouldTouch(touching)} on the way back to 0°, so nothing has changed.${MARKED} Please change the pose there and try again.`
 export const bodyText = ({ touching, kept }: Stop) =>
   kept ? keptText(kept) : !touching ? '' : `${meet(touching, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
 
@@ -157,7 +158,7 @@ const ruleText = (rule = '') => RULES[baseOf(rule)] ?? 'The body cannot take tha
 export function stopText(row: Row, { stop, rule, touching, kept }: Applied, value: number) {
   if (stop === 'free') return ''
   if (stop === 'kept') return keptText(kept!)
-  if (stop === 'blocked') return `${wouldTouch(touching!)} on the way to this value, so nothing has changed. Drag the slider to see how far it goes.`
+  if (stop === 'blocked') return `${wouldTouch(touching!)} on the way to this value, so nothing has changed.${MARKED} Drag the slider to see how far it goes.`
   if (stop === 'touch') return touchText(touching!, `${value}${row.unit}`)
   if (stop === 'locked') return NEEDS_EXTENDED
   if (stop === 'pose') return ruleText(rule)

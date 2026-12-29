@@ -100,6 +100,8 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     /** Keeps the wrist or the ankle where it is, or lets go of it. */
     keep: (joint: string, on: boolean) => stopped(read(STOP_VALUES, (out, count) => core.studio_keep(handle, ENDS.indexOf(joint), Number(on), out, count))!, catalogue),
     kept: () => ENDS.filter((_, i) => core.studio_kept(handle, i) === OK),
+    /** Where two parts met when that stopped the last change; null when nothing touched. */
+    touched: () => read(PLACE_VALUES, (out, count) => core.studio_touched(handle, out, count)),
     /** Where a pointer takes the point it drags. */
     dragPoint: (ray: number[], through: number[]) =>
       ask([ray, through], PLACE_VALUES, ([from = 0, held = 0], out, count) => core.studio_drag_point(from, RAY_VALUES, held, PLACE_VALUES, out, count)),
