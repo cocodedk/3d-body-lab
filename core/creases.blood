@@ -96,16 +96,29 @@ priv fn share_of(p: SkinPoint, bones: [bool]) -> f64 {
     sum
 }
 
-/// Works one crease into the posed points. `moves` takes each bone from neutral to the pose.
-pub fn Crease.squeeze(c: Crease, points: [SkinPoint], pose: [Frame], moves: [Frame], mut posed: [Vec3]) {
-    let lower = moves[c.joint].turn.turn(c.along)
-    let upper = moves[c.parent].turn.turn(c.along)
+/// How a crease lies in one pose: its middle, the way square to the plane, the way into the bend, and how much of the bend counts.
+@derive(Copy)
+priv struct Fold { middle: Vec3, normal: Vec3, across: Vec3, bend: f64 }
+
+priv fn Crease.fold(c: Crease, pose: [Frame]) -> Fold {
+    let lower = pose[c.joint].turn.turn(c.along)
+    let upper = pose[c.parent].turn.turn(c.along)
     let across = lower.minus(upper)
     let bend = smoothstep(2.0 * std.f64.asin(clamp01(across.length() / 2.0)), 0.0, FULL_BEND)
+    Fold { middle: pose[c.joint].at, normal: lower.plus(upper).unit(), across, bend }
+}
+
+/// The points that lie near enough to the plane to be pressed, in a pose where all the points are at `posed`.
+pub fn Crease.pressed(c: Crease, pose: [Frame], posed: [Vec3]) -> Vec<u64> {
+    let fold = c.fold(pose)
+    [s.point for s in c.squeezed if posed[s.point].minus(fold.middle).dot(fold.normal) * s.side < c.reach * SOFT]
+}
+
+/// Works one crease into the posed points. `moves` takes each bone from neutral to the pose.
+pub fn Crease.squeeze(c: Crease, points: [SkinPoint], pose: [Frame], moves: [Frame], mut posed: [Vec3]) {
+    let Fold { middle, normal, across, bend } = c.fold(pose)
     if bend == 0.0 { return }
     let inward = across.unit()
-    let normal = lower.plus(upper).unit()
-    let middle = pose[c.joint].at
     let soft = c.reach * SOFT * bend
     let left = lesser(LEFT_METRES, soft * MOST_LEFT)
     for s in c.squeezed {

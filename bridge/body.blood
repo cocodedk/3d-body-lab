@@ -3,40 +3,42 @@ namespace bridge
 priv const PLACE_VALUES: u64 = 3
 priv const BODY_SIZES: u64 = 1 + limb.BODY_PARTS
 
-/// Opens the surface of one of the bodies and returns its handle, 0 when the core refuses the file or has no room.
-@export("studio_open_body")
-pub fn open_body(kind: u32, bytes: [u8]) -> u64 {
-    let .Some(body) = (try limb.read_body(kind.to_u64(), bytes)).ok() else { return 0 }
-    match std.hot.try_box_new(body) {
-        .Ok(handle) => handle,
-        .Err(_) => 0,
-    }
+/// Gives the editor the surface of one of the bodies. BAD_REQUEST when the core refuses the file.
+@export("studio_wear")
+pub fn wear(handle: u64, kind: u32, bytes: [u8]) -> i32 {
+    let .Some(body) = (try limb.read_body(kind.to_u64(), bytes)).ok() else { return BAD_REQUEST }
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.wear(kind.to_u64(), body); true })
 }
 
-/// Writes how many points the body has, then how many corners each of its parts has.
+/// Writes how many points a body has, then how many corners each of its parts has.
 @export("studio_body_sizes")
-pub fn body_sizes(body: u64, mut out: [f64]) -> i32 {
+pub fn body_sizes(handle: u64, kind: u32, mut out: [f64]) -> i32 {
     if out.len() != BODY_SIZES { return BAD_REQUEST }
-    let .Some((points, parts)) = std.hot.try_with_box<limb.Body, (u64, Vec<u64>)>(body) { b => (b.points.len(), b.parts.clone()) } else { return NO_PROJECT }
-    out[0] = points.to_f64()
-    for i in 0..limb.BODY_PARTS { out[1 + i] = parts[i].to_f64() }
+    let .Some(.Some(sizes)) = std.hot.try_with_box<limb.Editor, Option<Vec<u64>>>(handle) { e =>
+        let .Some(skin) = e.skins[kind.to_u64()] else { return .None }
+        let all: Vec<u64> = [skin.body.points.len()]
+        for corners in skin.body.parts { all.push(corners) }
+        .Some(all)
+    } else { return NO_PROJECT }
+    for i in 0..sizes.len() { out[i] = sizes[i].to_f64() }
     OK
 }
 
 /// Writes the triangle corners: one part after the other.
 @export("studio_body_corners")
-pub fn body_corners(body: u64, mut out: [u32]) -> i32 {
-    let .Some(corners) = std.hot.try_with_box<limb.Body, Vec<u32>>(body) { b => b.corners.clone() } else { return NO_PROJECT }
+pub fn body_corners(handle: u64, kind: u32, mut out: [u32]) -> i32 {
+    let .Some(.Some(corners)) = std.hot.try_with_box<limb.Editor, Option<Vec<u32>>>(handle) { e =>
+        if e.skins[kind.to_u64()] is .Some(skin) { .Some(skin.body.corners.clone()) } else { .None }
+    } else { return NO_PROJECT }
     if corners.len() != out.len() { return BAD_REQUEST }
     for i in 0..out.len() { out[i] = corners[i] }
     OK
 }
 
-/// Writes where every point of the body is in the pose of the open project, three numbers each.
+/// Writes where every point of the open body is, three numbers each.
 @export("studio_surface")
-pub fn surface(handle: u64, body: u64, mut out: [f32]) -> i32 {
-    let .Some(pose) = std.hot.try_with_box<limb.Editor, Vec<limb.Frame>>(handle) { e => e.frames() } else { return NO_PROJECT }
-    let .Some(posed) = std.hot.try_with_box<limb.Body, Vec<limb.Vec3>>(body) { b => b.posed(pose) } else { return NO_PROJECT }
+pub fn surface(handle: u64, mut out: [f32]) -> i32 {
+    let .Some(.Some(posed)) = std.hot.try_with_box<limb.Editor, Option<Vec<limb.Vec3>>>(handle) { e => e.surface() } else { return NO_PROJECT }
     if posed.len() * PLACE_VALUES != out.len() { return BAD_REQUEST }
     for i in 0..posed.len() {
         let at = posed[i]

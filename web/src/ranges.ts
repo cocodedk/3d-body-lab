@@ -2,12 +2,12 @@
 import { jointName } from './names'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import { rowLabel, type Row } from './words'
+import { rangesText, rowLabel, type Row } from './words'
 
 const NASA_ONLY = 'nasa'
 const EXTENDED = 'extended'
 
-export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, rows: Row[], session: Session) {
+export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, rows: Row[], session: Session, say: (text: string) => void) {
   const { editor } = session
   const chosen = () => (editor.extended() ? EXTENDED : NASA_ONLY)
 
@@ -19,8 +19,17 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
       .map(row => `${jointName(row.joint)}, ${rowLabel(row).toLowerCase()}: ${Number((angles[row.index]! * row.scale).toFixed(1))}°`)
   }
 
+  /** Says what is in the way when a movement cannot go back to zero; empty when all went well. */
+  function choose(extended: boolean) {
+    const { touching } = session.chooseRanges(extended)
+    if (!touching) return ''
+    const problem = rangesText(touching)
+    say(problem)
+    return problem
+  }
+
   function change() {
-    if (list.value === EXTENDED || !losses().length) return session.chooseRanges(list.value === EXTENDED)
+    if (list.value === EXTENDED || !losses().length) return choose(list.value === EXTENDED)
     list.value = EXTENDED
     fill()
     dialog.returnValue = ''
@@ -30,7 +39,7 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
   const fill = () => dialog.querySelector('ul')!.replaceChildren(...losses().map(text => Object.assign(document.createElement('li'), { textContent: text })))
 
   list.addEventListener('change', change)
-  dialog.addEventListener('close', () => { if (dialog.returnValue === NASA_ONLY) session.chooseRanges(false) })
+  dialog.addEventListener('close', () => { if (dialog.returnValue === NASA_ONLY) choose(false) })
   const show = () => {
     list.value = chosen()
     // Undo and outside edits still work behind the question, so its list has to follow, and a question about nothing goes away.
@@ -54,7 +63,8 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
       if (ranges !== NASA_ONLY && ranges !== EXTENDED) return refuse('Unknown ranges.', { ranges: [NASA_ONLY, EXTENDED] })
       const lost = ranges === NASA_ONLY ? losses() : []
       if (lost.length && reset !== true) return refuse('These movements would go back to 0°. Send reset as true to go on.', { would_reset: lost })
-      session.chooseRanges(ranges === EXTENDED)
+      const problem = choose(ranges === EXTENDED)
+      if (problem) return refuse(problem, { ranges: chosen() })
       return { ok: true, ranges: chosen(), reset: lost }
     },
   }

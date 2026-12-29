@@ -1,0 +1,48 @@
+namespace limb
+
+// Boxes on straight ways, through the check the studio uses. The stops are worked out by hand from the box sizes.
+
+/// How much of the way a tip goes from `start` to `end`, seen from where it stands in neutral, while the other box goes
+/// `toward`. The whole way is one step.
+priv fn followed(tip: (Vec3, Vec3), other: (Vec3, Vec3), start: Vec3, end: Vec3, toward: Vec3) -> f64 {
+    let rest = world_frames(template(NEUTRAL), [], [])
+    let body = Body { points: [], corners: [], parts: [], rest: rest.clone(), creases: [] }
+    add_box(mut body, "Wrist.L", tip.0, tip.1)
+    add_box(mut body, "Wrist.R", other.0, other.1)
+    let (left, right) = (bone_number(template(NEUTRAL), "Wrist.L") ?? 0, bone_number(template(NEUTRAL), "Wrist.R") ?? 0)
+    let skin = Skin.new(move body)
+    let meeting = skin.follow(1) { share =>
+        let pose = rest.clone()
+        pose[left].at = rest[left].at.plus(start.toward(end, share))
+        pose[right].at = rest[right].at.plus(toward.times(share))
+        pose
+    }
+    if meeting is .Some(m) { m.share } else { 1.0 }
+}
+
+// "Straight sweep through a 10 mm slab" in docs/verification.md: contact at 40 % of the way, both ends clear.
+test "a fast straight pass stops before a thin slab" {
+    let slab = (v3(0.0, -0.1, -0.1), v3(0.01, 0.1, 0.1))
+    let tip = (v3(-0.022, -0.001, -0.001), v3(-0.02, 0.001, 0.001))
+    let share = followed(tip, slab, STILL, v3(0.05, 0.0, 0.0), STILL)
+    // 0.2 mm before the slab.
+    assert (share - 0.396).abs() < 0.001 && share < 0.4
+}
+
+test "two parts that move toward each other stop before they meet" {
+    let left = (v3(-0.1, 0.0, 0.0), v3(-0.09, 0.01, 0.01))
+    let right = (v3(0.09, 0.0, 0.0), v3(0.1, 0.01, 0.01))
+    // The faces start 180 mm apart and close 400 mm: they would meet at 45 %.
+    let share = followed(left, right, STILL, v3(0.2, 0.0, 0.0), v3(-0.2, 0.0, 0.0))
+    assert share < 0.45 && share > 0.449
+}
+
+test "a part that touches slides along and leaves, and goes no deeper" {
+    let plate = (v3(0.2, 0.0, -0.1), v3(0.4, 0.001, 0.1))
+    // In neutral the tip is 10 mm under the plate; every way starts 0.1 mm under it.
+    let tip = (v3(0.25, -0.012, 0.0), v3(0.252, -0.01, 0.002))
+    let near = v3(0.0, 0.0099, 0.0)
+    assert followed(tip, plate, near, v3(0.02, 0.0099, 0.0), STILL) == 1.0
+    assert followed(tip, plate, near, v3(0.0, 0.0, 0.0), STILL) == 1.0
+    assert followed(tip, plate, near, v3(0.0, 0.03, 0.0), STILL) == 0.0
+}

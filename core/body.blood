@@ -63,8 +63,7 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
 
 /// Where every point is when the bones are at `pose`. This is the surface that is drawn and the one contact is checked on.
 pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
-    // At rest no bone is turned.
-    let moves = [Frame { at: pose[i].at.minus(pose[i].turn.turn(body.rest[i].at)), turn: pose[i].turn } for i in 0..pose.len()]
+    let moves = [body.rest[i].way(pose[i]) for i in 0..pose.len()]
     let posed = [carried(p, p.shares, moves) for p in body.points]
     for crease in body.creases { crease.squeeze(body.points, pose, moves, mut posed) }
     posed

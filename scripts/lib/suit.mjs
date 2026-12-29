@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { markers } from './body-names.mjs'
 import { from } from './fit-body.mjs'
 import { SKIN, vector } from './stand-body.mjs'
-import { openings, pieces } from './stitch.mjs'
+import { mean, middleOf, openings, pieces } from './stitch.mjs'
 
 const SUIT = 'helper-tights'
 // In the mesh's own units of a decimetre: how far beyond an edge the skin starts, and how far above the ankle
@@ -21,9 +21,7 @@ const TRUNK = /^(Pelvis|Spine|Chest)/
 const TRUNK_AND_THIGHS = /^(Pelvis|Spine|Chest|Hip)/
 const ABOVE_WAIST = /^(Spine|Chest)/
 
-const mean = (list, axis) => list.reduce((sum, point) => sum + point[axis], 0) / list.length
 const near = (list, height, reach) => list.filter(([, other]) => Math.abs(other - height) < reach)
-const middleOf = list => [0, 1, 2].map(axis => mean(list, axis))
 
 /** Whether a point follows the wanted joints more than all others. What it follows does not always add up to one. */
 const mostly = (joints, wanted) => [...joints].reduce((sum, [joint, value]) => sum + (wanted.test(joint) ? value : -value), 0) > 0

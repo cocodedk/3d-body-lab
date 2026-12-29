@@ -1,0 +1,145 @@
+namespace limb
+
+/// The surface of a body with boxes around its triangles, so what could touch is found without comparing every pair.
+pub struct Skin { pub body: Body, priv neutral: Vec<Vec3>, priv tree: Tree }
+
+pub fn Skin.new(move body: Body) -> Skin {
+    let neutral = [p.at for p in body.points]
+    let tree = Tree.new(Surface { points: neutral.clone(), corners: body.corners.clone() })
+    Skin { body, neutral, tree }
+}
+
+/// Two triangles that would meet, and the share of the way at which they are still apart.
+@derive(Copy, Eq, Show)
+pub struct Meeting { pub share: f64, pub one: u64, pub other: u64 }
+
+/// Skin that does not move as one stiff piece: it bends, or lies in a crease that opens or closes.
+priv const BENDS: u64 = 0
+
+/// Which stiff piece each triangle and each box belongs to while something moves. Skin of one piece keeps its shape, so it
+/// cannot run into itself.
+pub struct Pieces { pub faces: Vec<u64>, pub boxes: Vec<u64> }
+
+/// Numbers the stiff pieces of a short movement from one pose to another: bones that go the same way are one piece. The
+/// points are at `before` and `after` in the two poses.
+pub fn Skin.pieces(s: Skin, from: [Frame], before: [Vec3], to: [Frame], after: [Vec3]) -> Pieces {
+    let ways: Vec<Frame> = []
+    let numbers: Vec<u64> = []
+    for b in 0..from.len() {
+        let way = from[b].way(to[b])
+        numbers.push(1 + (ways.find_index({ w => w.same_way(way) }) ?? b))
+        ways.push(way)
+    }
+    let points = [piece_of(p, numbers) for p in s.body.points]
+    for c in s.body.creases {
+        if numbers[c.joint] == numbers[c.parent] { continue }
+        // In a movement this short the two ends tell which points it presses.
+        for i in c.pressed(from, before) { points[i] = BENDS }
+        for i in c.pressed(to, after) { points[i] = BENDS }
+    }
+    let faces: Vec<u64> = []
+    for i in 0..s.body.corners.len() / 3 {
+        let at = corners_of(s.body.corners, i)
+        faces.push(joined(joined(points[at[0]], points[at[1]]), points[at[2]]))
+    }
+    s.tree.sorted(move faces)
+}
+
+priv fn joined(a: u64, b: u64) -> u64 { if a == b { a } else { BENDS } }
+
+priv fn piece_of(p: SkinPoint, numbers: [u64]) -> u64 {
+    let piece = numbers[p.bones[0]]
+    for k in 1..p.bones.len() { if p.shares[k] > 0.0 { piece = joined(piece, numbers[p.bones[k]]) } }
+    piece
+}
+
+/// Far below anything that moves the skin.
+priv const SAME: f64 = 0.000000001
+
+priv fn Frame.same_way(a: Frame, b: Frame) -> bool {
+    let (p, q) = (a.turn, b.turn)
+    a.at.minus(b.at).length() < SAME && (p.x - q.x).abs() + (p.y - q.y).abs() + (p.z - q.z).abs() + (p.w - q.w).abs() < SAME
+}
+
+priv fn Tree.sorted(t: Tree, move faces: Vec<u64>) -> Pieces {
+    let boxes = Vec.filled(t.boxes.len(), BENDS)
+    let first = t.leaves - 1
+    for leaf in 0..t.leaves {
+        let (from, to) = t.range(leaf)
+        let piece = faces[t.order[from]]
+        for i in from..to { piece = joined(piece, faces[t.order[i]]) }
+        boxes[first + leaf] = piece
+    }
+    for back in 0..first { boxes[first - 1 - back] = joined(boxes[2 * (first - 1 - back) + 1], boxes[2 * (first - 1 - back) + 2]) }
+    Pieces { faces, boxes }
+}
+
+/// Finds a place where the skin passes through itself.
+pub fn Skin.crossing(mut s: Skin, points: [Vec3]) -> Option<Meeting> {
+    let soft = Pieces { faces: Vec.filled(s.body.corners.len() / 3, BENDS), boxes: Vec.filled(s.tree.boxes.len(), BENDS) }
+    s.tree.fit(s.body.corners, points, points)
+    s.first_meeting(soft, points, points, 0.0)
+}
+
+/// How much of the way two triangles can go before they come nearer than `keep`, looking no further than `far`.
+///
+/// Skin that bends is pressed together in a crease, nearer than any fixed gap, and toes stand that near in neutral. There
+/// only the end counts: they may not cross. The skin is one closed surface, and in a step this short a crossing cannot come and go.
+priv fn Skin.clear_way(s: Skin, one: u64, other: u64, both_bend: bool, before: [Vec3], after: [Vec3], keep: f64, far: f64) -> f64 {
+    let pair = s.pair(one, other, before, after)
+    if !pair.near(keep) { return far }
+    if !both_bend && !pair.joined {
+        let share = pair.clear_share(keep, far)
+        if share >= far || !s.close_at_rest(one, other) { return share }
+    }
+    if pair.end.crosses(pair.other_end) { 0.0 } else { far }
+}
+
+/// The first two triangles that meet while every point goes straight from `before` to `after`.
+pub fn Skin.first_meeting(s: Skin, pieces: Pieces, before: [Vec3], after: [Vec3], keep: f64) -> Option<Meeting> {
+    let t = s.tree
+    let first: Option<Meeting> = .None
+    let clear: f64 = 1.0
+    let waiting: Vec<(u64, u64)> = [(0, 0)]
+    while !waiting.is_empty() {
+        let (i, j) = waiting.pop() catch { NotFound { .. } => return first }
+        if pieces.boxes[i] != BENDS && pieces.boxes[i] == pieces.boxes[j] { continue }
+        if i != j && t.boxes[i].gap2(t.boxes[j]) > keep * keep { continue }
+        let i_leaf = i >= t.leaves - 1
+        let j_leaf = j >= t.leaves - 1
+        if i_leaf && j_leaf {
+            let (from, to) = t.range(i + 1 - t.leaves)
+            let (start, end) = t.range(j + 1 - t.leaves)
+            for a in from..to {
+                let one = t.order[a]
+                if i != j && around(triangle_at(before, s.body.corners, one), triangle_at(after, s.body.corners, one)).gap2(t.boxes[j]) > keep * keep { continue }
+                for b in (if i == j { a + 1 } else { start })..end {
+                    let other = t.order[b]
+                    let (p, q) = (pieces.faces[one], pieces.faces[other])
+                    if p != BENDS && p == q { continue }
+                    let share = s.clear_way(one, other, p == BENDS && q == BENDS, before, after, keep, clear)
+                    if share >= clear { continue }
+                    clear = share
+                    first = .Some(Meeting { share, one, other })
+                    if share == 0.0 { return first }
+                }
+            }
+            continue
+        }
+        if i == j {
+            waiting.push((2 * i + 1, 2 * i + 2))
+            waiting.push((2 * i + 1, 2 * i + 1))
+            waiting.push((2 * i + 2, 2 * i + 2))
+            continue
+        }
+        // Open the larger box.
+        if j_leaf || (!i_leaf && t.boxes[i].size() >= t.boxes[j].size()) {
+            waiting.push((2 * i + 1, j))
+            waiting.push((2 * i + 2, j))
+        } else {
+            waiting.push((i, 2 * j + 1))
+            waiting.push((i, 2 * j + 2))
+        }
+    }
+    first
+}

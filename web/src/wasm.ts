@@ -16,9 +16,9 @@ export interface Exports extends WebAssembly.Exports {
   studio_can_undo(handle: bigint): number
   studio_can_redo(handle: bigint): number
   studio_extended(handle: bigint): number
-  studio_choose_ranges(handle: bigint, extended: number): number
+  studio_choose_ranges(handle: bigint, extended: number, out: number, count: number): number
   studio_body(handle: bigint): number
-  studio_choose_body(handle: bigint, kind: number): number
+  studio_choose_body(handle: bigint, kind: number, out: number, count: number): number
   studio_unverified(handle: bigint, motion: number): number
   studio_bend(handle: bigint, motion: number, degrees: number, out: number, count: number): number
   studio_reshape(handle: bigint, control: number, metres: number, out: number, count: number): number
@@ -29,10 +29,11 @@ export interface Exports extends WebAssembly.Exports {
   studio_catalogue(out: number, bytes: number): number
   studio_save(handle: bigint, out: number, bytes: number): number
   studio_load(handle: bigint, text: number, bytes: number): number
-  studio_open_body(kind: number, file: number, bytes: number): bigint
-  studio_body_sizes(body: bigint, out: number, count: number): number
-  studio_body_corners(body: bigint, corners: number, count: number): number
-  studio_surface(handle: bigint, body: bigint, places: number, count: number): number
+  studio_saved_body(text: number, bytes: number): number
+  studio_wear(handle: bigint, kind: number, file: number, bytes: number): number
+  studio_body_sizes(handle: bigint, kind: number, out: number, count: number): number
+  studio_body_corners(handle: bigint, kind: number, corners: number, count: number): number
+  studio_surface(handle: bigint, places: number, count: number): number
 }
 
 export const OK = 0

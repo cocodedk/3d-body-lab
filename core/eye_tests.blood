@@ -11,7 +11,7 @@ priv fn yawed(degrees: f64) -> Vec3 {
 
 test "a turned head carries each eye and its line of sight once" {
     let e = Editor.new()
-    assert e.choose_ranges(true)
+    assert e.choose_ranges(true) == .Free
     turn(mut e, "neck-turn", 40.0)
     // The neck takes 20 degrees and the head 20 more, all toward +X.
     let head = v3(0.0, 1.49, -0.02).plus(yawed(20.0).times(0.02)).plus(v3(0.0, 0.1, 0.0))
@@ -30,7 +30,7 @@ test "a turned head carries each eye and its line of sight once" {
 
 test "an eye cannot reach two ends at once, and a file cannot make it" {
     let e = Editor.new()
-    assert e.choose_ranges(true)
+    assert e.choose_ranges(true) == .Free
     let lift = e.movement("eye-lift.L") ?? 0
     turn(mut e, "eye-side.L", 28.0)
     // 28 of 35 is four fifths, which leaves three fifths of 22 upward and of 35 downward.

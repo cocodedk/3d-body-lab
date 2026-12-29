@@ -5,7 +5,7 @@ test "another body keeps the pose and the share of a changed length, as one step
     turn(mut e, "elbow-bend.L", 50.0)
     let _ = e.reshape(0, 0.36)
     let before = e.doc.clone()
-    assert e.choose_body(3) && !e.choose_body(3) && !e.choose_body(BODIES.len())
+    assert e.choose_body(3) == .Some(.Free) && e.choose_body(BODIES.len()).is_none()
     assert e.doc.angles == before.angles
     assert e.doc.shape == [forearm_metres(3) * 1.2, forearm_metres(3)]
     let opened = Editor.new()

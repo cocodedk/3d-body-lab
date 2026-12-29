@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { crossings, triangleOf } from './crossings.mjs'
 import { edgesOf } from './stitch.mjs'
+import { folds } from './unfold.mjs'
 
 const LEAST_AREA = 1e-12 // Square metres, twice the area of a triangle.
 const LEAST_LID_GAP_METRES = 0.0003
@@ -29,6 +30,7 @@ export function audit(id, { points, parts }) {
   const flaws = {
     'open edges': openEdges(outside) + openEdges(eyes),
     'flat triangles': [...outside, ...eyes].filter(triangle => triangleOf(places, triangle).getArea() * 2 < LEAST_AREA).length,
+    'folded edges': folds(places, outside).length,
     'crossing triangles': crossings(places, outside).length,
     'eyes too near a lid': gaps.filter(gap => !(gap >= LEAST_LID_GAP_METRES)).length,
   }

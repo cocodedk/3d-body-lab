@@ -2,15 +2,15 @@
 import type { Bodies } from './body'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import { BODIES } from './words'
+import { BODIES, bodyText, NO_BODY } from './words'
 
-export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session: Session, failed: () => void) {
+export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session: Session, say: (text: string) => void) {
   const { editor } = session
   const names = editor.bodies.map(({ id }) => id)
   const chosen = () => names[editor.body()]!
   let wanted = editor.body()
 
-  /** Fetches the body before anything changes. False when it did not load or a later choice came first. */
+  /** Fetches the body before anything changes. Says why when it stays the same; a later choice that came first says nothing. */
   async function choose(kind: number) {
     wanted = kind
     try {
@@ -18,12 +18,15 @@ export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session:
     } catch (error) {
       console.error(error)
       show()
-      failed()
-      return false
+      say(NO_BODY)
+      return NO_BODY
     }
-    if (wanted !== kind) return false
-    session.chooseBody(kind)
-    return true
+    if (wanted !== kind) return ''
+    const { touching } = session.chooseBody(kind)
+    if (!touching) return ''
+    const problem = bodyText(touching)
+    say(problem)
+    return problem
   }
 
   const show = () => { list.value = chosen() }
@@ -39,8 +42,8 @@ export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session:
     execute: async input => {
       const { body } = given(input)
       if (typeof body !== 'string' || !names.includes(body)) return refuse('Unknown body.', { bodies: names })
-      if (!(await choose(names.indexOf(body)))) return refuse('That body did not load.', { body: chosen() })
-      return { ok: true, body: chosen() }
+      const problem = await choose(names.indexOf(body))
+      return problem ? refuse(problem, { body: chosen() }) : { ok: chosen() === body, body: chosen() }
     },
   }
   return { chosen, tool }

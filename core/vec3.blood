@@ -11,6 +11,8 @@ pub fn Vec3.minus(a: Vec3, b: Vec3) -> Vec3 { v3(a.x - b.x, a.y - b.y, a.z - b.z
 pub fn Vec3.times(a: Vec3, k: f64) -> Vec3 { v3(a.x * k, a.y * k, a.z * k) }
 pub fn Vec3.dot(a: Vec3, b: Vec3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
 pub fn Vec3.length(a: Vec3) -> f64 { a.dot(a).sqrt() }
+/// The point a share of the way from `a` to `b`.
+pub fn Vec3.toward(a: Vec3, b: Vec3, share: f64) -> Vec3 { a.plus(b.minus(a).times(share)) }
 /// The same direction at length one.
 pub fn Vec3.unit(a: Vec3) -> Vec3 { a.times(1.0 / a.length()) }
 pub fn Vec3.cross(a: Vec3, b: Vec3) -> Vec3 {
@@ -24,6 +26,12 @@ pub struct Frame { pub at: Vec3, pub turn: Quat }
 /// The world frame of a child given in its parent's frame.
 pub fn Frame.child(parent: Frame, local: Frame) -> Frame {
     Frame { at: parent.point(local.at), turn: parent.turn.times(local.turn) }
+}
+
+/// The movement that takes everything fixed to `from` along to `to`.
+pub fn Frame.way(from: Frame, to: Frame) -> Frame {
+    let turn = to.turn.times(from.turn.back())
+    Frame { at: to.at.minus(turn.turn(from.at)), turn }
 }
 
 pub fn Frame.point(f: Frame, p: Vec3) -> Vec3 { f.at.plus(f.turn.turn(p)) }

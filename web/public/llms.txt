@@ -9,7 +9,7 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `select_joint`: selects a joint, so its controls and its handle show.
 - `choose_ranges`: chooses NASA ranges only, or Extended with ranges from other sources for fingers, toes, foot roll and eyes.
 - `describe_body`: lists every movement and measurement with its value, range and unit.
-- `set_value`: bends a joint or changes a measurement as one undoable edit.
+- `set_value`: bends a joint or changes a measurement as one undoable edit. When two parts of the body would touch on the way, nothing changes and the answer names them.
 - `undo`, `redo`: take back or repeat the last edit.
 - `set_view`: turns the camera to the front, side or back.
 - `frame_selected`: moves the camera so the selection fits in the picture.

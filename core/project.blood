@@ -10,7 +10,7 @@ priv struct Value { id: str, value: f64 }
 priv struct Project { schema: u64, extended: Option<bool>, body: Option<str>, angles: Vec<Value>, shape: Vec<Value> }
 
 @derive(Eq, Show)
-pub enum BadProject { Unreadable, OtherSchema { schema: u64 }, UnknownId { id: str }, OutOfRange { id: str }, BrokenRule { id: str }, NeedsExtended { id: str } }
+pub enum BadProject { Unreadable, OtherSchema { schema: u64 }, UnknownId { id: str }, OutOfRange { id: str }, BrokenRule { id: str }, NeedsExtended { id: str }, Touching }
 
 pub fn Editor.save(e: Editor) -> str {
     let controls = e.controls()
@@ -62,7 +62,14 @@ pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
         let .Some(at) = fresh.control(v.id) else { fail .UnknownId { id: v.id.clone() } }
         take(fresh.reshape(at, v.value), v)?
     }
-    e.open(move fresh.doc)
+    if !e.open(move fresh.doc) { fail .Touching }
+}
+
+/// Which body a saved project is about, so its surface can be there before the project is opened.
+pub fn saved_body(text: str) -> Option<u64> {
+    let project = (try std.json.decode<Project>(text)).ok() ?? return .None
+    let name = project.body ?? return .Some(NEUTRAL)
+    BODIES.find_index({ b => b.0 == name })
 }
 
 /// A saved value must already be inside its range: a file never bends the body past a limit.

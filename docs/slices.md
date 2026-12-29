@@ -110,8 +110,8 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ L04 | L03 | Check a swept motion between legal endpoints | Straight, curved and mutually moving crossing fixtures stop before entry |
 | ☑ L05 | L04 B07 | Stop and reverse a synthetic fingertip drag | Continued inward input holds. Reversing immediately separates. Escape returns to the start |
 | ☑ L12 | L05 A08 | Replay a dense synthetic fingertip sweep | Measure the [early contact workload](verification.md#continuous-interaction-checks) and record bottlenecks before mesh integration |
-| ☐ L06 | L12 E03 | Refit bounds and test the complete posed mesh | Compare with exhaustive small-mesh checks. Every finger, toe and moving region is included |
-| ☐ L07 | L06 | Gate rendering and history on verified motion | A delayed or failed check cannot publish a stale frame, undo entry or save |
+| ☑ L06 | L12 E03 | Refit bounds and test the complete posed mesh | Compare with exhaustive small-mesh checks. Every finger, toe and moving region is included |
+| ☑ L07 | L06 | Gate rendering and history on verified motion | A delayed or failed check cannot publish a stale frame, undo entry or save |
 | ☐ L08 | L07 E15 | Compare the corrected render surface with collision geometry | Shape extremes and corrective peaks pass the surface cases in [contact tests](verification.md#contact-tests) |
 | ☐ L09 | L08 F08 | Check target drags, pins and shape changes together | Stop at the first obstruction. No alternate route, unrequested joint edit or silent release |
 | ☐ L10 | L09 G09 | Gate project load, recovery and migration | An intersecting saved pose cannot replace an open project |

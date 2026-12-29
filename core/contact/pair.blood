@@ -1,0 +1,72 @@
+namespace limb
+
+/// Two triangles on a short straight way. `joined` when they share a corner.
+pub struct Pair { pub start: Triangle, pub end: Triangle, pub other_start: Triangle, pub other_end: Triangle, pub joined: bool }
+
+pub fn Skin.pair(s: Skin, one: u64, other: u64, before: [Vec3], after: [Vec3]) -> Pair {
+    let corners = s.body.corners
+    let theirs = corners_of(corners, other)
+    Pair {
+        start: triangle_at(before, corners, one)
+        end: triangle_at(after, corners, one)
+        other_start: triangle_at(before, corners, other)
+        other_end: triangle_at(after, corners, other)
+        joined: corners_of(corners, one).any({ c => c == theirs[0] || c == theirs[1] || c == theirs[2] })
+    }
+}
+
+/// Two that stand this near in neutral, such as the sides of two toes or small neighbours in one piece of skin.
+priv const CLOSE_AT_REST: f64 = 0.001
+
+pub fn Skin.close_at_rest(s: Skin, one: u64, other: u64) -> bool {
+    s.pair(one, other, s.neutral, s.neutral).gap(0.0) <= CLOSE_AT_REST
+}
+
+priv fn around(t: Triangle, u: Triangle) -> Bounds { NOWHERE.with(t.a).with(t.b).with(t.c).with(u.a).with(u.b).with(u.c) }
+
+/// False when the boxes around both ways prove a wider gap.
+pub fn Pair.near(p: Pair, keep: f64) -> bool { around(p.start, p.end).gap2(around(p.other_start, p.other_end)) <= keep * keep }
+
+priv fn Triangle.toward(t: Triangle, end: Triangle, share: f64) -> Triangle {
+    Triangle { a: t.a.toward(end.a, share), b: t.b.toward(end.b, share), c: t.c.toward(end.c, share) }
+}
+
+pub fn Pair.gap(p: Pair, share: f64) -> f64 { p.start.toward(p.end, share).gap(p.other_start.toward(p.other_end, share)) }
+
+/// The longest way a corner of one goes as seen from a corner of the other. The gap cannot shrink faster.
+pub fn Pair.travel(p: Pair) -> f64 {
+    let most: f64 = 0.0
+    for m in [p.end.a.minus(p.start.a), p.end.b.minus(p.start.b), p.end.c.minus(p.start.c)] {
+        for n in [p.other_end.a.minus(p.other_start.a), p.other_end.b.minus(p.other_start.b), p.other_end.c.minus(p.other_start.c)] {
+            most = greater(most, m.minus(n).length())
+        }
+    }
+    most
+}
+
+/// Two that touch may slide along each other, and never come closer than this.
+priv const LEAST_GAP: f64 = 0.00001
+priv const CLOSE_ENOUGH: f64 = 0.000001
+/// Enough to slide 20 mm along a surface that is 0.1 mm away.
+priv const MOST_LOOKS: u64 = 400
+
+/// How far the two can go before they are nearer than `keep`, looking no further than `far`. Two that start nearer may go on
+/// while their gap does not shrink, so a touch never locks them.
+pub fn Pair.clear_share(p: Pair, keep: f64, far: f64) -> f64 {
+    let gap = p.gap(0.0)
+    let travel = p.travel()
+    if gap - keep >= travel * far { return far }
+    let floor = keep
+    if gap <= keep + CLOSE_ENOUGH {
+        if p.gap(1.0) < gap - TOUCH_METRES { return 0.0 }
+        floor = lesser(LEAST_GAP, gap / 2.0)
+    }
+    let share: f64 = 0.0
+    for _look in 0..MOST_LOOKS {
+        share += (gap - floor) / travel
+        if share >= far { return far }
+        gap = p.gap(share)
+        if gap <= floor + CLOSE_ENOUGH { return share }
+    }
+    share
+}

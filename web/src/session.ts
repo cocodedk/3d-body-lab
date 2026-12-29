@@ -10,7 +10,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
   let active = false
   let status: SaveStatus = store ? 'saved' : 'failed'
   let writing = false
-  let waiting = false
+  let written = editor.save()
   const listeners: (() => void)[] = []
 
   const tell = () => listeners.forEach(listener => listener())
@@ -21,18 +21,16 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     tell()
   }
 
-  /** Writes the newest project. An edit made during a write is written right after it. */
+  /** Writes the project when it differs from what was written last. A change made during a write is written right after it. */
   async function save() {
-    if (!store) return
-    waiting = true
-    if (writing) return
+    if (!store || writing) return
     writing = true
-    status = 'saving'
-    tell()
     try {
-      while (waiting) {
-        waiting = false
-        await store.write(editor.save())
+      for (let text = editor.save(); text !== written && !active; text = editor.save()) {
+        status = 'saving'
+        tell()
+        await store.write(text)
+        written = text
       }
       status = 'saved'
     } catch (error) {
@@ -43,12 +41,15 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     tell()
   }
 
-  function step(moved: boolean) {
+  /** Ends a change: draws it and saves it. */
+  function ended<T>(result: T) {
     active = false
     show()
-    if (moved) save()
-    return moved
+    save()
+    return result
   }
+
+  const change = (kind: Kind, index: number, value: number) => (kind === 'motion' ? editor.bend(index, value) : editor.reshape(index, value))
 
   const session = {
     editor,
@@ -61,42 +62,39 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       editor.begin()
     },
     set(kind: Kind, index: number, value: number): Applied | null {
-      const applied = kind === 'motion' ? editor.bend(index, value) : editor.reshape(index, value)
+      const applied = change(kind, index, value)
       show()
       return applied
     },
     finish() {
       if (!active) return
       active = false
-      const changed = editor.commit()
+      editor.commit()
       tell()
-      if (changed) save()
+      save()
     },
     abort() {
       if (!active) return
-      active = false
       editor.cancel()
-      show()
+      ended(null)
     },
-    /** A typed or requested value: one edit from start to finish. */
-    edit(kind: Kind, index: number, value: number) {
-      session.start()
-      const applied = session.set(kind, index, value)
+    /** A typed or requested value: an edit of its own, all of it or nothing. */
+    edit(kind: Kind, index: number, value: number): Applied | null {
       session.finish()
-      return applied
+      return ended(change(kind, index, value))
     },
     /** Ends a drag first, so the choice is an undo step of its own. */
     chooseRanges(extended: boolean) {
       session.finish()
-      return step(editor.chooseRanges(extended))
+      return ended(editor.chooseRanges(extended))
     },
     /** Ends a drag first, like a choice of ranges. The body must be loaded. */
     chooseBody(kind: number) {
       session.finish()
-      return step(editor.chooseBody(kind))
+      return ended(editor.chooseBody(kind))
     },
-    undo: () => step(editor.undo()),
-    redo: () => step(editor.redo()),
+    undo: () => ended(editor.undo()),
+    redo: () => ended(editor.redo()),
   }
   return session
 }

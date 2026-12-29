@@ -4,8 +4,9 @@ import { SIDES } from './body-names.mjs'
 import { carriers } from './fit-body.mjs'
 import { EYE_PARTS, globe } from './globe.mjs'
 import { placed, SKIN, vector } from './stand-body.mjs'
-import { distance, stitch } from './stitch.mjs'
+import { bands, distance } from './stitch.mjs'
 import { dress, plain } from './suit.mjs'
+import { unfold } from './unfold.mjs'
 import { untangle } from './untangle.mjs'
 import { evened, MOST_JOINTS, rounded, shares, WHOLE } from './weights.mjs'
 
@@ -71,10 +72,16 @@ export function makeBody({ mesh, weights, joints, suited, pattern }) {
   const placeOf = point => points[places.get(point)].place
   legsApart(places.keys(), placeOf, mesh.points, ours['Hip.L'].y)
   if (suited) plain(cover.suit, placeOf, point => following.get(point))
-  for (const [edge, cut] of cover.seams) triangles[0].push(...stitch(edge, cut, point => pattern.points[point]))
+  triangles[0].push(...bands(cover.seams, point => pattern.points[point]))
   const [skin, suit] = triangles.map(part => part.map(triangle => triangle.map(point => places.get(point))))
-  untangle(points.map(({ place }) => place), [...skin, ...suit], [...places.keys()].map(point => mesh.points[point]))
-  evened(points.map(({ own }) => own), [...skin, ...suit]).forEach((own, i) => {
+  const standing = points.map(({ place }) => place)
+  const before = [...places.keys()].map(point => mesh.points[point])
+  const outside = [...skin, ...suit]
+  untangle(standing, outside, before)
+  unfold(standing, outside)
+  // Smoothing can press skin together again. The audit makes sure that this leaves no new fold.
+  untangle(standing, outside, before)
+  evened(points.map(({ own }) => own), outside).forEach((own, i) => {
     const pulls = rounded(own)
     points[i] = { place: points[i].place, bones: fill(pulls.map(([joint]) => numbers.get(joint))), weights: fill(pulls.map(([, share]) => share)) }
   })

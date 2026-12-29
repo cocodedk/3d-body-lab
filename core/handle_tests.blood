@@ -2,7 +2,7 @@ namespace limb
 
 priv fn posed_arm() -> Editor {
     let e = Editor.new()
-    assert e.choose_ranges(true)
+    assert e.choose_ranges(true) == .Free
     let pose: Vec<(str, f64)> = [
         ("shoulder-lift", 50.0), ("shoulder-side", -40.0), ("elbow-bend", 60.0)
         ("forearm-turn", 30.0), ("wrist-bend", 25.0), ("wrist-side", 15.0), ("thumb-base-bend", 20.0), ("thumb-base-opposition", 30.0)

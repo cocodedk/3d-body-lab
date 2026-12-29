@@ -13,12 +13,14 @@ pub struct Editor {
     priv before: Option<Doc>
     priv undone: Vec<Doc>
     priv done: Vec<Doc>
+    /// The surface of each body, once it has been given.
+    pub skins: Vec<Option<Skin>>
 }
 
 pub fn Editor.new() -> Editor {
     let motions = movements()
     let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false }
-    Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [] }
+    Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], skins: [.None for _b in 0..BODIES.len()] }
 }
 
 /// Where a movement sits in the list.
@@ -34,52 +36,58 @@ pub fn Editor.begin(mut e: Editor) {
     if e.before.is_none() { e.before = .Some(e.doc.clone()) }
 }
 
-/// Bends a joint as far as its limit allows. A pose that breaks a rule is refused whole, so the joint stays where it was.
-/// None for an unknown movement or a number that is not finite.
+/// Bends a joint as far as its limit and `Editor.go` allow. None for an unknown movement or a number that is not finite.
 pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> {
     if motion >= e.motions.len() { return .None }
-    let applied = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees)
-    let .Some(a) = applied else { return .None }
-    let before = e.doc.angles[motion]
-    if e.locked(motion) { return .Some(Applied { requested: degrees, value: before, stop: .Locked }) }
-    e.doc.angles[motion] = a.value
-    let .Some(rule) = broken_rule(e.rules, e.motions, e.doc.angles) else { return applied }
-    e.doc.angles[motion] = before
-    .Some(Applied { requested: degrees, value: before, stop: .Pose { rule } })
+    let .Some(a) = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees) else { return .None }
+    if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
+    let to = e.doc.clone()
+    to.angles[motion] = a.value
+    let stop = e.go(move to)
+    .Some(if stop == .Free { a } else { Applied { requested: degrees, value: e.doc.angles[motion], stop } })
 }
 
 pub fn Editor.locked(e: Editor, motion: u64) -> bool { !e.doc.extended && e.motions[motion].basis != .Nasa }
 
-/// Opens or locks the ranges from outside NASA, as one undo step. Locking takes every movement that uses one back to zero.
-pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> bool {
-    e.begin()
-    e.doc.extended = extended
-    for i in 0..e.motions.len() { if e.locked(i) { e.doc.angles[i] = 0.0 } }
-    e.commit()
+/// Opens or locks the ranges from outside NASA. Locking takes every movement that uses one back to zero.
+pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> Stop {
+    let to = e.doc.clone()
+    to.extended = extended
+    for i in 0..e.motions.len() { if !extended && e.motions[i].basis != .Nasa { to.angles[i] = 0.0 } }
+    e.go(move to)
 }
 
-/// Puts another body in the same pose, as one undo step. A changed length keeps its share of the length it starts from.
-pub fn Editor.choose_body(mut e: Editor, kind: u64) -> bool {
-    if kind >= BODIES.len() || kind == e.doc.kind { return false }
-    e.begin()
-    let before = e.controls()
-    e.doc.kind = kind
-    let now = e.controls()
-    for i in 0..now.len() { let _ = e.reshape(i, e.doc.shape[i] / before[i].start * now[i].start) }
-    e.commit()
+/// Puts another body in the same pose. A changed length keeps its share of the length it starts from. None for a body that
+/// is unknown or has no surface yet.
+pub fn Editor.choose_body(mut e: Editor, kind: u64) -> Option<Stop> {
+    if kind >= BODIES.len() || !e.can_show(kind) { return .None }
+    let (before, now) = (e.controls(), shape_controls(kind))
+    let to = e.doc.clone()
+    to.kind = kind
+    for i in 0..now.len() {
+        if hold(to.shape[i] / before[i].start * now[i].start, now[i].low, now[i].high) is .Some(a) { to.shape[i] = a.value }
+    }
+    .Some(e.go(move to))
 }
 
 pub fn Editor.reshape(mut e: Editor, control: u64, metres: f64) -> Option<Applied> {
     let controls = e.controls()
     if control >= controls.len() { return .None }
-    let applied = hold(metres, controls[control].low, controls[control].high)
-    if applied is .Some(a) { e.doc.shape[control] = a.value }
-    applied
+    let .Some(a) = hold(metres, controls[control].low, controls[control].high) else { return .None }
+    let to = e.doc.clone()
+    to.shape[control] = a.value
+    let stop = e.go(move to)
+    .Some(if stop == .Free { a } else { Applied { requested: metres, value: e.doc.shape[control], stop } })
 }
 
 /// Ends the drag. True when it changed something, which makes one undo step and clears redo.
 pub fn Editor.commit(mut e: Editor) -> bool {
     let .Some(before) = std.mem.replace(mut e.before, .None) else { return false }
+    e.record(move before)
+}
+
+/// Makes the way from `before` to the open project one undo step, when there is a difference.
+pub fn Editor.record(mut e: Editor, move before: Doc) -> bool {
     if before == e.doc { return false }
     e.done.push(before)
     e.undone.clear()
@@ -110,12 +118,18 @@ pub fn Editor.redo(mut e: Editor) -> bool {
     true
 }
 
-/// Replaces the project and starts a new history.
-pub fn Editor.open(mut e: Editor, move doc: Doc) {
-    e.doc = doc
+/// Replaces the project and starts a new history. False when it cannot be shown or passes through itself; the open one then stays.
+pub fn Editor.open(mut e: Editor, move doc: Doc) -> bool {
+    if !e.can_show(doc.kind) { return false }
+    let kept = std.mem.replace(mut e.doc, move doc)
+    if e.clash().is_some() {
+        e.doc = kept
+        return false
+    }
     e.before = .None
     e.done.clear()
     e.undone.clear()
+    true
 }
 
-pub fn Editor.frames(e: Editor) -> Vec<Frame> { world_frames(bones(e.doc.kind, e.doc.shape), e.motions, e.doc.angles) }
+pub fn Editor.frames(e: Editor) -> Vec<Frame> { e.doc.frames(e.motions) }

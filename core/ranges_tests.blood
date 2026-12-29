@@ -2,7 +2,7 @@ namespace limb
 
 priv fn extended() -> Editor {
     let e = Editor.new()
-    assert e.choose_ranges(true)
+    assert e.choose_ranges(true) == .Free
     e
 }
 
@@ -26,11 +26,12 @@ test "going back to NASA only resets the other movements in one step that undo t
     turn(mut e, "index-tip-bend.L", 60.0)
     turn(mut e, "elbow-bend.L", 50.0)
     let posed = e.doc.clone()
-    assert e.choose_ranges(false)
+    assert e.choose_ranges(false) == .Free
     assert e.doc.angles[e.movement("index-tip-bend.L") ?? 0] == 0.0
     assert e.doc.angles[e.movement("elbow-bend.L") ?? 0] == 50.0
-    assert e.undo() && e.doc == posed
-    assert !e.choose_ranges(true)
+    assert e.undo() && e.doc == posed && e.can_redo()
+    // What changes nothing is no step.
+    assert e.choose_ranges(true) == .Free && e.can_redo()
 }
 
 test "a file remembers the choice, and one that hides a locked movement is refused" {

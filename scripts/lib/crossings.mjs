@@ -7,6 +7,7 @@ const TOUCH_METRES = 1e-7
 const AXES = [0, 1, 2]
 
 export const triangleOf = (points, triangle) => new THREE.Triangle(...triangle.map(i => vector(points[i])))
+export const facing = (points, triangle) => triangleOf(points, triangle).getNormal(new THREE.Vector3())
 
 /** The cells of a grid that the box around a triangle reaches into. */
 function cells(places) {
@@ -27,7 +28,7 @@ function pierced([a, b, c], p, q) {
 
 const pierces = (one, other) => AXES.some(i => pierced(one, other[i], other[(i + 1) % 3]))
 
-/** Every pair of triangles that cross, as two places in the list. Neighbours that share a point are left out. */
+/** Every pair of triangles that cross, as two places in the list. Neighbours count too: an edge that only starts on a corner they share is no crossing. */
 export function crossings(points, triangles) {
   const grid = new Map()
   const pairs = []
@@ -40,7 +41,7 @@ export function crossings(points, triangles) {
       for (const j of here) {
         if (seen.has(j)) continue
         seen.add(j)
-        if (boxes[i].intersectsBox(boxes[j]) && !triangle.some(point => triangles[j].includes(point)) && (pierces(corners[i], corners[j]) || pierces(corners[j], corners[i]))) pairs.push([i, j])
+        if (boxes[i].intersectsBox(boxes[j]) && (pierces(corners[i], corners[j]) || pierces(corners[j], corners[i]))) pairs.push([i, j])
       }
       here.push(i)
       grid.set(cell, here)

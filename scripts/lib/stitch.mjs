@@ -1,6 +1,9 @@
 // Closes the gap between two pieces of skin with a band of triangles, so they become one closed surface.
 export const distance = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]))
 
+export const mean = (list, axis) => list.reduce((sum, point) => sum + point[axis], 0) / list.length
+export const middleOf = list => [0, 1, 2].map(axis => mean(list, axis))
+
 /** Every edge of every face as [start, end], in the direction its face goes around. */
 export const edgesOf = faces => faces.flatMap(face => face.map((start, i) => [start, face[(i + 1) % face.length]]))
 
@@ -37,8 +40,26 @@ export function openings(faces) {
   return found
 }
 
+/**
+ * The bands for all seams, each a pair of openings. A seam on the right gets the mirror of the band on the left, because a
+ * walk around it the other way would cut it into other triangles.
+ */
+export function bands(seams, placeOf) {
+  const sideOf = ([edge]) => Math.sign(Math.round(mean(edge.map(placeOf), 0)))
+  const right = seams.filter(seam => sideOf(seam) < 0).flat(2)
+  const mirrored = point => {
+    const [x, y, z] = placeOf(point)
+    const off = other => distance(placeOf(other), [-x, y, z])
+    return right.reduce((best, other) => (off(other) < off(best) ? other : best))
+  }
+  return seams.filter(seam => sideOf(seam) >= 0).flatMap(seam => {
+    const band = stitch(...seam, placeOf)
+    return sideOf(seam) ? [...band, ...band.map(triangle => triangle.map(mirrored).toReversed())] : band
+  })
+}
+
 /** The band from one opening to the one across from it. Seen from outside they run opposite ways. */
-export function stitch(one, across, placeOf) {
+function stitch(one, across, placeOf) {
   const gap = (a, b) => distance(placeOf(a), placeOf(b))
   const first = one[0]
   const start = across.reduce((best, point, i) => (gap(first, point) < gap(first, across[best]) ? i : best), 0)
