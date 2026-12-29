@@ -1,0 +1,125 @@
+namespace limb
+
+/// The skin where a leg meets the trunk.
+///
+/// Every point goes around the line the thigh swings about, on a circle of its own. Skin of the leg takes the whole swing,
+/// skin of the trunk none, and in between the share changes so slowly along each circle that no point overtakes the next.
+/// So the skin cannot pass through itself here, however far the thigh is lifted.
+@derive(Eq, Show)
+pub struct Groin { pub hip: u64, pub pelvis: u64, of_hips: Vec<bool>, at: Vec3, thigh: f64, crotch: f64, pub points: Vec<GroinPoint> }
+
+/// A point on one side of the pelvis or on its thigh: how much of it follows the pelvis and the hips together, and how much
+/// of that the thigh of its side.
+@derive(Copy, Eq, Show)
+pub struct GroinPoint { pub point: u64, pub whole: f64, pub leg: f64 }
+
+/// How a thigh stands against the pelvis: swung out of its hanging place by `swing` radians about `axis`, after a turn of
+/// `twist` radians about its own length.
+@derive(Copy, Eq, Show)
+pub struct ThighTurn { swing: f64, axis: Vec3, twist: f64 }
+
+priv const DOWN: Vec3 = Vec3 { x: 0.0, y: -1.0, z: 0.0 }
+priv const QUARTER_TURN: f64 = 1.5707963267948966
+/// Half of the angle over which the share goes from one to nothing, while the thigh hangs or on the side that stretches.
+priv const HALF_WIDTH: f64 = 0.61
+/// On the side that is pressed together it is at least half the swing, and this much more, so neighbours keep a gap.
+priv const SPARE: f64 = 1.3
+/// Shares of the length of the thigh: that rule holds as far out as there is trunk to press on, and then fades.
+priv const PRESSED: f64 = 0.7
+priv const FREE: f64 = 1.4
+/// How far below the crotch the skin between the legs takes the whole swing, for each radian of it, and the least.
+priv const LAG: f64 = 0.25
+priv const LEAST_LAG_SWING: f64 = 0.5
+/// The lowest skin this near to the middle of the body is the crotch.
+priv const MIDDLE_LINE_METRES: f64 = 0.003
+priv const LEAST_SWING: f64 = 0.000001
+/// Stiff skin this near to the fold, along its circle, is pressed against skin that bends.
+priv const BESIDE_FOLD_METRES: f64 = 0.02
+
+/// One for each hip, from the body as it stands in neutral.
+pub fn groins(bones: [Bone], rest: [Frame], points: [SkinPoint]) -> Vec<Groin> {
+    let pelvis = bone_number(bones, "Pelvis") ?? 0
+    let hips = [bone_number(bones, "Hip$side") ?? 0 for side in SIDES]
+    let of_hips = [b == pelvis || hips.contains(b) for b in 0..bones.len()]
+    let crotch = std.f64.INFINITY
+    for p in points { if p.at.x.abs() < MIDDLE_LINE_METRES && share_of(p, of_hips) > 0.0 { crotch = lesser(crotch, p.at.y) } }
+    let all: Vec<Groin> = []
+    for hip in hips {
+        let at = rest[hip].at
+        let own = [b == hip for b in 0..bones.len()]
+        let near: Vec<GroinPoint> = []
+        for i in 0..points.len() {
+            let whole = share_of(points[i], of_hips)
+            if whole > 0.0 && (points[i].at.x >= 0.0) == (at.x > 0.0) { near.push(GroinPoint { point: i, whole, leg: share_of(points[i], own) / whole }) }
+        }
+        all.push(Groin { hip, pelvis, of_hips: of_hips.clone(), at, thigh: middle_child(bones, hip).length(), crotch, points: near })
+    }
+    all
+}
+
+pub fn Groin.thigh_turn(g: Groin, pose: [Frame]) -> ThighTurn {
+    let turn = pose[g.pelvis].turn.back().times(pose[g.hip].turn)
+    let along = turn.turn(DOWN)
+    let across = DOWN.cross(along)
+    let swing = std.f64.atan2(across.length(), DOWN.dot(along))
+    if swing < LEAST_SWING { return ThighTurn { swing: 0.0, axis: v3(-1.0, 0.0, 0.0), twist: twist_of(turn) } }
+    let axis = across.unit()
+    let back = Quat.about(axis, 0.0 - swing / RADIANS_PER_DEGREE) ?? NO_TURN
+    ThighTurn { swing, axis, twist: twist_of(back.times(turn)) }
+}
+
+/// The radians of a turn about the length of the thigh, the short way round.
+priv fn twist_of(q: Quat) -> f64 {
+    let sign = if q.w < 0.0 { -1.0 } else { 1.0 }
+    2.0 * std.f64.atan2(v3(q.x, q.y, q.z).dot(DOWN) * sign, q.w * sign)
+}
+
+/// Where a point of the neutral body goes beside a still pelvis, its share of the swing, and whether it lies in or beside the fold.
+pub fn Groin.turned(g: Groin, t: ThighTurn, leg: f64, p: Vec3) -> (Vec3, f64, bool) {
+    let away = p.minus(g.at)
+    if t.twist != 0.0 && leg > 0.0 { away = (Quat.about(DOWN, t.twist * leg / RADIANS_PER_DEGREE) ?? NO_TURN).turn(away) }
+    let inward = t.axis.cross(DOWN)
+    let (down, ahead, along) = (away.dot(DOWN), away.dot(inward), away.dot(t.axis))
+    let radius = (down * down + ahead * ahead).sqrt()
+    let angle = std.f64.atan2(ahead, down)
+    let pressed = 1.0 - smoothstep(radius, g.thigh * PRESSED, g.thigh * FREE)
+    let half = if angle < 0.0 { HALF_WIDTH } else { greater(HALF_WIDTH, t.swing / 2.0 * SPARE * pressed) }
+    // Between the legs the skin stays with the pelvis at the middle, and goes with the thigh further out or down.
+    let lag = LAG * g.thigh * greater(t.swing, LEAST_LAG_SWING)
+    let from_middle = clamp01(p.x / g.at.x + greater(0.0, g.crotch - p.y) / lag)
+    let share = lesser(from_middle, clamp01((QUARTER_TURN + half - angle.abs()) / (2.0 * half)))
+    let to = angle + t.swing * share
+    let folded = angle > 0.0 && ((QUARTER_TURN - angle).abs() - half) * radius < BESIDE_FOLD_METRES
+    (g.at.plus(DOWN.times(radius * std.f64.cos(to))).plus(inward.times(radius * std.f64.sin(to))).plus(t.axis.times(along)), share, folded)
+}
+
+/// Lays the skin around one hip. `moves` takes each bone from neutral to the pose.
+pub fn Groin.lay(g: Groin, points: [SkinPoint], pose: [Frame], moves: [Frame], mut posed: [Vec3]) {
+    let t = g.thigh_turn(pose)
+    for near in g.points {
+        let p = points[near.point]
+        let (beside, _share, _folded) = g.turned(t, near.leg, p.at)
+        let at = moves[g.pelvis].point(beside).times(near.whole)
+        // Skin toward the waist or the knee follows those bones as well.
+        if near.whole < 1.0 { at = at.plus(posed[near.point].minus(carried(p.at, p.bones, g.shares(p, true), moves))) }
+        posed[near.point] = at
+    }
+}
+
+/// The shares a point has in the pelvis and the hips, or in all its other bones.
+pub fn Groin.shares(g: Groin, p: SkinPoint, of_hips: bool) -> [f64; 4] {
+    let shares = p.shares
+    for k in 0..shares.len() { if g.of_hips[p.bones[k]] != of_hips { shares[k] = 0.0 } }
+    shares
+}
+
+/// The one bone a point goes along with between two poses, as far as it follows the pelvis and the hips. None when it bends.
+pub fn Groin.carrier(g: Groin, near: GroinPoint, p: Vec3, from: ThighTurn, to: ThighTurn) -> Option<u64> {
+    let (_start, first, folded) = g.turned(from, near.leg, p)
+    let (_end, last, still_folded) = g.turned(to, near.leg, p)
+    if folded || still_folded { return .None }
+    let turns_whole = from.twist == to.twist
+    if first == 1.0 && last == 1.0 && (near.leg == 1.0 || turns_whole) { return .Some(g.hip) }
+    if first == 0.0 && last == 0.0 && (near.leg == 0.0 || turns_whole) { return .Some(g.pelvis) }
+    .None
+}

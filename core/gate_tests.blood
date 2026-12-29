@@ -11,7 +11,7 @@ priv fn add_box(mut body: Body, joint: str, low: Vec3, high: Vec3) {
 
 /// A 2 mm block on the left wrist, 30 cm below the elbow, and a plate only 1 mm thick that hangs 20 cm in front of it.
 priv fn block_and_plate() -> Body {
-    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [] }
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
     add_box(mut body, "Wrist.L", v3(0.189, 0.819, -0.001), v3(0.191, 0.821, 0.001))
     add_box(mut body, "Chest", v3(0.1, 0.7, 0.2), v3(0.3, 1.0, 0.201))
     body

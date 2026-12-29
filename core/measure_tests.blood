@@ -11,7 +11,7 @@ priv fn place_of(e: Editor, joint: str) -> Vec3 { e.frames()[bone_number(templat
 
 /// A block on the head and one on each foot, so the neutral body is 1.7 m tall and stands on the floor.
 priv fn standing() -> Editor {
-    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [] }
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
     add_box(mut body, "Head", v3(-0.05, 1.6, -0.05), v3(0.05, 1.7, 0.05))
     add_box(mut body, "Ankle.L", v3(0.07, 0.0, -0.02), v3(0.11, 0.05, 0.02))
     add_box(mut body, "Ankle.R", v3(-0.11, 0.0, -0.02), v3(-0.07, 0.05, 0.02))
@@ -91,7 +91,7 @@ test "a girth moves the skin around its bones and no joint" {
         let points = [SkinPoint { at: f.at.plus(v3(0.1, 0.05, 0.1)), bones: [0; 4], shares: [1.0, 0.0, 0.0, 0.0] } for f in rest]
         for i in 0..points.len() { points[i].bones[0] = i }
         let e = Editor.new()
-        e.wear(NEUTRAL, Body { points, corners: [0, 1, 2], parts: [], rest, creases: [] })
+        e.wear(NEUTRAL, Body { points, corners: [0, 1, 2], parts: [], rest, creases: [], groins: [] })
         let (joints, start) = (e.frames(), e.surface() ?? [])
         assert reshaped(mut e, id, 1.1, false).stop == .Free
         let (now, at) = (e.surface() ?? [], bone_number(bones, bone) ?? 0)
@@ -131,7 +131,7 @@ test "only the command places the lower sole on the floor, and undo takes it bac
 }
 
 test "a limb that grows stops at a thin plate" {
-    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [] }
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
     // The block hangs on the wrist; the plate is 1 mm thick and 20 mm under it.
     add_box(mut body, "Wrist.L", v3(0.189, 0.8, -0.001), v3(0.191, 0.802, 0.001))
     add_box(mut body, "Pelvis", v3(0.1, 0.779, -0.1), v3(0.3, 0.78, 0.1))

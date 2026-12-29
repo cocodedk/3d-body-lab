@@ -1,0 +1,68 @@
+namespace limb
+
+priv const FROM_HIP: f64 = 0.08
+
+/// Skin in front of the left hip, on a circle around it: 0 degrees is straight below, 90 is ahead, 180 above.
+priv fn ahead_of_hip(rest: [Frame], degrees: [f64]) -> Vec<SkinPoint> {
+    let (pelvis, hip) = (number("Pelvis"), number("Hip.L"))
+    let points: Vec<SkinPoint> = []
+    for d in degrees {
+        let a = d * RADIANS_PER_DEGREE
+        let at = rest[hip].at.plus(v3(0.0, 0.0 - FROM_HIP * std.f64.cos(a), FROM_HIP * std.f64.sin(a)))
+        let leg = clamp01((135.0 - d) / 90.0)
+        points.push(SkinPoint { at, bones: [pelvis, hip, 0, 0], shares: [1.0 - leg, leg, 0.0, 0.0] })
+    }
+    points
+}
+
+priv fn with_groins(points: Vec<SkinPoint>) -> Body {
+    let bones = template(NEUTRAL)
+    let rest = world_frames(bones, [], [])
+    let hips = groins(bones, rest, points)
+    Body { points: points.clone(), corners: [], parts: [], rest, creases: [], groins: hips }
+}
+
+test "skin in front of a lifted thigh keeps its order and its distance to the hip" {
+    let rest = world_frames(template(NEUTRAL), [], [])
+    let hip = rest[number("Hip.L")].at
+    let body = with_groins(ahead_of_hip(rest, [10.0 * i.to_f64() for i in 0..18]))
+    for lift in [45.0f64, 90.0, 140.0] {
+        let e = Editor.new()
+        turn(mut e, "hip-lift.L", lift)
+        let before = -1.0
+        for p in body.posed(e.frames()) {
+            let away = p.minus(hip)
+            let angle = std.f64.atan2(away.z, 0.0 - away.y) / RADIANS_PER_DEGREE
+            assert angle > before + 0.5 && (away.length() - FROM_HIP).abs() < 0.000001
+            before = angle
+        }
+    }
+}
+
+test "a lifted thigh leaves the trunk, the middle and the other leg where they are" {
+    let rest = world_frames(template(NEUTRAL), [], [])
+    let (pelvis, left, right) = (number("Pelvis"), number("Hip.L"), number("Hip.R"))
+    let points = ahead_of_hip(rest, [5.0, 170.0])
+    points.push(on_one_bone(v3(0.0, rest[left].at.y - 0.02, 0.0), pelvis))
+    points.push(on_one_bone(rest[right].at.plus(v3(0.0, -0.2, 0.05)), right))
+    let body = with_groins(points)
+    let e = Editor.new()
+    turn(mut e, "hip-lift.L", 90.0)
+    let posed = body.posed(e.frames())
+    for i in 1..posed.len() { assert near(posed[i], body.points[i].at) }
+    // The skin of the thigh goes along with the bone.
+    assert near(posed[0], rest[left].way(e.frames()[left]).point(body.points[0].at))
+}
+
+test "skin that goes along with one bone is told from skin that bends" {
+    let rest = world_frames(template(NEUTRAL), [], [])
+    let (pelvis, hip) = (number("Pelvis"), number("Hip.L"))
+    let body = with_groins(ahead_of_hip(rest, [5.0, 90.0, 170.0]))
+    let e = Editor.new()
+    let g = body.groins.find_index({ g => g.hip == hip }) ?? 0
+    let start = body.groins[g].thigh_turn(e.frames())
+    turn(mut e, "hip-lift.L", 45.0)
+    let end = body.groins[g].thigh_turn(e.frames())
+    let carriers = [body.groins[g].carrier(near, body.points[near.point].at, start, end) for near in body.groins[g].points]
+    assert carriers == [.Some(hip), .None, .Some(pelvis)]
+}

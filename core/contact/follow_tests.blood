@@ -6,7 +6,7 @@ namespace limb
 /// `toward`. The whole way is one step.
 priv fn followed(tip: (Vec3, Vec3), other: (Vec3, Vec3), start: Vec3, end: Vec3, toward: Vec3) -> f64 {
     let rest = world_frames(template(NEUTRAL), [], [])
-    let body = Body { points: [], corners: [], parts: [], rest: rest.clone(), creases: [] }
+    let body = Body { points: [], corners: [], parts: [], rest: rest.clone(), creases: [], groins: [] }
     add_box(mut body, "Wrist.L", tip.0, tip.1)
     add_box(mut body, "Wrist.R", other.0, other.1)
     let (left, right) = (bone_number(template(NEUTRAL), "Wrist.L") ?? 0, bone_number(template(NEUTRAL), "Wrist.R") ?? 0)

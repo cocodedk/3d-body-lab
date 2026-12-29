@@ -151,13 +151,15 @@ MakeHuman's eyeballs are 15 to 17 mm in radius and stick through the eyelids. Ea
 
 The core works out where every point is in a pose, and the page draws exactly those points. So the surface you see is also the one that is [checked for contact](contact.md#how-the-core-does-it).
 
-Skin that only follows its bones passes through itself on the inside of a deep bend. So each joint of the neck, limbs, fingers and toes has a crease: the plane that halves the bend. On the inside of the bend a point follows only the bones on its own side, and is squeezed toward the plane but never through it. In neutral a crease does nothing. The side of the chest hangs beside the arm, so the crease of a shoulder presses it only as far as it follows the arm.
+Skin that only follows its bones passes through itself on the inside of a deep bend. So each joint of the neck, limbs, fingers and toes, except the hips, has a crease: the plane that halves the bend. On the inside of the bend a point follows only the bones on its own side, and is squeezed toward the plane but never through it. In neutral a crease does nothing. The side of the chest hangs beside the arm, so the crease of a shoulder presses it only as far as it follows the arm.
+
+The hips have no crease. There each point goes around the hip joint on a circle of its own: the skin of the thigh takes the whole swing, the trunk none, and in between the share changes so slowly that no point overtakes the next. Between the legs the skin stays with the pelvis at the middle.
 
 These places still fold early. The movement stops there:
 
 - the throat, when the neck turns: at 21° in the girl, 39° in the boy, 46° in the neutral body; the woman and the man are clear
 - behind the knee, at 98° to 112° of its 125°; the man is clear
-- the groin, when a thigh is lifted: at 42° in the girl, 46° in the man, 70° in the boy, 76° in the woman, 106° in the neutral body
+- the groin, when a thigh is lifted: at 129° in the boy and 141° to 145° in the others, of 165°. Both thighs can be lifted that far together, so every body can sit
 - between some toes of the woman, the girl and the boy
 - the shoulder, when an arm is lifted straight forward: at 73° in the boy, 74° in the man, 85° in the woman, 103° in the girl, 107° in the neutral body
 - the base of the thumb

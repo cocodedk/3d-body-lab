@@ -42,10 +42,11 @@ pub fn creases(bones: [Bone], rest: [Frame], points: [SkinPoint]) -> Vec<Crease>
     [crease(bones, rest, points, joint) for joint in 0..bones.len() if goes_on(bones, joint)]
 }
 
-/// The hand goes on toward its middle finger. The foot does not go on from the shin, but across it.
+/// The hand goes on toward its middle finger. The foot does not go on from the shin, but across it. The hips have their
+/// own way, in groin.blood.
 priv fn goes_on(bones: [Bone], joint: u64) -> bool {
     let next = [b.turns for b in bones if b.parent == .Some(joint) && b.turns == ALL_TURNS]
-    !bones[joint].in_trunk() && (next.len() == 1 || bones[joint].joint.starts_with("Wrist"))
+    !bones[joint].in_trunk() && !bones[joint].joint.starts_with("Hip") && (next.len() == 1 || bones[joint].joint.starts_with("Wrist"))
 }
 
 priv fn crease(bones: [Bone], rest: [Frame], points: [SkinPoint], joint: u64) -> Crease {
