@@ -22,12 +22,14 @@ export function makePanel(panel: HTMLElement, session: Session) {
   const locked = make('p', { className: 'hint' }, NEEDS_EXTENDED)
   /** After Escape the pointer may still hold the slider; its moves are ignored until the next press. */
   let ignoring = false
-  let stopped: { row: Row; value: number } | null = null
+  /** The body as it was when the stop notice came up. Any other body, after Undo or an edit from elsewhere, ends the notice. */
+  let stoppedAt = ''
+  const snapshot = () => JSON.stringify([editor.values(), editor.extended()])
 
   function ask(row: Row, shown: number, via: 'set' | 'edit') {
     const applied = session[via](row.kind, row.index, shown / row.scale)
     const value = applied && round(applied.value * row.scale)
-    stopped = applied && value !== null && applied.stop !== 'free' ? { row, value } : null
+    stoppedAt = snapshot()
     say(applied && value !== null ? stopText(row, applied, value) : '')
   }
 
@@ -77,7 +79,6 @@ export function makePanel(panel: HTMLElement, session: Session) {
 
   /** Fills the panel with the controls of one joint. `use` hears which one the artist works with. */
   function show(joint: string, rows: Row[], use: (row: Row) => void) {
-    stopped = null
     say('')
     inputs = rows.map(row => makeRow(row, use))
     panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, stop)
@@ -87,6 +88,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
   function refresh() {
     const { angles, shape } = editor.values()
     notice.hidden = !inputs.some(({ row }) => row.kind === 'motion' && editor.unverified(row.index))
+    if (stop.textContent && stoppedAt !== snapshot()) say('')
     const extended = editor.extended()
     locked.hidden = extended || !inputs.some(({ row }) => row.badge)
     for (const { row, slider, number, reset } of inputs) {
@@ -94,11 +96,6 @@ export function makePanel(panel: HTMLElement, session: Session) {
       const value = round((row.kind === 'motion' ? angles : shape)[row.index]! * row.scale)
       slider.value = String(value)
       number.value = String(value)
-      // Undo, or any edit from elsewhere, can leave the limit; the notice must go with it.
-      if (stopped?.row === row && stopped.value !== value) {
-        stopped = null
-        say('')
-      }
     }
   }
 

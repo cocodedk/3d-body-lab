@@ -43,9 +43,10 @@ test "values at the end of a range survive saving" {
     let cases: Vec<(f64, f64)> = [(0.0, 0.24), (130.0, 0.36), (100.0 / 3.0, 0.1 + 0.2)]
     for (degrees, metres) in cases {
         let e = Editor.new()
-        let _bent = e.bend(0, degrees)
+        let elbow = e.movement("elbow-bend.R") ?? e.motions.len()
+        let _bent = e.bend(elbow, degrees)
         let _longer = e.reshape(0, metres)
-        assert e.doc.angles[0] == degrees && e.doc.shape[0] == metres
+        assert e.doc.angles[elbow] == degrees && e.doc.shape[0] == metres
         let opened = Editor.new()
         opened.load(e.save())?
         assert opened.doc == e.doc

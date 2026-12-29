@@ -9,8 +9,6 @@ export const PARTS = ['floor', 'skeleton', 'speed'] as const
 type Part = (typeof PARTS)[number]
 
 const RECENT_PICTURES = 60
-/** Pictures are drawn only when something moves; a longer gap in a drag is a hand at rest, not a slow picture. */
-const REST_MILLISECONDS = 100
 
 const isPart = (value: unknown): value is Part => PARTS.some(part => part === value)
 
@@ -32,15 +30,19 @@ export function makeDisplay(viewport: Viewport, figure: Figure, core: Core, read
 
   viewport.onDraw(() => {
     const now = performance.now()
-    if (dragging && now - last < REST_MILLISECONDS) gaps = [...gaps, now - last].slice(-RECENT_PICTURES)
+    if (dragging && last) gaps = [...gaps, now - last].slice(-RECENT_PICTURES)
     last = now
-    if (shown.speed) readout.textContent = speedText(core.timeFrames(gaps))
+    if (!shown.speed || !dragging) return
+    if (gaps.length) readout.textContent = speedText(core.timeFrames(gaps))
+    // Keeps drawing while the drag lasts, so a long gap is always a slow picture and never a hand at rest.
+    viewport.draw()
   })
-  addEventListener('pointerdown', () => { dragging = true; last = 0 }, true)
+  addEventListener('pointerdown', () => { dragging = true; last = 0; gaps = [] }, true)
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { dragging = false }, true)
   for (const button of buttons) {
     button.addEventListener('click', () => isPart(button.dataset.show) && show(button.dataset.show, !shown[button.dataset.show]))
   }
+  readout.textContent = speedText(null)
   show('floor', true)
 
   const tool: Tool = {
