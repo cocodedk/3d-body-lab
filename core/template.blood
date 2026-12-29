@@ -25,7 +25,7 @@ priv fn left_offsets() -> Vec<(str, Vec3)> {
     ]
 }
 
-/// The whole body in neutral, in the order of `body_joints`. The right side is the left one mirrored.
+/// The whole body in neutral, in the order of `body_joints`, then the helper bones. The right side is the left one mirrored.
 pub fn template() -> Vec<Bone> {
     let places: Map<str, Vec3> = Map.new()
     for (part, offset) in left_offsets() {
@@ -39,7 +39,14 @@ pub fn template() -> Vec<Bone> {
     for joint in body_joints() {
         let parent: Option<u64> = if joint.parent.is_empty() { .None } else { .Some(numbers.get(joint.parent) ?? 0) }
         let _ = numbers.insert(joint.id.clone(), bones.len())
-        bones.push(Bone { joint: joint.id.clone(), parent, offset: places.get(joint.id) ?? v3(std.f64.NAN, 0.0, 0.0) })
+        bones.push(own_bone(joint.id, parent, places.get(joint.id) ?? v3(std.f64.NAN, 0.0, 0.0)))
+    }
+    for side in SIDES {
+        let parent: Option<u64> = .Some(numbers.get("Elbow$side") ?? 0)
+        for (name, halved) in [("ForearmMiddle", true), ("ForearmEnd", false)] {
+            let offset = v3(0.0, 0.0 - FOREARM_METRES * (if halved { 0.5 } else { 1.0 }), 0.0)
+            bones.push(Bone { joint: "$name$side", parent, offset, follows: "Wrist$side", turns: FIRST_TURN, halved })
+        }
     }
     bones
 }

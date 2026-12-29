@@ -1,0 +1,68 @@
+namespace limb
+
+priv fn asked(mut e: Editor, id: str, degrees: f64) -> Applied {
+    e.bend(e.movement(id) ?? e.motions.len(), degrees) ?? Applied { requested: degrees, value: std.f64.NAN, stop: .Free }
+}
+
+priv fn refused(e: Editor, a: Applied, rule: str) -> bool {
+    match a.stop { .Pose { rule: at } => e.rules[at].id == rule, _ => false }
+}
+
+test "the upper arm turns only while it points straight ahead" {
+    for side in SIDES {
+        let e = Editor.new()
+        let early = asked(mut e, "shoulder-turn$side", 20.0)
+        assert refused(e, early, "arm-turn$side") && early.value == 0.0
+        turn(mut e, "shoulder-lift$side", 90.0)
+        assert asked(mut e, "shoulder-turn$side", 91.0).stop == .Free
+        let before = e.doc.clone()
+        let away = asked(mut e, "shoulder-lift$side", 60.0)
+        assert refused(e, away, "arm-turn$side") && away.value == 90.0
+        assert e.doc == before
+        turn(mut e, "shoulder-turn$side", 0.0)
+        assert asked(mut e, "shoulder-lift$side", 60.0).stop == .Free
+    }
+}
+
+test "a level arm keeps to the level-arm range and a hanging one to its own" {
+    for side in SIDES {
+        let e = Editor.new()
+        assert asked(mut e, "shoulder-side$side", -165.0).stop == .Free
+        turn(mut e, "shoulder-side$side", 0.0)
+        turn(mut e, "shoulder-lift$side", 90.0)
+        assert asked(mut e, "shoulder-side$side", -135.0).stop == .Free
+        let far = asked(mut e, "shoulder-side$side", -136.0)
+        assert refused(e, far, "level-arm$side") && far.value == -135.0
+        assert asked(mut e, "shoulder-side$side", 45.0).stop == .Free
+    }
+}
+
+test "a file with a pose that breaks a rule is refused, whatever the order of its angles" {
+    let e = Editor.new()
+    turn(mut e, "shoulder-lift.L", 90.0)
+    turn(mut e, "shoulder-turn.L", 30.0)
+    let good = e.save()
+    let opened = Editor.new()
+    opened.load(good)?
+    assert opened.doc == e.doc
+    let turn_only = r#"{"schema":1,"angles":[{"id":"shoulder-turn.L","value":30.0}],"shape":[]}"#
+    assert (try opened.load(turn_only)).err() == .Some(.BrokenRule { id: "arm-turn.L" })
+    assert opened.doc == e.doc
+}
+
+priv fn forearm_width(points: [Vec3], step: u64) -> f64 {
+    let ring = (SLEEVE_STEPS + 1 + step) * SLEEVE_SIDES
+    points[ring].minus(points[ring + SLEEVE_SIDES / 2]).length()
+}
+
+test "the forearm twists evenly and keeps its width" {
+    let e = Editor.new()
+    let still = posed_sleeves(e)
+    turn(mut e, "forearm-turn.L", 80.0)
+    let turned = posed_sleeves(e)
+    for step in 0..=SLEEVE_STEPS { assert forearm_width(turned, step) > 0.93 * forearm_width(still, step) }
+    let last = (2 * SLEEVE_STEPS + 1) * SLEEVE_SIDES
+    let wrist = place(e, "Wrist.L").at
+    let angle = degrees_between(turned[last].minus(wrist), still[last].minus(wrist), v3(0.0, 1.0, 0.0))
+    assert (angle - 80.0).abs() < HUNDREDTH_DEGREE
+}

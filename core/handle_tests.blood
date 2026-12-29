@@ -1,0 +1,37 @@
+namespace limb
+
+priv fn posed_arm() -> Editor {
+    let e = Editor.new()
+    let pose: Vec<(str, f64)> = [
+        ("shoulder-lift", 50.0), ("shoulder-side", -40.0), ("elbow-bend", 60.0)
+        ("forearm-turn", 30.0), ("wrist-bend", 25.0), ("wrist-side", 15.0)
+    ]
+    for (id, degrees) in pose {
+        for side in SIDES { turn(mut e, "$id$side", degrees) }
+    }
+    e
+}
+
+priv fn handle_at(e: Editor, motion: u64) -> Vec3 {
+    let points = e.arc(motion, 0.2, 10)
+    points[points.len() - 1]
+}
+
+test "pointing at a handle asks for the angle the joint has, for every movement of a posed arm" {
+    let e = posed_arm()
+    let eye = v3(3.0, 2.0, 5.0)
+    for i in 0..e.motions.len() {
+        let asked = e.pointed(i, eye, handle_at(e, i).minus(eye), e.doc.angles[i])
+        assert asked is .Some(degrees) && (degrees - e.doc.angles[i]).abs() < 0.001
+    }
+}
+
+test "the handle sits on the limb even after the joint has turned about another axis" {
+    let e = posed_arm()
+    for side in SIDES {
+        let shoulder = place(e, "Shoulder$side").at
+        let limb = place(e, "Elbow$side").at.minus(shoulder)
+        let handle = handle_at(e, e.movement("shoulder-side$side") ?? e.motions.len()).minus(shoulder)
+        assert near(handle, limb.times(0.2 / limb.length()))
+    }
+}

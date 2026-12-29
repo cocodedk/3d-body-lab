@@ -17,7 +17,7 @@ priv fn places() -> Vec<(str, Vec3)> {
 test "every joint stands where the body reference puts it" {
     let bones = template()
     let frames = world_frames(bones, [], [])
-    assert bones.len() == 77
+    assert body_joints().len() == 77 && bones.len() == 81
     for f in frames { assert f.at.length().is_finite() && f.at.y > 0.0 }
     for (joint, place) in places() {
         assert near(frames[bone_number(bones, joint) ?? 0].at, place)
@@ -30,8 +30,7 @@ test "moving and turning the pelvis carries every joint once" {
     let bones = template()
     let still = world_frames(bones, [], [])
     let pelvis = bones[0].offset
-    let elbow = movements()[0]
-    let turn = Motion { id: "test-turn", joint: "Pelvis", axis: v3(0.0, 1.0, 0.0), ..elbow.clone() }
+    let turn = Motion { id: "test-turn", joint: "Pelvis", axis: v3(0.0, 1.0, 0.0), ..movements()[0].clone() }
     bones[0].offset = v3(1.0, 2.0, 3.0)
     let moved = world_frames(bones, [turn], [90.0])
     // A quarter turn about +Y sends (x, y, z) to (z, y, -x).

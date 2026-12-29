@@ -1,13 +1,13 @@
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import type { Row } from './words'
+import { stopText, type Row } from './words'
 
 export function editTools(session: Session, rows: Row[]): Tool[] {
   const ids = rows.map(row => row.id)
   const current = () => {
     const { angles, shape } = session.editor.values()
-    return rows.map(({ id, kind, index, scale, low, high, unit }) => ({
-      id, unit: unit.trim(), value: (kind === 'motion' ? angles : shape)[index]! * scale, low, high,
+    return rows.map(({ id, label, minus, kind, index, scale, low, high, unit }) => ({
+      id, does: label, below_zero: minus, unit: unit.trim(), value: (kind === 'motion' ? angles : shape)[index]! * scale, low, high,
     }))
   }
   const history = () => ({ can_undo: session.editor.canUndo(), can_redo: session.editor.canRedo(), save: session.status() })
@@ -26,7 +26,7 @@ export function editTools(session: Session, rows: Row[]): Tool[] {
     },
     {
       name: 'set_value',
-      description: 'Bends a joint or changes a measurement as one undoable edit, and returns the value the body really took.',
+      description: 'Bends a joint or changes a measurement as one undoable edit, and returns the value the body really took and why it stopped.',
       inputSchema: {
         type: 'object',
         properties: { id: { type: 'string', enum: ids }, value: { type: 'number' } },
@@ -38,9 +38,9 @@ export function editTools(session: Session, rows: Row[]): Tool[] {
         if (!row) return refuse('Unknown id.', { ids })
         if (typeof value !== 'number' || !Number.isFinite(value)) return refuse('Give a number.')
         const applied = session.edit(row.kind, row.index, value / row.scale)
-        return applied
-          ? { ok: true, asked: value, value: applied.value * row.scale, stopped_at: applied.stop, ...history() }
-          : refuse('The studio could not use that value.')
+        if (!applied) return refuse('The studio could not use that value.')
+        const kept = applied.value * row.scale
+        return { ok: true, asked: value, value: kept, stopped: stopText(row, applied, kept) || null, ...history() }
       },
     },
     step('undo', 'Takes back the last edit and returns the values after it.'),

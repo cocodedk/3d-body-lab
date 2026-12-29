@@ -35,7 +35,7 @@ export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Sess
     const degrees = session.editor.point(row.index, eye, toward, asked)
     if (degrees === null) return
     asked = degrees
-    panel.ask(row, degrees, 'set')
+    panel.ask(row, degrees * row.scale, 'set')
   })
 
   for (const end of ['pointerup', 'pointercancel'] as const) {

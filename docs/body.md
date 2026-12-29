@@ -45,3 +45,7 @@ The right side has the same Y and Z, with X negated.
 | Toe53.L | (0.128, 0.013, 0.112) |
 
 The last joint of each finger and toe stands for its whole chain: a slip in an earlier joint moves it too.
+
+## Helper bones
+
+Each forearm has two extra bones, `ForearmMiddle` halfway and `ForearmEnd` at the wrist. They take half and all of the forearm twist, so the skin turns evenly between elbow and hand. They add no movement of their own.

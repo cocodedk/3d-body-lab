@@ -1,36 +1,12 @@
 namespace limb
 
-pub const NASA_DOCUMENT: str = "NASA-STD-3001 Volume 2, Revision F"
-pub const NASA_TABLE: str = "E.4-1"
-priv const STUDY_2008: str = "2007/2008 JSC study"
-priv const UNSUITED: str = "unsuited, 1 g"
-
 /// The movements an artist can use, in the order the pose stores them.
-///
-/// Every row was compared with its printed diagram before it was marked reviewed.
 pub fn movements() -> Vec<Motion> {
     let all: Vec<Motion> = []
     for m in sided_movements() {
         for side in SIDES { all.push(m.on(side)) }
     }
     all
-}
-
-/// Written once, for the left side.
-priv fn sided_movements() -> Vec<Motion> {
-    [
-        // Page 343: neutral is the arm hanging straight down; the forearm swings forward and up.
-        Motion {
-            id: "elbow-bend", joint: "Elbow", axis: v3(-1.0, 0.0, 0.0), order: 0
-            low: End { name: "extension", degrees: 0.0 }, high: End { name: "flexion", degrees: 130.0 }
-            neutral: "arm straight, hanging down", posture: "any", condition: UNSUITED.clone()
-            source: nasa(343, STUDY_2008), review: .Reviewed
-        },
-    ]
-}
-
-priv fn nasa(page: u64, study: str) -> Source {
-    Source { document: NASA_DOCUMENT.clone(), table: NASA_TABLE.clone(), page, study: study.clone() }
 }
 
 /// A body measurement the artist can change. Lengths are metres. The range is artistic, not anatomical.

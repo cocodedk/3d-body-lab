@@ -52,3 +52,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | C05 | core/motion.blood `Motion.on` mirrors one written rule; endpoint cases pass on both sides |
 | C06 | core/endpoint_tests.blood: both ends, one degree inside and one outside, against directions worked out by hand; a movement without a case fails |
 | C07 | Test `a movement leaves its joint and everything it does not carry where they were`; in Chrome 159 the left elbow went to 130 while the right stayed at 40 |
+| C08 | core/end_cases_tests.blood: both shoulder movements reach both ends in the hand-worked direction on both sides |
+| C09 | core/posture_tests.blood: a level arm stops at 135 outward, a hanging one at 165; the upper arm turns only while it points forward; a refused pose changes nothing |
+| C10 | The index knuckle reaches -80 and +80 on both sides with the elbow fixed; test `the forearm twists evenly and keeps its width` |
+| C11 | core/end_cases_tests.blood: radial takes the knuckle toward the thumb on both sides |

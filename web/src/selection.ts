@@ -1,4 +1,4 @@
-// Which joint the panel, the arc and the handle belong to. Choosing one never changes the body or the camera.
+// Which joint the panel belongs to, and which of its movements the arc and the handle show. Choosing one never changes the body or the camera.
 import type { Figure } from './figure'
 import type { Panel } from './panel'
 import type { Session } from './session'
@@ -8,17 +8,26 @@ import { jointName, type Row } from './words'
 const FIRST_JOINT = 'Elbow.R'
 
 export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Session, figure: Figure, panel: Panel, redraw: () => void) {
-  const joints = [...new Set(rows.filter(row => row.kind === 'motion').map(row => row.joint))]
+  const movements = rows.filter(row => row.kind === 'motion')
+  const joints = [...new Set(movements.map(row => row.joint))]
   let selected = FIRST_JOINT
-  const movement = () => rows.find(row => row.kind === 'motion' && row.joint === selected)!
+  let movement = movements[0]!
+
+  /** Gives the handle to one movement. A measurement has no handle, so the last movement keeps it. */
+  function use(row: Row) {
+    if (row.kind !== 'motion') return
+    movement = row
+    panel.mark(row)
+    figure.select(row.index)
+    redraw()
+  }
 
   function select(joint: string) {
     session.finish()
     selected = joint
     list.value = joint
-    panel.show(joint, rows.filter(row => row.joint === joint))
-    figure.select(movement().index)
-    redraw()
+    panel.show(joint, rows.filter(row => row.joint === joint), use)
+    use(movements.find(row => row.joint === joint)!)
   }
 
   list.append(...joints.map(joint => new Option(jointName(joint), joint)))
@@ -36,5 +45,5 @@ export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Ses
       return { ok: true, selected }
     },
   }
-  return { joints, joint: () => selected, movement, tool }
+  return { joints, joint: () => selected, movement: () => movement, tool }
 }

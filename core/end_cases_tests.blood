@@ -1,0 +1,54 @@
+namespace limb
+
+/// Both ends of one movement, worked out by hand from the printed diagram and docs/body.md, not from the code.
+///
+/// The line between two joints that the movement carries must point this way at each end. Only the part across `about`,
+/// the line the limb turns around, counts. `pose` is what the body does first.
+priv struct EndCase {
+    id: str, page: u64, pose: Vec<(str, f64)>, from: str, to: str, about: Vec3
+    low: f64, low_way: Vec3, high: f64, high_way: Vec3
+}
+
+/// For the left side. The right side is the mirror image: X negated.
+priv fn sided_cases() -> Vec<EndCase> {
+    let sideways = v3(1.0, 0.0, 0.0)
+    let ahead = v3(0.0, 0.0, 1.0)
+    let up = v3(0.0, 1.0, 0.0)
+    [
+        // The arm hangs along -Y. Flexion swings it forward and up, extension back.
+        EndCase {
+            id: "shoulder-lift", page: 342, pose: [], from: "Shoulder", to: "Elbow", about: sideways
+            low: -70.0, low_way: v3(0.0, -0.342020, -0.939693), high: 145.0, high_way: v3(0.0, 0.819152, 0.573576)
+        },
+        // Abduction swings it outward and up past the ear, adduction across the front.
+        EndCase {
+            id: "shoulder-side", page: 342, pose: [], from: "Shoulder", to: "Elbow", about: ahead
+            low: -165.0, low_way: v3(0.258819, 0.965926, 0.0), high: 45.0, high_way: v3(-0.707107, -0.707107, 0.0)
+        },
+        // Upper arm forward, forearm up. Lateral tips the forearm outward, medial lays it across the chest.
+        EndCase {
+            id: "shoulder-turn", page: 342, pose: [("shoulder-lift", 90.0), ("elbow-bend", 90.0)], from: "Elbow", to: "Wrist", about: ahead
+            low: -46.0, low_way: v3(0.719340, 0.694658, 0.0), high: 91.0, high_way: v3(-0.999848, -0.017452, 0.0)
+        },
+        // Straight down at 0; at 130 the forearm has passed level and points forward and up.
+        EndCase {
+            id: "elbow-bend", page: 343, pose: [], from: "Elbow", to: "Wrist", about: sideways
+            low: 0.0, low_way: v3(0.0, -1.0, 0.0), high: 130.0, high_way: v3(0.0, 0.642788, 0.766044)
+        },
+        // The index knuckle lies on the thumb side, straight ahead. Pronation takes it inward, supination outward.
+        EndCase {
+            id: "forearm-turn", page: 343, pose: [], from: "Wrist", to: "Index1", about: up
+            low: -80.0, low_way: v3(0.984808, 0.0, 0.173648), high: 80.0, high_way: v3(-0.984808, 0.0, 0.173648)
+        },
+        // The palm faces the thigh. Flexion takes the hand toward the palm, extension toward its back.
+        EndCase {
+            id: "wrist-bend", page: 343, pose: [], from: "Wrist", to: "Middle3", about: ahead
+            low: -90.0, low_way: v3(1.0, 0.0, 0.0), high: 60.0, high_way: v3(-0.866025, -0.5, 0.0)
+        },
+        // From the wrist the middle knuckle lies 95 mm down and 8 mm ahead. Radial takes it toward the thumb.
+        EndCase {
+            id: "wrist-side", page: 343, pose: [], from: "Wrist", to: "Middle1", about: sideways
+            low: -25.0, low_way: v3(0.0, -0.089480, -0.032898), high: 30.0, high_way: v3(0.0, -0.078272, 0.054428)
+        },
+    ]
+}

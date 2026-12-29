@@ -14,9 +14,9 @@ priv const SHOULDER_RADIUS: f64 = 0.048
 priv const ELBOW_RADIUS: f64 = 0.04
 priv const WRIST_RADIUS: f64 = 0.028
 
-/// Where the sleeve bends, and the bones above and below.
+/// Where the sleeve bends and ends, and the bones it follows from top to bottom.
 @derive(Copy)
-priv struct Fold { height: f64, upper: u64, lower: u64 }
+priv struct Fold { height: f64, end: f64, upper: u64, lower: u64, middle: u64, last: u64 }
 
 /// A test sleeve for each arm, in the order of `SIDES`.
 pub fn sleeves(bones: [Bone]) -> Skin {
@@ -31,9 +31,10 @@ priv fn add_sleeve(mut skin: Skin, bones: [Bone], rest: [Frame], side: str) {
     let start = skin.points.len()
     let upper = bone_number(bones, "Shoulder$side") ?? return
     let lower = bone_number(bones, "Elbow$side") ?? return
-    let hand = bone_number(bones, "Wrist$side") ?? return
-    let (shoulder, elbow, wrist) = (rest[upper].at, rest[lower].at, rest[hand].at)
-    let fold = Fold { height: elbow.y, upper, lower }
+    let middle = bone_number(bones, "ForearmMiddle$side") ?? return
+    let last = bone_number(bones, "ForearmEnd$side") ?? return
+    let (shoulder, elbow, wrist) = (rest[upper].at, rest[lower].at, rest[last].at)
+    let fold = Fold { height: elbow.y, end: wrist.y, upper, lower, middle, last }
     add_tube(mut skin, shoulder, elbow, fold, SHOULDER_RADIUS, ELBOW_RADIUS)
     add_tube(mut skin, elbow, wrist, fold, ELBOW_RADIUS, WRIST_RADIUS)
     close_end(mut skin, shoulder, fold, start, true)
@@ -46,7 +47,12 @@ pub fn seam_starts() -> (u64, u64) { (SLEEVE_STEPS * SLEEVE_SIDES, (SLEEVE_STEPS
 priv fn skin_point(at: Vec3, normal: Vec3, fold: Fold) -> SkinPoint {
     let across = (fold.height - at.y) / BLEND_METRES + 0.5
     let t = if across < 0.0 { 0.0 } else { if across > 1.0 { 1.0 } else { across } }
-    SkinPoint { at, normal, first: fold.upper, second: fold.lower, share: t * t * (3.0 - 2.0 * t) }
+    if t < 1.0 { return SkinPoint { at, normal, first: fold.upper, second: fold.lower, share: t * t * (3.0 - 2.0 * t) } }
+    // Below the fold a twist grows evenly down to the wrist, over two short spans so the sleeve keeps its width.
+    let start = fold.height - BLEND_METRES * 0.5
+    let down = 2.0 * (start - at.y) / (start - fold.end)
+    if down < 1.0 { return SkinPoint { at, normal, first: fold.lower, second: fold.middle, share: down } }
+    SkinPoint { at, normal, first: fold.middle, second: fold.last, share: down - 1.0 }
 }
 
 priv fn add_tube(mut skin: Skin, from: Vec3, to: Vec3, fold: Fold, wide: f64, narrow: f64) {

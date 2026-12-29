@@ -1,6 +1,6 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
-import { jointName, stopText, type Row } from './words'
+import { jointName, rowLabel, stopText, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
@@ -23,8 +23,9 @@ export function makePanel(panel: HTMLElement, session: Session) {
 
   function ask(row: Row, shown: number, via: 'set' | 'edit') {
     const applied = session[via](row.kind, row.index, shown / row.scale)
-    stopped = applied && applied.stop !== 'free' ? { row, value: round(applied.value * row.scale) } : null
-    say(stopped ? stopText(row, stopped.value) : '')
+    const value = applied && round(applied.value * row.scale)
+    stopped = applied && value !== null && applied.stop !== 'free' ? { row, value } : null
+    say(applied && value !== null ? stopText(row, applied, value) : '')
   }
 
   /** Changes the text only when it differs, so a screen reader hears a stop once. */
@@ -32,11 +33,12 @@ export function makePanel(panel: HTMLElement, session: Session) {
     if (stop.textContent !== text) stop.textContent = text
   }
 
-  function makeRow(row: Row) {
+  function makeRow(row: Row, use: (row: Row) => void) {
+    const label = rowLabel(row)
     const range = { min: String(row.low), max: String(row.high), step: String(STEP) }
-    const slider = make('input', { type: 'range', ...range, ariaLabel: `${row.label} slider` })
-    const number = make('input', { type: 'number', step: range.step, ariaLabel: `${row.label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
-    const reset = make('button', { type: 'button', ariaLabel: `Reset ${row.label.toLowerCase()}` }, 'Reset')
+    const slider = make('input', { type: 'range', ...range, ariaLabel: `${label} slider` })
+    const number = make('input', { type: 'number', step: range.step, ariaLabel: `${label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
+    const reset = make('button', { type: 'button', ariaLabel: `Reset ${label.toLowerCase()}` }, 'Reset')
 
     slider.addEventListener('pointerdown', () => { ignoring = false })
     slider.addEventListener('keydown', event => { if (event.key !== 'Escape') ignoring = false })
@@ -57,21 +59,24 @@ export function makePanel(panel: HTMLElement, session: Session) {
     number.addEventListener('keydown', event => { if (event.key === 'Escape') refresh() })
     reset.addEventListener('click', () => ask(row, row.start, 'edit'))
 
-    const parts = [
-      make('div', { className: 'row' }, make('span', { className: 'name' }, row.label), number, make('span', {}, row.unit), reset),
+    const group = make(
+      'section',
+      { className: 'movement' },
+      make('div', { className: 'row' }, make('span', { className: 'name' }, label), number, make('span', {}, row.unit), reset),
       slider,
       make('details', {}, make('summary', {}, 'Range details'), make('p', {}, row.details)),
-    ]
-    return { row, slider, number, parts }
+    )
+    group.addEventListener('focusin', () => use(row))
+    return { row, slider, number, group }
   }
   let inputs: ReturnType<typeof makeRow>[] = []
 
-  /** Fills the panel with the controls of one joint. */
-  function show(joint: string, rows: Row[]) {
+  /** Fills the panel with the controls of one joint. `use` hears which one the artist works with. */
+  function show(joint: string, rows: Row[], use: (row: Row) => void) {
     stopped = null
     say('')
-    inputs = rows.map(makeRow)
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.flatMap(({ parts }) => parts), stop)
+    inputs = rows.map(row => makeRow(row, use))
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), stop)
     refresh()
   }
 
@@ -100,6 +105,10 @@ export function makePanel(panel: HTMLElement, session: Session) {
   return {
     show,
     ask,
+    /** Marks the movement whose handle shows in the view. */
+    mark(row: Row) {
+      for (const input of inputs) input.group.classList.toggle('marked', input.row === row)
+    },
     /** Puts the panel beside a joint, on the side away from its limb and the body when there is room, inside the stage. */
     place(at: number[], limb: number[], body: number[], width: number, height: number) {
       const [x = 0, y = 0] = at

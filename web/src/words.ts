@@ -1,8 +1,29 @@
 // Every word an artist reads about a joint, a movement or a measurement.
-import type { Control, Editor, Motion } from './editor'
+import type { Applied, Control, Editor, Motion } from './editor'
 import type { Kind } from './session'
 
-const LABELS: Record<string, string> = { 'elbow-bend': 'Bend', 'forearm-length': 'Forearm length' }
+interface Move {
+  /** What a positive and a negative number on screen do. */
+  plus: string
+  minus?: string
+  /** The source prints the direction an artist thinks of first as a negative number. */
+  flipped?: boolean
+}
+
+const MOVES: Record<string, Move> = {
+  'shoulder-lift': { plus: 'Forward', minus: 'Back' },
+  'shoulder-side': { plus: 'Out', minus: 'In', flipped: true },
+  'shoulder-turn': { plus: 'Turn in', minus: 'Turn out' },
+  'elbow-bend': { plus: 'Bend' },
+  'forearm-turn': { plus: 'Palm down', minus: 'Palm up' },
+  'wrist-bend': { plus: 'Bend in', minus: 'Bend back' },
+  'wrist-side': { plus: 'To thumb', minus: 'To little finger' },
+}
+const SHAPES: Record<string, string> = { 'forearm-length': 'Forearm length' }
+const RULES: Record<string, string> = {
+  'level-arm': 'A level arm cannot swing that far, so it stays where it was.',
+  'arm-turn': 'The upper arm can turn only while it points straight forward. Set Forward to 90° before you turn it. Set the turn back to 0° before you move the arm away.',
+}
 const JOINTS: Record<string, string> = { Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist' }
 const SIDES: Record<string, string> = { L: 'Left', R: 'Right' }
 const CENTIMETRES = 100
@@ -21,6 +42,8 @@ export interface Row {
   kind: Kind
   index: number
   label: string
+  /** What a number below zero does, when that is another direction. */
+  minus?: string
   unit: string
   /** Shown value = stored value × scale. */
   scale: number
@@ -30,15 +53,19 @@ export interface Row {
   details: string
 }
 
-const label = (id: string) => LABELS[split(id)[0]] ?? id
-
-const motionRow = ({ id, joint, low, high, source }: Motion, index: number): Row => ({
-  id, joint, kind: 'motion', index, label: label(id), unit: '°', scale: 1, low: low.degrees, high: high.degrees, start: 0,
-  details: `From ${low.degrees}° (${low.name}) to ${high.degrees}° (${high.name}). Source: ${source.document}, table ${source.table}, page ${source.page}.`,
-})
+function motionRow({ id, joint, low, high, source }: Motion, index: number): Row {
+  const { plus, minus, flipped } = MOVES[split(id)[0]] ?? { plus: id }
+  const [most, least] = flipped ? [low, high] : [high, low]
+  const scale = flipped ? -1 : 1
+  const other = minus ? ` ${minus}: up to ${Math.abs(least.degrees)}° (${least.name}), shown with a minus sign.` : ''
+  return {
+    id, joint, kind: 'motion', index, label: plus, minus, unit: '°', scale, low: least.degrees * scale, high: most.degrees * scale, start: 0,
+    details: `${plus}: up to ${Math.abs(most.degrees)}° (${most.name}).${other} Source: ${source.document}, table ${source.table}, page ${source.page}.`,
+  }
+}
 
 const controlRow = ({ id, joint, low, high, start }: Control, index: number): Row => ({
-  id, joint, kind: 'control', index, label: label(id), unit: ' cm', scale: CENTIMETRES,
+  id, joint, kind: 'control', index, label: SHAPES[split(id)[0]] ?? id, unit: ' cm', scale: CENTIMETRES,
   low: low * CENTIMETRES, high: high * CENTIMETRES, start: start * CENTIMETRES,
   details: `From ${Math.round(low * CENTIMETRES)} to ${Math.round(high * CENTIMETRES)} cm. Limb Studio chose this range. It is not a medical limit.`,
 })
@@ -46,7 +73,14 @@ const controlRow = ({ id, joint, low, high, start }: Control, index: number): Ro
 /** Everything an artist can change, joint by joint. */
 export const allRows = ({ motions, controls }: Editor) => [...motions.map(motionRow), ...controls.map(controlRow)]
 
-export const stopText = (row: Row, value: number) => `${row.label} stops at ${value}${row.unit}.`
+export const rowLabel = ({ label, minus }: Row) => (minus ? `${label} / ${minus.toLowerCase()}` : label)
+
+/** Why a request was not followed in full; empty when it was. `value` is the shown value the body kept. */
+export function stopText(row: Row, { stop, rule }: Applied, value: number) {
+  if (stop === 'free') return ''
+  if (stop === 'pose') return RULES[split(rule ?? '')[0]] ?? 'The body cannot take that pose, so it stays where it was.'
+  return value < 0 && row.minus ? `${row.minus} stops at ${-value}${row.unit}.` : `${row.label} stops at ${value}${row.unit}.`
+}
 
 const perSecond = (milliseconds: number) => Math.round(1000 / milliseconds)
 

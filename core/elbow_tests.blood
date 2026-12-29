@@ -70,7 +70,7 @@ test "the arc spans the range and the handle sits at the current bend" {
     assert arc.len() == 12
     assert arc[0].minus(place(e, "Elbow.R").at).minus(v3(0.0, -0.2, 0.0)).length() < TENTH_MM
     assert arc[11].minus(arc[10]).length() < TENTH_MM
-    assert e.arc(9, 0.2, 10).is_empty()
+    assert e.arc(e.motions.len(), 0.2, 10).is_empty()
 }
 
 test "a pointer dragged past the stop does not jump to the other end" {

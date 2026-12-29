@@ -69,10 +69,10 @@ If P05 proceeds with an unavailable tool, append “Deferred P03 — reason” o
 | ☑ C05 | C21 | Calibrate mirrored joint frames | Named flexion follows the correct direction on both sides |
 | ☑ C06 | C05 | Generate endpoint tests from reviewed records | Assert expected signed angles using independently reviewed cases as each control lands |
 | ☑ C07 | C06 | Clone elbow controls to left side | Either elbow can move independently |
-| ☐ C08 | C07 | Apply shoulder elevation in both planes | Front and side landmark tests pass |
-| ☐ C09 | C08 | Map shoulder rotation in reviewed postures | Overlapping allowances cannot accumulate |
-| ☐ C10 | C09 | Distribute forearm twist | Off-axis palm marker reaches the signed angle on both sides with elbow fixed |
-| ☐ C11 | C10 | Add wrist flexion and deviation | Radial movement follows the thumb |
+| ☑ C08 | C07 | Apply shoulder elevation in both planes | Front and side landmark tests pass |
+| ☑ C09 | C08 | Map shoulder rotation in reviewed postures | Overlapping allowances cannot accumulate |
+| ☑ C10 | C09 | Distribute forearm twist | Off-axis palm marker reaches the signed angle on both sides with elbow fixed |
+| ☑ C11 | C10 | Add wrist flexion and deviation | Radial movement follows the thumb |
 | ☐ C12 | C11 | Add hip flexion and abduction | Pelvis stays fixed through each sweep |
 | ☐ C13 | C12 | Add hip rotation and transverse checks | Only applicable rules activate |
 | ☐ C14 | C13 | Add knee hinge | Extension stops at neutral |
