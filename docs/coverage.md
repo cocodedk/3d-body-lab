@@ -59,7 +59,7 @@ The numbers come from *Principles of Goniometry*, the companion page of a McGraw
 | Shoulder blade and collarbone | The skeleton has no joint for them. Table E.4-1 measures the whole shoulder, so a separate control would add movement twice |
 | Toe spread | No NASA row, and no planned pose needs it |
 | Forearm twist bones | They share the range of forearm-turn and add none |
-| Eyes | Counted on their own in [gaze](gaze.md#geometry-and-bounds) |
+| Eyes | Two movements for each eye, open in Extended with ranges chosen by Limb Studio. Counted on their own in [gaze](gaze.md#in-the-studio) |
 
 ## Register
 

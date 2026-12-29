@@ -5,7 +5,7 @@ export const baseOf = (id: string) => id.split('.')[0]!
 
 const SIDES: Record<string, string> = { L: 'Left', R: 'Right' }
 const JOINTS: Record<string, string> = {
-  Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist', Hip: 'hip', Knee: 'knee', Ankle: 'ankle', Spine: 'Torso',
+  Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist', Hip: 'hip', Knee: 'knee', Ankle: 'ankle', Spine: 'Torso', Eye: 'eye',
   Thumb1: 'thumb, base', Thumb2: 'thumb, knuckle', Thumb3: 'thumb, tip', BigToe1: 'big toe, base', BigToe2: 'big toe, tip',
 }
 const DIGITS: Record<string, string> = {
@@ -14,6 +14,7 @@ const DIGITS: Record<string, string> = {
 }
 const PLACES = ['', 'base', 'middle joint', 'tip']
 const REGIONS: [RegExp, string][] = [[/^(Shoulder|Elbow|Wrist)/, 'arm'], [/^(Hip|Knee|Ankle)/, 'leg'], [/Toe/, 'toes'], [/^(Thumb|Index|Middle|Ring|Little)/, 'hand']]
+const BOTH_SIDES = [[/^Eye/, 'Eyes'], [/./, 'Torso and neck']] as const
 
 function partName(part: string) {
   const digit = DIGITS[part.slice(0, -1)]
@@ -31,7 +32,7 @@ export function jointName(joint: string) {
 /** The part of the body a joint is listed under. */
 export function regionOf(joint: string) {
   const region = REGIONS.find(([pattern]) => pattern.test(joint))?.[1]
-  return region ? `${sideOf(joint)} ${region}` : 'Torso and neck'
+  return region ? `${sideOf(joint)} ${region}` : BOTH_SIDES.find(([pattern]) => pattern.test(joint))![1]
 }
 
 interface Move {
@@ -62,6 +63,8 @@ const MOVES: Record<string, Move> = {
   'middle-base-spread': { plus: 'To thumb', minus: 'To little finger' },
   'thumb-base-spread': { plus: 'Away from palm' },
   'thumb-base-opposition': { plus: 'Turn to face the fingers' },
+  'eye-side': { plus: 'Out', minus: 'In' },
+  'eye-lift': { plus: 'Up', minus: 'Down' },
   'neck-side': { plus: 'To the right', minus: 'To the left', flipped: true },
   'neck-turn': { plus: 'Turn left', minus: 'Turn right' },
 }

@@ -54,6 +54,8 @@ Each forearm has two extra bones, `ForearmMiddle` halfway and `ForearmEnd` at th
 
 The torso turns at `Spine` and `Chest`, the neck at `Neck` and `Head`. Each joint takes half of the whole turn, about the same line, so the chest and the head end up at exactly the angle the artist set.
 
-## Finger and toe tips
+## Finger, toe and eye ends
 
 Each finger and toe ends in a point named after it, such as `IndexTip`. It lies beyond the last joint by 80% of the bone before it. That is a choice of this studio.
+
+Each eye turns about the centre in the table above. `EyeFront` lies 12 mm straight ahead of it, so the skeleton shows where the eye looks.

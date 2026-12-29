@@ -29,10 +29,7 @@ priv fn extended_movements() -> Vec<Motion> {
     }
     all.push(published("thumb-base-bend", "Thumb1", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 45.0), HAND_TABLE))
     all.push(published("thumb-base-spread", "Thumb1", 1, SWING_INWARD, end("adduction", 0.0), end("abduction", 60.0), HAND_TABLE))
-    all.push(Motion {
-        basis: .Studio, source: Source { document: "Limb Studio", table: "docs/coverage.md", page: NO_PAGE, study: "" }
-        ..published("thumb-base-opposition", "Thumb1", 2, THUMB_LINE, end("rest", 0.0), end("opposition", 45.0), HAND_TABLE)
-    })
+    all.push(chosen("thumb-base-opposition", "Thumb1", 2, THUMB_LINE, end("rest", 0.0), end("opposition", 45.0), ANY_POSTURE, "docs/coverage.md"))
     all.push(published("thumb-knuckle-bend", "Thumb2", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 50.0), HAND_TABLE))
     all.push(published("thumb-tip-bend", "Thumb3", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 85.0), HAND_TABLE))
 
@@ -44,7 +41,22 @@ priv fn extended_movements() -> Vec<Motion> {
         all.push(published("toe$toe-middle-bend", "Toe${toe}2", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 35.0), TOE_TABLE))
         all.push(published("toe$toe-tip-bend", "Toe${toe}3", 0, CURL_DOWN, end("extension", -30.0), end("flexion", 60.0), TOE_TABLE))
     }
+    // An eye turns about its fixed centre, sideways first. It never rolls.
+    all.push(chosen("eye-side", "Eye", 0, TURN_OUTWARD, end("toward the nose", -35.0), end("away from the nose", 35.0), EYE_POSTURE, "docs/gaze.md"))
+    all.push(chosen("eye-lift", "Eye", 1, LIFT, end("down", -35.0), end("up", 22.0), EYE_POSTURE, "docs/gaze.md"))
     all
+}
+
+priv const TURN_OUTWARD: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }
+priv const LIFT: Vec3 = Vec3 { x: -1.0, y: 0.0, z: 0.0 }
+priv const EYE_POSTURE: str = "both eye turns together stay inside an oval"
+
+/// A range nobody published, chosen for this studio.
+priv fn chosen(id: str, joint: str, order: u64, axis: Vec3, move low: End, move high: End, posture: str, page: str) -> Motion {
+    Motion {
+        basis: .Studio, posture: posture.clone(), source: Source { document: "Limb Studio", table: page.clone(), page: NO_PAGE, study: "" }
+        ..published(id, joint, order, axis, low, high, HAND_TABLE)
+    }
 }
 
 priv fn published(id: str, joint: str, order: u64, axis: Vec3, move low: End, move high: End, table: str) -> Motion {

@@ -7,6 +7,7 @@ const SHAPES: Record<string, string> = { 'forearm-length': 'Forearm length' }
 const RULES: Record<string, string> = {
   'level-arm': 'A level arm cannot swing that far, so it stays where it was.',
   'arm-turn': 'The upper arm can turn only while it points straight forward. Set Forward to 90° before you turn it. Set the turn back to 0° before you move the arm away.',
+  'eye-oval': 'The eye cannot turn that far to the side and up or down at once, so it stays where it was.',
   'level-thigh': 'A level thigh cannot swing that far, so it stays where it was.',
 }
 const CHOSEN = 'Limb Studio chose this range. It is not a medical limit.'

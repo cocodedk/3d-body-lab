@@ -27,6 +27,10 @@ For a target T, compute d = T − centre for each eye separately. With +Z forwar
 - The [NASA body profile](motion.md#coverage-and-release) remains unchanged. Keep supplemental gaze controls labelled separately, disabled in a strict NASA-only session until the artist explicitly selects the supplemental option. Opening the standalone study uses that option.
 - In the complete head, enforce [contact prevention](contact.md) for each globe, eyelid, socket boundary and approaching finger. Model actual socket cavities and validate the neutral fit. Distinguish a seated globe in an empty cavity from penetration into solid tissue. Never waive all eye–head checks. Mesh contact can stop the motion earlier than the angular limits.
 
+## In the studio
+
+Each eye has two movements in its own panel, with the oval limit above. They are locked in **NASA only** and open in **Extended**, where they are marked as chosen by Limb Studio. The eyes turn about fixed centres and follow the head. Turning both together, aiming at a point and stopping at the eyelids come with later steps of [group M](slices.md#m-eye-movement).
+
 ## Full project and exchange
 
 Persist mode, selected side, both head-local orientations, pivot calibration version and the active target in the native project. Restore only after validating the result against the current head. Recompute target rays after a user-requested head reshape, preserving the shared point. Hold the edit if it would invalidate either eye. Never reposition a globe to force convergence.

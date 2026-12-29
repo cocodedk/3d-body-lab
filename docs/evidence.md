@@ -75,3 +75,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | D07 | foot-roll: 30 in, 20 out in Extended; locked in NASA only |
 | D08 | Badge beside each control; going back to NASA only lists what resets first, Escape keeps the pose, one undo brings it back |
 | D09 | docs/coverage.md counts NASA, published, chosen and locked apart, 102 in all |
+| M01 | core/eye_tests.blood: a 40 degree head turn carries both eye centres and lines of sight once, against numbers worked out from docs/body.md |
+| M02 | Locked in NASA only, labelled as chosen by Limb Studio in Extended, centres fixed, oval kept also when a file is opened. Seen in Chrome 159 |

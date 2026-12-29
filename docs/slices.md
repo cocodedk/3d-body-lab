@@ -168,8 +168,8 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ M01 | A11 C03 | Define anatomical left and right eye frames | Rotating the head transforms each optical axis and pivot once |
-| ☐ M02 | M01 D08 | Register supplemental eye limits | Strict mode stays locked. Enabling gaze uses labelled bounds and zero translation |
+| ☑ M01 | A11 C03 | Define anatomical left and right eye frames | Rotating the head transforms each optical axis and pivot once |
+| ☑ M02 | M01 D08 | Register supplemental eye limits | Strict mode stays locked. Enabling gaze uses labelled bounds and zero translation |
 | ☐ M03 | M02 E17 L03 | Fit both globes to the neutral head | Socket cavities and lid surfaces pass the static check with both pivots fixed |
 | ☐ M04 | M03 L08 | Test swept rotations on the shaped head | Stop before any penetration including contact with a finger |
 | ☐ M05 | M04 F13 | Start in Together and add Reset gaze | Direct edits rotate both eyes. Reset and undo preserve the body |
