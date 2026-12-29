@@ -180,6 +180,7 @@ export const speedText = (timing: { median: number; worst: number } | null) =>
 export const STATUS = {
   saved: 'Saved in this browser',
   saving: 'Saving…',
-  failed: 'Not saved. This browser is not storing your work, so closing this page will lose it.',
+  failed: 'Not saved. This browser is not storing your work, so closing this page will lose it. To keep it, choose Download.',
+  elsewhere: 'Not saved. Another tab has changed this project. To keep what you see here, choose Download. To go on with the other version, reload this page.',
 } as const
 export const NO_BODY = 'That body could not be loaded, so nothing has changed. Please check your internet connection and choose it again.'
