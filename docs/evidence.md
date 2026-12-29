@@ -134,3 +134,4 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | G07 | On 2026-12-29 on the page: a list with name, body and time; a project of a later version is refused and stays in the list as it was |
 | G11 | On 2026-12-29 on the page: new and opened projects are added, none is replaced. With unsaved work a question comes first, and Cancel keeps the edit |
 | G12 | On 2026-12-29: Saving, Saved and two kinds of Not saved were seen, and a tab that could not save downloaded its own edit |
+| K02 | On 2026-12-29 in Chromium with WEBGL_lose_context: the picture came back by itself and equal, and an edit made while it was gone was there afterwards and after a reload |

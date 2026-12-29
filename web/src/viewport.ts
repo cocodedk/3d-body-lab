@@ -71,6 +71,14 @@ export function makeViewport(canvas: HTMLCanvasElement, core: Core) {
     scene,
     floor,
     draw,
+    /** Tells when the browser takes the graphics away, with true, and when it gives them back. */
+    onLost(listener: (lost: boolean) => void) {
+      canvas.addEventListener('webglcontextlost', () => listener(true))
+      canvas.addEventListener('webglcontextrestored', () => {
+        listener(false)
+        draw()
+      })
+    },
     /** Tells when a movement of the camera has ended. */
     onMoved: (listener: () => void) => { moved.push(listener) },
     start: [...START_EYE, ...START_TARGET],
