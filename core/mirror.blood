@@ -1,0 +1,24 @@
+namespace limb
+
+/// What mirroring a pose came to: what stopped it, and the movements that go less far to the other side.
+@derive(Eq, Show)
+pub struct Mirrored { pub stop: Stop, pub shortened: Vec<u64> }
+
+/// Gives each side the angles of the other and turns the middle of the body the other way. The measurements stay.
+///
+/// It is a new pose and no movement, so only the pose itself has to be clear, not the way there. All or nothing.
+pub fn Editor.mirror(mut e: Editor) -> Mirrored {
+    let to = e.doc.clone()
+    let shortened: Vec<u64> = []
+    let ids = [m.id.clone() for m in e.motions]
+    for i in 0..e.motions.len() {
+        let m = e.motions[i]
+        // Without another side, a turn about the line from left to right looks the same in a mirror. Any other turns around.
+        let wanted = if other_side(ids, i) is .Some(o) { e.doc.angles[o] } else { if m.axis.x == 0.0 { 0.0 - e.doc.angles[i] } else { e.doc.angles[i] } }
+        let Applied { value, stop, .. } = hold(wanted, m.low.degrees, m.high.degrees) ?? continue
+        to.angles[i] = value
+        if stop != .Free { shortened.push(i) }
+    }
+    let stop = e.reach(move to, false)
+    Mirrored { stop, shortened }
+}

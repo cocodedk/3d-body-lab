@@ -106,6 +106,17 @@ pub fn needs_extended(handle: u64, motion: u32) -> i32 {
     done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => motion.to_u64() < e.motions.len() && e.needs_extended(motion.to_u64()) })
 }
 
+/// Mirrors the pose. Writes what stopped that, then how many movements go less far to the other side, and which.
+@export("studio_mirror")
+pub fn mirror(handle: u64, mut out: [f64]) -> i32 {
+    let .Some(done) = std.hot.try_with_box_mut<limb.Editor, limb.Mirrored>(handle) { mut e => e.mirror() } else { return NO_PROJECT }
+    if out.len() < STOP_VALUES + 1 + done.shortened.len() { return BAD_REQUEST }
+    let _ = write_stop(done.stop, mut out[0..STOP_VALUES])
+    out[STOP_VALUES] = done.shortened.len().to_f64()
+    for i in 0..done.shortened.len() { out[STOP_VALUES + 1 + i] = done.shortened[i].to_f64() }
+    OK
+}
+
 /// The place of the open project's body in the catalogue, -1 when the handle is unknown.
 @export("studio_body")
 pub fn body(handle: u64) -> i32 { std.hot.try_with_box<limb.Editor, i32>(handle) { e => e.doc.kind.to_i32() } ?? -1 }
@@ -153,38 +164,3 @@ pub fn frames(handle: u64, resting: u32, mut out: [f64]) -> i32 {
     }
     OK
 }
-
-/// Both ends of the range and the current angle.
-priv const LEAST_ARC: u64 = 3
-
-/// Writes points along the allowed range of a movement, then the point for its current angle.
-@export("studio_arc")
-pub fn arc(handle: u64, motion: u32, radius: f64, mut out: [f64]) -> i32 {
-    let count = out.len() / PLACE_VALUES
-    if count < LEAST_ARC || out.len() % PLACE_VALUES != 0 { return BAD_REQUEST }
-    let .Some(points) = std.hot.try_with_box<limb.Editor, Vec<limb.Vec3>>(handle) { e =>
-        e.arc(motion.to_u64(), radius, count - 2)
-    } else { return NO_PROJECT }
-    if points.len() != count { return BAD_REQUEST }
-    for i in 0..count {
-        out[i * PLACE_VALUES] = points[i].x
-        out[i * PLACE_VALUES + 1] = points[i].y
-        out[i * PLACE_VALUES + 2] = points[i].z
-    }
-    OK
-}
-
-/// Writes the angle a pointer ray asks of a movement, unwrapped to stay near `previous`.
-@export("studio_point")
-pub fn point(handle: u64, motion: u32, ray: [f64], previous: f64, mut out: [f64]) -> i32 {
-    if ray.len() != RAY_VALUES || out.len() != 1 { return BAD_REQUEST }
-    let eye = limb.v3(ray[0], ray[1], ray[2])
-    let toward = limb.v3(ray[3], ray[4], ray[5])
-    let asked = std.hot.try_with_box<limb.Editor, Option<f64>>(handle) { e => e.pointed(motion.to_u64(), eye, toward, previous) }
-    let .Some(answer) = asked else { return NO_PROJECT }
-    let .Some(degrees) = answer else { return BAD_REQUEST }
-    out[0] = degrees
-    OK
-}
-
-priv const RAY_VALUES: u64 = 6

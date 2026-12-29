@@ -1,9 +1,13 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
 import { jointName } from './names'
-import { ADULT_LIMITS, hasSides, heightText, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
+import { ADULT_LIMITS, hasSides, heightText, KEYS, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
+/** What an arrow key changes, in shown units; with Shift it is STEP. */
+const KEY_STEP = 1
+const KEYS_UP = ['ArrowUp', 'ArrowRight']
+const KEYS_DOWN = ['ArrowDown', 'ArrowLeft']
 const DECIMALS = 1
 const GAP_PIXELS = 16
 const UNITS: Record<string, string> = { '°': 'degrees', ' cm': 'centimetres', '%': 'percent' }
@@ -45,10 +49,23 @@ export function makePanel(panel: HTMLElement, session: Session) {
 
   function makeRow(row: Row, use: (row: Row) => void) {
     const label = rowLabel(row)
-    const slider = make('input', { type: 'range', step: String(STEP), ariaLabel: `${label} slider` })
+    const slider = make('input', { type: 'range', step: String(STEP), ariaLabel: `${label} slider`, title: KEYS })
     const number = make('input', { type: 'number', step: String(STEP), ariaLabel: `${label} in ${UNITS[row.unit]}` })
     const reset = make('button', { type: 'button', ariaLabel: `Reset ${label.toLowerCase()}` }, 'Reset')
 
+    /** One key press is one step to undo, and stops where parts touch, as a drag does. */
+    function stepBy(event: KeyboardEvent, keysUp: string[], keysDown: string[]) {
+      const way = Number(keysUp.includes(event.key)) - Number(keysDown.includes(event.key))
+      if (!way || !Number.isFinite(number.valueAsNumber)) return
+      event.preventDefault()
+      session.start()
+      ask(row, number.valueAsNumber + way * (event.shiftKey ? STEP : KEY_STEP), 'set')
+      session.finish()
+      refresh()
+    }
+    slider.addEventListener('keydown', event => stepBy(event, KEYS_UP, KEYS_DOWN))
+    // Left and right move between the digits there.
+    number.addEventListener('keydown', event => stepBy(event, KEYS_UP.slice(0, 1), KEYS_DOWN.slice(0, 1)))
     slider.addEventListener('pointerdown', () => { ignoring = false })
     slider.addEventListener('keydown', event => { if (event.key !== 'Escape') ignoring = false })
     slider.addEventListener('input', () => {
@@ -122,6 +139,11 @@ export function makePanel(panel: HTMLElement, session: Session) {
   return {
     show,
     ask,
+    /** Says something about the body as it is now. */
+    tell(text: string) {
+      stoppedAt = snapshot()
+      say(text)
+    },
     /** What the panel says besides its numbers. */
     notes: () => [...panel.querySelectorAll<HTMLElement>('p.hint:not([hidden]), p.stop')].map(note => note.textContent).filter(Boolean),
     /** Marks the movement whose handle shows in the view. */

@@ -1,0 +1,51 @@
+namespace limb
+
+priv fn angle(e: Editor, id: str) -> f64 { e.doc.angles[e.movement(id) ?? e.motions.len()] }
+
+test "a mirrored pose swaps the sides, turns the middle around and comes back when mirrored again" {
+    let e = Editor.new()
+    for (id, degrees) in [("elbow-bend.L", 73.0f64), ("hip-lift.R", 40.0), ("shoulder-side.R", -30.0), ("torso-bend", -20.0), ("torso-turn", 25.0), ("neck-side", -10.0)] {
+        turn(mut e, id, degrees)
+    }
+    let _ = e.reshape(e.control("forearm-length.L") ?? 0, 0.33, false)
+    let (before, frames) = (e.doc.clone(), e.frames())
+    assert e.mirror() == Mirrored { stop: .Free, shortened: [] }
+    assert angle(e, "elbow-bend.R") == 73.0 && angle(e, "elbow-bend.L") == 0.0 && angle(e, "hip-lift.L") == 40.0 && angle(e, "shoulder-side.L") == -30.0
+    assert angle(e, "torso-bend") == -20.0 && angle(e, "torso-turn") == -25.0 && angle(e, "neck-side") == 10.0
+    assert e.doc.shape == before.shape
+    // Every joint above the unequal forearm stands where a mirror shows it.
+    let bones = template(NEUTRAL)
+    for (here, there) in [("Elbow.L", "Elbow.R"), ("Knee.R", "Knee.L"), ("Head", "Head")] {
+        let (was, now) = (frames[bone_number(bones, here) ?? 0].at, place(e, there).at)
+        assert near(now, v3(0.0 - was.x, was.y, was.z))
+    }
+    assert e.mirror().stop == .Free && e.doc == before
+    assert e.undo() && e.undo() && e.doc == before
+}
+
+test "a movement that goes less far to the other side stops there and is named" {
+    let e = Editor.new()
+    turn(mut e, "neck-turn", -73.0)
+    let neck = e.movement("neck-turn") ?? 0
+    assert e.mirror() == Mirrored { stop: .Free, shortened: [neck] } && e.doc.angles[neck] == 72.0
+}
+
+test "a mirrored pose may pass where a movement could not, but parts that would touch in it change nothing" {
+    let rest = world_frames(template(NEUTRAL), [], [])
+    let body = Body { points: [], corners: [], parts: [], rest, creases: [], groins: [] }
+    // Turned forward, each wrist carries a block to the height of the elbow. Only a plate at the right one is in the way.
+    add_box(mut body, "Wrist.L", v3(0.185, 0.815, -0.005), v3(0.195, 0.825, 0.005))
+    add_box(mut body, "Wrist.R", v3(-0.195, 0.815, -0.005), v3(-0.185, 0.825, 0.005))
+    add_box(mut body, "Chest", v3(-0.3, 1.0, 0.2), v3(-0.1, 1.01, 0.4))
+    let e = Editor.new()
+    e.wear(NEUTRAL, body)
+    turn(mut e, "elbow-bend.L", 110.0)
+    let before = e.doc.clone()
+    // The way to 110 degrees goes through the plate, the pose itself is clear of it.
+    assert e.mirror().stop == .Free && angle(e, "elbow-bend.R") == 110.0
+    assert e.undo() && e.doc == before
+    turn(mut e, "elbow-bend.L", 67.0)
+    let held = e.doc.clone()
+    let blocked = match e.mirror().stop { .Blocked { .. } => true, _ => false }
+    assert blocked && e.doc == held
+}

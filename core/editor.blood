@@ -103,7 +103,7 @@ priv fn change_sides(mut values: Vec<f64>, at: u64, other: Option<u64>, requeste
 }
 
 /// The place of `thigh-length.L` for that of `thigh-length.R`, and the other way around. None for what has no sides.
-priv fn other_side(ids: [str], at: u64) -> Option<u64> {
+pub fn other_side(ids: [str], at: u64) -> Option<u64> {
     let (id, left, right) = (ids[at].clone(), SIDES[0], SIDES[1])
     let wanted = if id.ends_with(left) { id.replace(left, right) } else { id.replace(right, left) }
     if wanted == id { .None } else { ids.find_index({ other => other == wanted }) }

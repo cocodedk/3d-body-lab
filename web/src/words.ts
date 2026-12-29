@@ -1,6 +1,6 @@
 // Every word an artist reads about a joint, a movement or a measurement.
-import type { Applied, Control, Editor, Motion, Touching } from './editor'
-import { baseOf, moveOf, partOf } from './names'
+import type { Applied, Control, Editor, Mirrored, Motion, Touching } from './editor'
+import { baseOf, jointName, moveOf, partOf } from './names'
 import type { Kind } from './session'
 
 export const BODIES: Record<string, string> = { neutral: 'Neutral', woman: 'Woman', man: 'Man', girl: 'Girl', boy: 'Boy' }
@@ -10,6 +10,7 @@ const SHAPES: Record<string, string> = {
   'torso-length': 'Torso length', 'shoulder-width': 'Shoulder width', 'hip-width': 'Hip width', size: 'Size',
   'hand-size': 'Hand size', 'foot-size': 'Foot size', 'head-size': 'Head size', 'chest-girth': 'Chest', 'waist-girth': 'Waist', 'hip-girth': 'Hips', muscle: 'Arm and leg muscle',
 }
+export const KEYS = 'The arrow keys change this by 1, and with Shift by 0.1.'
 export const ALSO_HERE = 'Also here:'
 export const NO_PART = 'No body part has that name. Try “left hand” or “knee”.'
 export const LINK_SIDES = 'Link sides'
@@ -106,6 +107,16 @@ function touchText(touching: Touching, value: string) {
   return `${meet(touching, 'presses against itself', 'touch')}, so this stops at ${value}.${hint}`
 }
 
+/** What mirroring did besides swapping the sides; empty when nothing went another way. */
+export function mirrorText(rows: Row[], { touching, shortened }: Mirrored, values: number[]) {
+  if (touching) return `${wouldTouch(touching)} in the mirrored pose, so nothing has changed.`
+  const ends = shortened.map(index => {
+    const row = rows.find(known => known.kind === 'motion' && known.index === index)!
+    return `${jointName(row.joint)}: ${endText(row, Math.round(values[index]! * row.scale))}`
+  })
+  return ends.length ? `The pose is mirrored as far as the ranges allow. ${ends.join(' ')}` : ''
+}
+
 export const rangesText = (touching: Touching) =>
   `${wouldTouch(touching)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
 export const bodyText = (touching: Touching) =>
@@ -118,8 +129,11 @@ export function stopText(row: Row, { stop, rule, touching }: Applied, value: num
   if (stop === 'touch') return touchText(touching!, `${value}${row.unit}`)
   if (stop === 'locked') return NEEDS_EXTENDED
   if (stop === 'pose') return RULES[baseOf(rule ?? '')] ?? 'The body cannot take that pose, so it stays where it was.'
-  return value < 0 && row.minus ? `${row.minus} stops at ${-value}${row.unit}.` : `${row.label} stops at ${value}${row.unit}.`
+  return endText(row, value)
 }
+
+const endText = (row: Row, value: number) =>
+  value < 0 && row.minus ? `${row.minus} stops at ${-value}${row.unit}.` : `${row.label} stops at ${value}${row.unit}.`
 
 const perSecond = (milliseconds: number) => Math.round(1000 / milliseconds)
 

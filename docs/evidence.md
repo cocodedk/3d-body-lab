@@ -104,3 +104,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | F01 | core/pick_tests.blood: ten kinds of skin give the joint an artist bends there, and the nearest skin wins. On the page on 2026-12-29 a click and the list selected the same elbow, and a drag selected nothing |
 | F10 | On the page on 2026-12-29: `left index` left three parts, an unknown name said so, and clearing the field brought all 75 back with the selection unchanged |
 | F13 | On the page on 2026-12-29: a fingertip was found by name and selected with Enter, without settings or a camera movement. Parts within 11 pixels of a click show as buttons under Also here |
+| F02 | On the page on 2026-12-29 by keyboard alone: arrow keys on slider and number field in steps of 1 and 0.1, one undo step each, Reset by Tab and Enter. A locked movement shows its reason beside the controls |
+| F03 | core/mirror_tests.blood: mirrored twice the pose is the very same; a neck at 73 degrees to the right stops at 72 to the left and is named; parts that would touch change nothing |
