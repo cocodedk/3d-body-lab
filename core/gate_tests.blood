@@ -64,7 +64,11 @@ test "a saved pose that passes through itself is not opened, nor a body without 
     let through = Editor.new()
     // Without a surface nothing is checked, so this one can hold the block inside the plate.
     turn(mut through, "elbow-bend.L", 41.8)
-    assert (try e.load(through.save())).err() == .Some(.Touching)
+    turn(mut e, "elbow-bend.R", 20.0)
+    let before = e.doc.clone()
+    assert (try e.load(through.save())).err() == .Some(.Touching) && e.doc == before && e.can_undo()
+    // A file from the first version is judged in the same way.
+    assert (try e.load(r#"{"schema":1,"angles":[{"id":"elbow-bend.L","value":41.8}],"shape":[]}"#)).err() == .Some(.Touching) && e.doc == before
     turn(mut through, "elbow-bend.L", 130.0)
     assert (try e.load(through.save())).is_ok() && elbow_of(e) == 130.0
     assert e.choose_body(1).is_none() && e.doc.kind == NEUTRAL

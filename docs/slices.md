@@ -114,7 +114,7 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ L07 | L06 | Gate rendering and history on verified motion | A delayed or failed check cannot publish a stale frame, undo entry or save |
 | ☑ L08 | L07 E15 | Compare the corrected render surface with collision geometry | Shape extremes and corrective peaks pass the surface cases in [contact tests](verification.md#contact-tests) |
 | ☑ L09 | L08 F08 | Check target drags, pins and shape changes together | Stop at the first obstruction. No alternate route, unrequested joint edit or silent release |
-| ☐ L10 | L09 G09 | Gate project load, recovery and migration | An intersecting saved pose cannot replace an open project |
+| ☑ L10 | L09 G09 | Gate project load, recovery and migration | An intersecting saved pose cannot replace an open project |
 | ☐ L11 | L10 H16 H11 | Inspect decoded rigged and baked outputs | A safe source whose exported surface penetrates cannot be downloaded as a character |
 
 ## E Body shaping
@@ -195,7 +195,7 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ G11 | G07 | Guard replacement of unsaved projects | Cancelling New or Open leaves edits and history intact |
 | ☑ G12 | G11 | Expose Save and Download separately | Pending, committed and failed saves show distinct states and download works independently |
 | ☑ G08 | G12 | Run export size preflight | At-limit file reopens and over-limit failure preserves the revision |
-| ☐ G09 | G08 | Verify profile provenance | Altered limits lose verified status and cannot replace trusted rules |
+| ☑ G09 | G08 | Verify profile provenance | Altered limits lose verified status and cannot replace trusted rules |
 | ☐ G10 | L10 | Test a second machine with independent browser storage | Portable project restores while asset network requests are blocked |
 
 ## H Shared GLB pipeline
