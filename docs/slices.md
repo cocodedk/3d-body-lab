@@ -176,14 +176,14 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ M06 | M05 | Unlock either eye and relink explicitly | Other eye holds still. Relinking uses the selected direction |
 | ☑ M07 | M05 | Solve shared gaze from both pivots | Near, far and off-centre rays meet the same point or stop together |
 | ☑ M08 | M07 | Drag a 3D point and expose keyboard depth | Depth then drag works without a missed gesture. Camera movement never steers gaze |
-| ☐ M09 | M06 M08 G01 | Persist gaze through native saves and history | Reopen all modes and validate a shaped head without eye drift |
+| ☑ M09 | M06 M08 G01 | Persist gaze through native saves and history | Reopen all modes and validate a shaped head without eye drift |
 | ☐ M10 | M09 H14 | Preserve paired local rotations across the adapter boundary | Nonidentity head fixture passes. Reject a missing, rolled or displaced eye in the rigid format |
 
 ## G Durable projects
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ G01 | F12 | Implement full project schema | Round-trip shape, pose, profile, camera, world targets and poles without a fresh solve |
+| ☑ G01 | F12 | Implement full project schema | Round-trip shape, pose, profile, camera, world targets and poles without a fresh solve |
 | ☐ G02 | G01 | Bundle assets with hashes | Offline reopen works in a clean browser profile |
 | ☐ G03 | G02 | Validate archive paths and budgets | Unsafe or oversized input leaves scene intact |
 | ☐ G04 | G03 | Add schema migration fixture | Old copy upgrades and future version fails safely |

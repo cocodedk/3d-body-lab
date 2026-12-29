@@ -63,6 +63,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
   const session = {
     editor,
     active: () => active,
+    save,
     status: () => status,
     onChange: (listener: () => void) => { listeners.push(listener) },
     /** Takes the mark of a touch out of the picture, when nothing on the page speaks of it any more. */
