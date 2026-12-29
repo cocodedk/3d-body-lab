@@ -1,0 +1,27 @@
+namespace limb
+
+/// A point or direction in metres. Right-handed, +Y up, the character faces +Z.
+@derive(Copy, Eq, Show, std.Json)
+pub struct Vec3 { pub x: f64, pub y: f64, pub z: f64 }
+
+pub fn v3(x: f64, y: f64, z: f64) -> Vec3 { Vec3 { x, y, z } }
+
+pub fn Vec3.plus(a: Vec3, b: Vec3) -> Vec3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+pub fn Vec3.minus(a: Vec3, b: Vec3) -> Vec3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+pub fn Vec3.times(a: Vec3, k: f64) -> Vec3 { v3(a.x * k, a.y * k, a.z * k) }
+pub fn Vec3.dot(a: Vec3, b: Vec3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn Vec3.length(a: Vec3) -> f64 { a.dot(a).sqrt() }
+pub fn Vec3.cross(a: Vec3, b: Vec3) -> Vec3 {
+    v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
+}
+
+/// Where a joint sits and how it is turned: move · turn.
+@derive(Copy, Eq, Show)
+pub struct Frame { pub at: Vec3, pub turn: Quat }
+
+/// The world frame of a child given in its parent's frame.
+pub fn Frame.child(parent: Frame, local: Frame) -> Frame {
+    Frame { at: parent.point(local.at), turn: parent.turn.times(local.turn) }
+}
+
+pub fn Frame.point(f: Frame, p: Vec3) -> Vec3 { f.at.plus(f.turn.turn(p)) }

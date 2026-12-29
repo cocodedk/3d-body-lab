@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+__pycache__/
+*.log
+test-results/
+playwright-report/
+.env
+web/public/core.wasm

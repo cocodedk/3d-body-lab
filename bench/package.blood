@@ -1,0 +1,6 @@
+Package {
+    name: "bench"
+    caps: []
+    deps: [Dep { name: "limb" }]
+    ffi: Ffi { symbols: ["bench_*"] }
+}

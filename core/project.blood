@@ -1,0 +1,56 @@
+namespace limb
+
+pub const SCHEMA: u64 = 1
+
+@derive(Eq, Show, std.Json)
+priv struct Value { id: str, value: f64 }
+
+/// The saved form. Every number carries the name of what it sets, so the order can change later.
+@derive(Eq, Show, std.Json)
+priv struct Project { schema: u64, angles: Vec<Value>, shape: Vec<Value> }
+
+@derive(Eq, Show)
+pub enum BadProject { Unreadable, OtherSchema { schema: u64 }, UnknownId { id: str }, OutOfRange { id: str } }
+
+pub fn Editor.save(e: Editor) -> str {
+    std.json.encode(Project {
+        schema: SCHEMA
+        angles: [Value { id: e.motions[i].id.clone(), value: e.doc.angles[i] } for i in 0..e.motions.len()]
+        shape: [Value { id: e.controls[i].id.clone(), value: e.doc.shape[i] } for i in 0..e.controls.len()]
+    })
+}
+
+@derive(Eq, Show, std.Json)
+priv struct Catalogue { bones: Vec<str>, motions: Vec<Motion>, controls: Vec<ShapeControl> }
+
+/// Everything an artist can change, with ranges and sources, in the order the editor numbers them.
+pub fn catalogue() -> str {
+    let controls = shape_controls()
+    let shape = [c.start for c in controls]
+    let bones = [b.joint.clone() for b in bones(shape)]
+    std.json.encode(Catalogue { bones, motions: movements(), controls })
+}
+
+/// Reads a saved project into the editor. On any problem the open project stays as it was.
+pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
+    let project = std.json.decode<Project>(text) catch { std.json.Bad { .. } => fail .Unreadable }
+    if project.schema != SCHEMA { fail .OtherSchema { schema: project.schema } }
+    let fresh = Editor.new()
+    for v in project.angles {
+        let at = fresh.motions.find_index { m => m.id == v.id } ?? fresh.motions.len()
+        if at == fresh.motions.len() { fail .UnknownId { id: v.id.clone() } }
+        take(fresh.bend(at, v.value), v)?
+    }
+    for v in project.shape {
+        let at = fresh.controls.find_index { c => c.id == v.id } ?? fresh.controls.len()
+        if at == fresh.controls.len() { fail .UnknownId { id: v.id.clone() } }
+        take(fresh.reshape(at, v.value), v)?
+    }
+    e.open(move fresh.doc)
+}
+
+/// A saved value must already be inside its range: a file never bends the body past a limit.
+priv fn take(applied: Option<Applied>, v: Value) fails { BadProject } {
+    if applied is .Some(a) && a.stop == .Free { return }
+    fail .OutOfRange { id: v.id.clone() }
+}

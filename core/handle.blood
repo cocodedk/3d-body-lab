@@ -1,0 +1,38 @@
+namespace limb
+
+/// A joint as it would stand with one movement at zero, and the way its limb then points.
+@derive(Eq, Show)
+priv struct Hinge { joint: Frame, axis: Vec3, resting: Vec3 }
+
+priv fn Editor.hinge(e: Editor, motion: u64) -> Option<Hinge> {
+    if motion >= e.motions.len() { return .None }
+    let bones = bones(e.doc.shape)
+    let at = bones.find_index({ b => b.joint == e.motions[motion].joint }) ?? return .None
+    let tip = bones.find_index({ b => b.parent == .Some(at) }) ?? return .None
+    let straight = e.doc.angles.clone()
+    straight[motion] = 0.0
+    let joint = world_frames(bones, e.motions, straight)[at]
+    .Some(Hinge { joint, axis: e.motions[motion].axis, resting: bones[tip].offset })
+}
+
+/// The angle a pointer ray asks of one movement, unwrapped to stay near `previous`.
+pub fn Editor.pointed(e: Editor, motion: u64, eye: Vec3, ray: Vec3, previous: f64) -> Option<f64> {
+    let .Some(h) = e.hinge(motion) else { return .None }
+    let .Some(degrees) = pointed_degrees(h.joint, h.axis, h.resting, eye, ray) else { return .None }
+    .Some(unwrap_degrees(degrees, previous))
+}
+
+/// Points along the whole allowed range of a movement, then the point for its current angle.
+pub fn Editor.arc(e: Editor, motion: u64, radius: f64, steps: u64) -> Vec<Vec3> {
+    let .Some(h) = e.hinge(motion) else { return [] }
+    let low = e.motions[motion].low.degrees
+    let high = e.motions[motion].high.degrees
+    let reach = h.resting.times(radius / h.resting.length())
+    let points = [h.at(reach, low + (high - low) * i.to_f64() / steps.to_f64()) for i in 0..=steps]
+    points.push(h.at(reach, e.doc.angles[motion]))
+    points
+}
+
+priv fn Hinge.at(h: Hinge, reach: Vec3, degrees: f64) -> Vec3 {
+    h.joint.point((Quat.about(h.axis, degrees) ?? NO_TURN).turn(reach))
+}

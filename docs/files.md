@@ -1,0 +1,114 @@
+# Project files and exchange
+
+## Native save
+
+Use a portable ZIP container named `.limb`. Keep the authoring state authoritative. Avoid dependencies on a browser cache or an absolute path.
+
+| Entry | Contents |
+|---|---|
+| project.json | Schema version, project ID, revision, timestamps, metres, coordinate convention, asset IDs and hashes |
+| body.json | Template version, named shape values, symmetry settings, joint mapping and rest overrides |
+| pose.json | Root transform, anatomical degrees including midline axes, active mode, pin IDs, world targets and poles, sampled morph weights and optional clip selection metadata and [gaze state](gaze.md#full-project-and-exchange) |
+| profile.json | Frozen movement definitions, citations and review flags checked against trusted definitions |
+| assets/ | Redistributable mesh, morphs, textures and optional original import, addressed by content hash |
+| view.json | Camera and display options, optional |
+
+Only [verified, nonpenetrating states](contact.md) may enter the project or a portable file. Validate stored geometry and pose before display, including recovery, migration and opening an older project. A failure shows a diagnostic and offers a previous verified revision or another file. Preserve the rejected original outside the scene.
+
+Manual Save commits an IndexedDB revision. Download Project creates the portable copy. Autosave after 750 ms idle following a committed edit. Write assets first, then atomically commit the snapshot and current revision pointer. Retain the previous good revision. Detect competing tabs with revision checks. On quota failure keep dirty state and offer download. Recovery opens a copy.
+
+For portable export, run the same budgets as import on the completed archive. If an optional source asset pushes it over budget, offer to omit that copy and retry. Never omit required editable data. Keep the previous save and explain which required resource prevents a portable export. Treat bundled review flags as untrusted. Only a match against the installed source catalogue may enable a NASA badge. Unknown motion profile versions open in a recoverable preview.
+
+Inspect sizes and paths before extraction, cap actual expanded bytes, reject external URLs, traversal, duplicate entries and invalid numbers. Start with 100 MiB input, 256 MiB expanded, 4096 pixels per texture dimension and a 256 MiB aggregate decoded texture budget. Test at and above each limit. Validate versions, references, hashes and motion rules in isolation. Migrate copies one version at a time. Reject unknown future schemas with an actionable message.
+
+## Saving while editing
+
+Each save captures immutable project content, project ID, editor session and edit sequence. Queue manual and automatic writes through one writer per project. Coalesce queued autosaves to the newest snapshot. A manual save waits for its own snapshot or a later committed one. Compare the expected storage revision and advance it in the same transaction. On conflict, retain the unsaved work and offer a separate copy.
+
+Only the current session can update its status from a completed write. Compare current authoring content with the committed snapshot before showing Saved. An edit made during a write stays dirty until its own content is durable. Download captures the latest committed gesture even if storage failed. It does not mark the browser revision saved. On project replacement cancel pending timers and isolate any in-flight result by session, including reopening the same ID.
+
+## Shared transport
+
+Use [Khronos glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) in self-contained GLB files. Start with triangles, normals, UVs, embedded base colour, metallic and roughness, one skeleton, normalized four-weight skinning and inverse bind matrices. Use the shared [transform conventions](studio.md#transform-conventions) and apply coordinate conversion exactly once per adapter. Decode each output independently and check its actual geometry at rest and in the exported pose for [body contact](contact.md). Block a penetrating or unverified output even if the source passed. Validate generated files with the [Khronos validator](https://github.com/KhronosGroup/glTF-Validator) and review warnings.
+
+| Output | Expected result | Known boundary |
+|---|---|---|
+| Project | Full editable state | Open in Limb Studio |
+| Rigged GLB | Current proportions baked into neutral geometry, fitted bind skeleton, editable joints, current pose as a named constant clip | Verify clip sampling in each tool, shape sliders and rules require project data |
+| Posed GLB | Evaluated visible surface, including deformation | Static geometry only |
+| Exchange bundle | GLB plus matching project and mapping manifest | External edits require reconciliation |
+
+Use two identical pose samples at 0 and 1/30 second in a clip named `LimbPose` to avoid a zero-duration action. Keep the unanimated default at rest. Test both samples, selection among unrelated clips and a missing clip. In Blender key the edited joint at both times and export the selected action. On import require explicit selection when multiple clips exist. Never infer the pose from the current playback frame.
+
+Store the original GLB digest, joint IDs, rest transforms and topology signature in the manifest. Exact matches may restore the corresponding project directly. For changed files compare skeletons and rest frames, preview differences and explicitly choose to transfer pose or adopt a new asset. Never overwrite external edits with stale project data. Reordered or split vertices require correspondence checks before restoring morph controls.
+
+## Extract a pose from a clip
+
+1. **Select** a clip by index and name. If none exists, offer the asset’s default transforms and label them as such. Keep the bind pose separate. Start each preview from the asset defaults, including unanimated properties. Never reuse values from the previous clip.
+2. **Choose a time** using a scrubber, seconds field or zero-based frame number. Seconds are authoritative. Offer an editable positive display rate, initially 30 fps. Frame n means `n / rate` seconds from time zero. Changing the rate preserves the time. Accept only finite times from zero through the last key in the selected clip. Provide a Last Key button so an off-grid endpoint is accessible.
+3. **Evaluate** all channels at that same time using the [glTF interpolation rules](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html). Hold each channel’s first or last value outside its own key range. For STEP hold the previous key until the next timestamp. For LINEAR use spherical interpolation for rotations. For CUBICSPLINE use the supplied tangents with interval duration and normalize the resulting quaternion. If a required channel cannot be evaluated, identify it and block extraction of that pose.
+4. **Check before preview.** Evaluate rig mapping, motion limits and the [whole surface](contact.md) off screen. An independent clip sample is a static snapshot. Transfer to the current body also requires a clear transition. On failure keep the current character, identify the affected parts and let the artist choose another time. Never skip to a different frame. Show any clipped values, unsupported properties and [pin conflicts](studio.md#pinned-limbs). A pose transfer changes compatible joint rotations only. For an imported rig preserve supported sampled root transforms and morph weights in the pose layer, separate from rest data. Explain any unrepresentable scale or translation before adoption.
+5. **Apply one pose** only after confirmation. Cancel leaves the active project and history intact. Transfer is one undoable edit. Adopting a different rig follows the project replacement flow. Save the resulting pose and optional clip index, source digest, time and display rate. Reopening must work without resampling the original animation. Export the selected pose through `LimbPose` and disclose that the source timeline is omitted.
+
+## Bloodshot source review
+
+Reviewed [commit e09f8ba](https://github.com/anomalyco/bloodshot/tree/e09f8ba64bf775b39b5f65c6cafebcb3e2997478). This is source inspection only. Record the actual build commit when running J01.
+
+| Path | Observed behaviour | Consequence for the probe |
+|---|---|---|
+| [Scene reader](https://github.com/anomalyco/bloodshot/blob/e09f8ba64bf775b39b5f65c6cafebcb3e2997478/src/geometry/io/gltf3d.blood#L579) | Scene traversal rejects a node with a skin | Test the static control first. Route a skinned rejection to the character adapter |
+| [Scene writer](https://github.com/anomalyco/bloodshot/blob/e09f8ba64bf775b39b5f65c6cafebcb3e2997478/src/geometry/io/glb_export.blood#L1-L13) | Serializes static instances | Use for a posed surface comparison |
+| [Character encoder](https://github.com/anomalyco/bloodshot/blob/e09f8ba64bf775b39b5f65c6cafebcb3e2997478/src/character/mesh/skin.blood#L546-L565) | Specialized skinned output includes a carry path taking 22 world transforms per frame and a separate capture path | Inspect supported joint IDs, optional fingers, toes and materials. The carry layout alone does not establish a universal joint cap |
+
+**Adapter experiment.** Decode the GLB to a versioned data file with rest-local transforms, parent IDs, bind matrices, per-vertex influences, material references and local pose. In a trusted Bloodshot scene, construct the rig from data, change one joint and measure the resulting vertices. Return the evaluated local transforms and any changed bind or mesh data with the asset ID. Rebuild a GLB from validated results and compare against an independent reference. Reject mismatched asset IDs. Never execute source supplied by the imported file. Label a route that can return only poses as pose transfer. Full exchange also requires independent target-authored geometry, skin and hierarchy to enter Studio.
+
+The [rigid gaze probe](gaze.md#review-evidence) exercises a separate route for eye orientations. Keep the two eye transforms distinct when converting a full head. If either is lost, block the gaze result for that route.
+
+## Probe results and chosen routes
+
+Run on 29 December 2026 with the arms in `fixtures/`. Repeat with `scripts/probe-blender.sh` and `scripts/probe-bloodshot.sh <checkout>`.
+
+| Feature | Blender 5.3.1 | Bloodshot e09f8ba |
+|---|---|---|
+| Still shape in and out | Not run, the skinned file covers it | Exact to 0.0001 mm |
+| Material colour and roughness | Colour kept on opening | Kept on opening |
+| Marked points in `extras` | Kept on opening | Not read |
+| Skeleton and weights | Kept both ways | Refused: “a skinned node needs a joint palette”. The shape alone opens without them |
+| Elbow and finger edit | Within 0.0002 mm of the hand calculation, also after saving, reopening and exporting | Not possible. No public type for a skinned character was found, and the scene writer writes still shapes only |
+
+**Blender uses the rigged GLB directly.** No adapter is needed. Export with the settings in `probes/blender_arm.py`: each action by its own name, the armature at rest and the armature object removed.
+
+**Bloodshot uses two routes.** A posed GLB carries the exact look. An editable rig needs the companion data adapter of J04 and J05: the studio's own joint and skinning code is Blood, so the adapter can run it inside a Bloodshot scene and hand over the bent points. Until J06 passes, the Bloodshot rig route is blocked and the export dialog must say so.
+
+**Consequences for the body mesh.** One mesh, at most four weights per point, unscaled joints and stable joint names suit both routes. Nothing found here limits its topology.
+
+## Adapter probes
+
+- **Blender** follows the [glTF importer and exporter manual](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html). Record version and settings. Import GLB, inspect rest and posed frames, change an elbow, save and reopen the .blend, then export GLB with skinning and sampled pose enabled. Check bone transforms in world space even if displayed bone tails differ. Repeat starting with a Blender-authored asset.
+- **Bloodshot** means [anomalyco/bloodshot](https://github.com/anomalyco/bloodshot). Its README advertises glTF/GLB exchange. Pin a commit and use its actual import/export examples to build a minimal scene. Probe mesh, materials, skin, bind matrices and pose independently in both directions. Record exact commands and outputs. A successful render proves appearance only.
+- If a target drops rig data, build a versioned companion adapter using that target’s supported rig APIs to read and write skeleton, weights and pose. Test an actual joint edit in the target. Where APIs are insufficient, publish the verified static path and leave the rigged milestone blocked. Carrying unchanged metadata alongside a static mesh cannot demonstrate editable rig exchange.
+
+## Import outcomes
+
+Recognized rigs map by stable IDs and hierarchy. For unfamiliar rigs suggest names, ask the artist to confirm left/right landmarks, align the rest pose, then retarget local rotations through calibrated frames. Show missing bones, scale, unsupported extensions, lost materials, unapplied morphs and any clipped angles. Offer read-only reference mode for unrigged meshes or incomplete mappings only after the visible surface passes the static contact check. Reject malformed files without changing the open character. Record a per-feature result of preserved, converted, dropped or blocked for each direction.
+
+## Returning an imported rig
+
+H15 and H16 distinguish two choices after mapping. **Transfer pose** keeps the current body and copies compatible rotations only. **Edit imported rig** retains the incoming mesh, joint hierarchy, bind transforms, weights, materials, source identifiers and the reversible mapping between source and anatomical frames. Show which shape controls have compatible morph data. Disable unsupported controls with a reason.
+
+Store the retained data as required project assets. Only a redundant original file may be omitted. On export apply edited anatomical rotations in the source joint frames and preserve untouched local transforms, including helper nodes. Confirm that reimporting the result recovers the edited angles. An ambiguous inverse mapping permits pose transfer or reference viewing only. Explain that limitation before adoption and leave the corresponding editable route blocked.
+
+Use a fixture with renamed joints, a rotated local elbow frame and an unmapped helper. Save, reopen without the input file, change the elbow from 73° to 95° and re-export. Compare in common world coordinates using the [exchange tolerances](verification.md#exchange-evidence). Verify the helper’s local transform separately because its parent may move.
+
+## Pose-dependent deformation
+
+E15 creates corrections only where skinning and weight adjustments leave a documented defect. Store each correction with template hash, vertex deltas, affected joint IDs, driving angle samples and interpolation rule. Evaluate the correction in shaped rest space before skinning. Neutral must have zero contribution. Save the original deltas and rules in the native project.
+
+| Route | Implementation | Required evidence |
+|---|---|---|
+| Posed GLB | Evaluate corrections and skin once, then export the resulting static vertices | Same visible surface as the source pose |
+| Rigged GLB | Retain neutral bind geometry. Where supported, include compatible morph deltas and sample their weights in the pose clip | Compare rest and both clip samples. Sampled weights describe only that pose |
+| Editable target | Recompute weights from the target’s edited joint angles using a tested adapter or equivalent target controls | Compare the changed pose in the target before returning to Studio |
+| Return | Reuse native rules only after matching template and vertex correspondence. Recompute from returned angles without adding baked offsets a second time | Restore neutral, pose again and check for double application |
+
+If a target drops corrections, report that loss before export. Offer the static path for exact appearance only after validating the baked geometry. Never bake a bent correction into the rig’s neutral mesh. A target that preserves joints but loses responsive corrections can earn a joint-edit result only. Keep the affected deformation result blocked until the target-edit comparison passes. Record “not applicable” only when the production asset has no such correction and E14 evidence supports that decision.

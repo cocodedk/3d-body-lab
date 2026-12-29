@@ -1,0 +1,30 @@
+/// Run in a disposable Bloodshot checkout with gaze.glb in the working directory.
+namespace bloodshot
+
+test "limb gaze rigid eye exchange" {
+    provide { std.sys.SystemFs } {
+        let source = std.sys.Fs.read("gaze.glb")?
+        let geometry = Geometry3D {}
+        let eyes = geometry.glb_scene(source.view_of())?
+        assert eyes.len() == 2
+        for edit in 0..2u64 {
+            let scene = Scene3D {}
+            let camera = Camera3D {
+                eye: v3(0.0, 0.0, 0.4), target: v3(0.0, 0.0, 0.0),
+                fov_y_deg: 30.0, focus_distance: 0.4
+            }
+            scene.begin(camera, Trace3D {})
+            for eye in eyes {
+                let left = eye.world.origin.x > 0.0
+                let t = if left && edit == 1 {
+                    Transform3D.at(eye.world.origin).yaw(0.20943951)
+                } else { eye.world }
+                scene.instance(eye.part.mesh, t, eye.part.material)
+                scene.set_instance_name(if left { "Eye.L" } else { "Eye.R" })
+            }
+            let out = export_scene_glb(geometry, scene)?
+            let filename = if edit == 0 { "bloodshot-return.glb" } else { "bloodshot-edit.glb" }
+            std.sys.Fs.write(filename, out)?
+        }
+    }
+}

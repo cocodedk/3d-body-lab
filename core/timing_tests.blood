@@ -1,0 +1,12 @@
+namespace limb
+
+test "one long freeze fails even when the usual frame is fast" {
+    let gaps: Vec<f64> = Vec.filled(1440, 1000.0 / 60.0)
+    let smooth = time_frames(gaps)
+    assert smooth is .Some(t) && t.within_budget
+    gaps.push(6000.0)
+    let frozen = time_frames(gaps)
+    assert frozen is .Some(t) && t.median < 17.0 && t.p95 < 17.0 && !t.within_budget
+    let none: Vec<f64> = []
+    assert time_frames(none).is_none()
+}

@@ -1,0 +1,87 @@
+namespace limb
+
+/// The two joints that move a point, half each. The same joint twice means it moves with that joint alone.
+@derive(Copy, Eq, Show)
+pub struct Hold { pub first: u64, pub second: u64 }
+
+@derive(Eq, Show)
+pub struct Mark { pub name: str, pub point: u64 }
+
+/// A body part ready to leave the studio: joints at rest, skin at rest, and what moves each point.
+pub struct Model { pub bones: Vec<Bone>, pub skin: Surface, pub holds: Vec<Hold>, pub marks: Vec<Mark> }
+
+// The numbers below are fixed by the glTF 2.0 standard.
+priv const GLB_MAGIC: u32 = 0x46546C67
+priv const GLB_VERSION: u32 = 2
+priv const JSON_CHUNK: u32 = 0x4E4F534A
+priv const BINARY_CHUNK: u32 = 0x004E4942
+priv const HEADER_BYTES: u64 = 12
+priv const CHUNK_HEADER_BYTES: u64 = 8
+priv const FLOAT: u32 = 5126
+priv const BYTE: u32 = 5121
+priv const INDEX: u32 = 5125
+priv const VERTICES: u32 = 34962
+priv const INDICES: u32 = 34963
+priv const SPACE: u8 = 0x20
+
+/// Writes one self-contained GLB file, with the skeleton and weights or as a still shape.
+/// Every triangle has its own three vertices, so its normal is exact.
+pub fn Model.glb(m: Model, skeleton: bool) -> Vec<u8> {
+    let parts = Parts { bytes: [], slices: [], accessors: [] }
+    let order = [c.to_u64() for c in m.skin.corners]
+    let normals: Vec<Vec3> = []
+    for i in 0..m.skin.count() {
+        let out = m.skin.triangle(i).facing()
+        let unit = out.times(1.0 / out.length())
+        for _corner in 0..3 { normals.push(unit) }
+    }
+    let position = parts.vectors([m.skin.points[i] for i in order], true)
+    let normal = parts.vectors(normals, false)
+    let joints: Option<u64> = if skeleton { .Some(parts.joints([m.holds[i] for i in order])) } else { .None }
+    let weights: Option<u64> = if skeleton { .Some(parts.weights([m.holds[i] for i in order])) } else { .None }
+    let rests: Option<u64> = if skeleton { .Some(parts.rests(m.bones)) } else { .None }
+    let indices = parts.indices(order.len())
+    let marks = [Vertex { name: k.name.clone(), vertex: order.find_index({ i => i == k.point }) ?? 0 } for k in m.marks]
+    let nodes: Vec<Node> = [Node { name: "Arm", mesh: .Some(0), skin: if skeleton { .Some(0) } else { .None }, children: [], translation: [] }]
+    let skins: Vec<Rig> = []
+    if rests is .Some(inverse) {
+        for i in 0..m.bones.len() { nodes.push(bone_node(m.bones, i)) }
+        skins.push(Rig { inverseBindMatrices: inverse, skeleton: 1, joints: [i + 1 for i in 0..m.bones.len()] })
+    }
+    let document = Document {
+        asset: Asset { version: "2.0", generator: "Limb Studio" }
+        scene: 0
+        scenes: [Scene { nodes: if skeleton { [0, 1] } else { [0] } }]
+        nodes
+        meshes: [Mesh {
+            name: "Arm"
+            primitives: [Primitive { attributes: Attributes { POSITION: position, NORMAL: normal, JOINTS_0: joints, WEIGHTS_0: weights }, indices, material: 0 }]
+            extras: Extras { landmarks: marks }
+        }]
+        materials: [Material { name: "Skin", pbrMetallicRoughness: Metal { baseColorFactor: [0.8, 0.55, 0.42, 1.0], metallicFactor: 0.0, roughnessFactor: 0.8 } }]
+        skins
+        accessors: parts.accessors.clone()
+        bufferViews: parts.slices.clone()
+        buffers: [Buffer { byteLength: parts.bytes.len() }]
+    }
+    packed(std.json.encode(document), parts.bytes)
+}
+
+priv fn bone_node(bones: [Bone], i: u64) -> Node {
+    let at = bones[i].offset
+    let children = [k + 1 for k in 0..bones.len() if bones[k].parent == .Some(i)]
+    Node { name: bones[i].joint.clone(), mesh: .None, skin: .None, children, translation: [at.x, at.y, at.z] }
+}
+
+priv fn packed(json: str, binary: [u8]) -> Vec<u8> {
+    let text: Vec<u8> = []
+    text.push_str(json)
+    while text.len() % 4 != 0 { text.push(SPACE) }
+    let out: Vec<u8> = []
+    let whole = HEADER_BYTES + 2 * CHUNK_HEADER_BYTES + text.len() + binary.len()
+    for n in [GLB_MAGIC, GLB_VERSION, whole.to_u32(), text.len().to_u32(), JSON_CHUNK] { out.push_u32_le(n) }
+    for b in text { out.push(b) }
+    for n in [binary.len().to_u32(), BINARY_CHUNK] { out.push_u32_le(n) }
+    for b in binary { out.push(b) }
+    out
+}

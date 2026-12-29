@@ -1,0 +1,6 @@
+Package {
+    name: "bridge"
+    caps: []
+    deps: [Dep { name: "limb" }]
+    ffi: Ffi { symbols: ["studio_*"] }
+}

@@ -1,0 +1,75 @@
+namespace limb
+
+// A small box on the end of a 0.3 m arm that turns about Z, from hanging (0 degrees) up past level.
+priv const ARM: f64 = 0.3
+priv const HALF_TIP: f64 = 0.001
+
+priv fn tip_at(degrees: f64) -> Surface {
+    let turn = Quat.about(v3(0.0, 0.0, 1.0), degrees) ?? NO_TURN
+    let tip = box(v3(0.0 - HALF_TIP, 0.0 - ARM - HALF_TIP, 0.0 - HALF_TIP), v3(HALF_TIP, 0.0 - ARM + HALF_TIP, HALF_TIP))
+    Surface { points: [turn.turn(p) for p in tip.points], corners: tip.corners.clone() }
+}
+
+/// A plate one millimetre thick at the height of the shoulder.
+priv fn plate() -> Surface { box(v3(0.2, 0.0, -0.1), v3(0.4, 0.001, 0.1)) }
+
+/// Drags the tip from one angle toward another and returns where it is held.
+priv fn drag_tip(from: f64, to: f64) -> (f64, Ending) {
+    let travel = (to - from).abs() * RADIANS_PER_DEGREE * (ARM + 2.0 * HALF_TIP)
+    let still = plate()
+    let swept = sweep(travel) { share => tip_at(from + (to - from) * share).gap(still) }
+    (from + (to - from) * swept.share, swept.ending)
+}
+
+test "a curved sweep stops at the plate although both ends are clear" {
+    assert tip_at(0.0).meets(plate()) == .Clear && tip_at(170.0).meets(plate()) == .Clear
+    let (held, ending) = drag_tip(0.0, 170.0)
+    assert ending == .Stopped
+    // The front face of the tip meets the plate at acos(0.001 / 0.3) = 89.809 degrees; 0.5 mm is 0.096 degrees.
+    assert held < 89.81 && held > 89.71
+    assert tip_at(held).meets(plate()) == .Clear
+}
+
+test "pushing on holds still, turning back leaves at once" {
+    let (held, _first) = drag_tip(0.0, 170.0)
+    let (pushed, ending) = drag_tip(held, 175.0)
+    assert ending == .Stopped && (pushed - held).abs() < 0.05
+    let (back, left) = drag_tip(pushed, pushed - 1.0)
+    assert left == .Arrived && (pushed - back - 1.0).abs() < 0.000001
+}
+
+test "a tip slides along a surface it touches" {
+    let still = plate()
+    let tip = box(v3(0.25, -0.0022, 0.0), v3(0.252, -0.0002, 0.002))
+    let along = sweep(0.05) { share => moved(tip, v3(0.05 * share, 0.0, 0.0)).gap(still) }
+    assert along.ending == .Arrived
+    // At only 0.06 mm it still gets to the end.
+    let close = moved(tip, v3(0.0, 0.00014, 0.0))
+    assert sweep(0.05) { share => moved(close, v3(0.05 * share, 0.0, 0.0)).gap(still) }.ending == .Arrived
+    let inside = moved(tip, v3(0.0, 0.0005, 0.0))
+    assert sweep(0.05) { share => moved(inside, v3(0.05 * share, 0.0, 0.0)).gap(still) }.ending == .Unresolved
+}
+
+/// Two flaps joined along the X axis: one lies flat, the other is turned up by `degrees`.
+priv fn hinged(degrees: f64) -> Surface {
+    let turn = Quat.about(v3(1.0, 0.0, 0.0), degrees) ?? NO_TURN
+    let (left, right) = (v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0))
+    Surface {
+        // The seam is stored twice, as a renderer does where two materials meet.
+        points: [left, right, v3(0.5, -1.0, 0.0), left, right, turn.turn(v3(0.5, 1.0, 0.0))]
+        corners: [0, 2, 1, 3, 4, 5]
+    }
+}
+
+test "a joined seam passes and a fold through it fails" {
+    assert hinged(0.0).meets_itself() == .Clear
+    assert hinged(120.0).meets_itself() == .Clear
+    assert !hinged(180.0).meets_itself().allowed()
+    let through = hinged(90.0)
+    through.points.push(v3(0.5, -0.5, 0.5))
+    // A third face on the raised flap that dips through the flat one.
+    through.points.push(v3(0.5, -0.5, -0.5))
+    for corner in [5u32, 6, 7] { through.corners.push(corner) }
+    assert through.meets_itself() == .Crossing
+    assert box(v3(0.0, 0.0, 0.0), v3(1.0, 1.0, 1.0)).meets_itself() == .Clear
+}

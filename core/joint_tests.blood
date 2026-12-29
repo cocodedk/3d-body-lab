@@ -1,0 +1,18 @@
+namespace limb
+
+priv fn joint(id: str, parent: str) -> Joint { Joint { id: id.clone(), parent: parent.clone() } }
+
+test "the body has 77 joints in one tree" {
+    let joints = body_joints()
+    check_joints(joints)?
+    assert joints.len() == 77
+    assert joints.contains(joint("Index3.L", "Index2.L"))
+    assert joints.contains(joint("BigToe1.R", "Ankle.R"))
+}
+
+test "loops and duplicate names are refused" {
+    let looped = [joint("A", "B"), joint("B", "A")]
+    assert (try check_joints(looped)).is_err()
+    let twice = [joint("A", ""), joint("A", "")]
+    assert (try check_joints(twice)).is_err()
+}

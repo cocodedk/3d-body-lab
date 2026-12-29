@@ -1,0 +1,76 @@
+namespace limb
+
+// The exchange arm: uneven on purpose, so a mirrored, turned or shuffled reading cannot pass.
+// Where its marked points must be is worked out by hand in fixtures/arm-landmarks.json.
+
+/// A rectangle around the limb, measured from the joint `on`. A ring on a joint is shared evenly with `from`.
+priv struct Ring { on: u64, from: u64, down: f64, left: f64, right: f64, back: f64, front: f64 }
+
+priv fn arm_rings() -> Vec<Ring> {
+    [
+        Ring { on: 0, from: 0, down: 0.0, left: 0.05, right: 0.06, back: 0.05, front: 0.045 },
+        Ring { on: 0, from: 0, down: 0.15, left: 0.04, right: 0.05, back: 0.045, front: 0.05 },
+        Ring { on: 1, from: 0, down: 0.0, left: 0.035, right: 0.04, back: 0.04, front: 0.035 },
+        Ring { on: 1, from: 1, down: 0.12, left: 0.04, right: 0.035, back: 0.03, front: 0.035 },
+        Ring { on: 2, from: 1, down: 0.0, left: 0.028, right: 0.025, back: 0.018, front: 0.02 },
+        Ring { on: 2, from: 2, down: 0.05, left: 0.012, right: 0.016, back: 0.04, front: 0.035 },
+        Ring { on: 3, from: 2, down: 0.0, left: 0.01, right: 0.01, back: 0.012, front: 0.01 },
+        Ring { on: 3, from: 3, down: 0.08, left: 0.006, right: 0.006, back: 0.007, front: 0.005 },
+    ]
+}
+
+priv fn arm_bones() -> Vec<Bone> {
+    [
+        Bone { joint: "Shoulder", parent: .None, offset: v3(-0.2, 1.4, 0.0) },
+        Bone { joint: "Elbow", parent: .Some(0), offset: v3(0.0, -0.3, 0.0) },
+        Bone { joint: "Wrist", parent: .Some(1), offset: v3(0.0, -0.25, 0.0) },
+        Bone { joint: "Finger", parent: .Some(2), offset: v3(0.02, -0.09, 0.01) },
+    ]
+}
+
+priv const RING_CORNERS: u64 = 4
+/// The corner at the right and front of a ring, and the one at the left and back.
+priv const FRONT: u64 = 0
+priv const BACK: u64 = 2
+
+pub fn exchange_arm() -> Model {
+    let bones = arm_bones()
+    let frames = world_frames(bones, [], [])
+    let rings = arm_rings()
+    let points: Vec<Vec3> = []
+    let holds: Vec<Hold> = []
+    for r in rings {
+        let at = frames[r.on].at.plus(v3(0.0, 0.0 - r.down, 0.0))
+        for (x, z) in [(r.right, r.front), (0.0 - r.left, r.front), (0.0 - r.left, 0.0 - r.back), (r.right, 0.0 - r.back)] {
+            points.push(at.plus(v3(x, 0.0, z)))
+            holds.push(Hold { first: r.on, second: r.from })
+        }
+    }
+    let corners: Vec<u32> = []
+    let last = (rings.len() - 1) * RING_CORNERS
+    face(mut corners, 0, 2, 1)
+    face(mut corners, 0, 3, 2)
+    for ring in 0..rings.len() - 1 {
+        for side in 0..RING_CORNERS {
+            let (a, b) = (ring * RING_CORNERS + side, ring * RING_CORNERS + (side + 1) % RING_CORNERS)
+            face(mut corners, a, b, b + RING_CORNERS)
+            face(mut corners, a, b + RING_CORNERS, a + RING_CORNERS)
+        }
+    }
+    face(mut corners, last, last + 1, last + 2)
+    face(mut corners, last, last + 2, last + 3)
+    Model {
+        bones
+        skin: Surface { points, corners }
+        holds
+        marks: [
+            mark("shoulder_front", 0, FRONT), mark("elbow_front", 2, FRONT), mark("forearm_back", 3, BACK),
+            mark("wrist_front", 4, FRONT), mark("palm_front", 5, FRONT), mark("knuckle_front", 6, FRONT),
+            mark("tip_front", 7, FRONT), mark("tip_back", 7, BACK),
+        ]
+    }
+}
+
+priv fn face(mut to: Vec<u32>, a: u64, b: u64, c: u64) { for k in [a, b, c] { to.push(k.to_u32()) } }
+
+priv fn mark(name: str, ring: u64, corner: u64) -> Mark { Mark { name: name.clone(), point: ring * RING_CORNERS + corner } }

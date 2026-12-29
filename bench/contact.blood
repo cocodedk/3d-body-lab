@@ -1,0 +1,75 @@
+namespace bench
+
+// L12: how long contact checking takes on a 60,000 triangle body. Run by scripts/bench-contact.sh.
+
+struct Scene { body: limb.Surface, boxes: limb.Tree, tip: limb.Surface, tip_boxes: limb.Tree }
+
+priv const BODY_WIDE: f64 = 0.2
+priv const BODY_TALL: f64 = 0.45
+
+@export("bench_open")
+pub fn open() -> u64 {
+    let body = egg(limb.v3(0.0, 0.0, 0.0), BODY_WIDE, BODY_TALL, 200, 151)
+    let tip = egg(limb.v3(0.0, 0.0, 0.0), 0.008, 0.03, 40, 26)
+    let scene = Scene { boxes: limb.Tree.new(body), tip_boxes: limb.Tree.new(tip), body, tip }
+    std.hot.box_new(move scene)
+}
+
+@export("bench_triangles")
+pub fn triangles(handle: u64) -> u32 { std.hot.with_box<Scene, u32>(handle) { s => s.body.count().to_u32() } }
+
+@export("bench_refit")
+pub fn refit(handle: u64) { std.hot.with_box_mut<Scene, ()>(handle) { mut s => s.boxes.refit(s.body) } }
+
+/// Moves the tip from x, y to x, y and swells the whole body by `swell` metres on the way.
+/// Writes the safe share, the gap left, the ending and how often the gap was measured.
+@export("bench_sweep")
+pub fn sweep(handle: u64, from_x: f64, from_y: f64, to_x: f64, to_y: f64, swell: f64, mut out: [f64]) {
+    let from = limb.v3(from_x, from_y, 0.0)
+    let way = limb.v3(to_x, to_y, 0.0).minus(from)
+    let count: f64 = 0.0
+    let s = std.hot.box_take<Scene>(handle)
+    let swept = limb.sweep(way.length() + swell) { share =>
+        count += 1.0
+        let tip = limb.Surface { points: [p.plus(from).plus(way.times(share)) for p in s.tip.points], corners: s.tip.corners.clone() }
+        s.tip_boxes.refit(tip)
+        if swell == 0.0 { s.tip_boxes.gap(tip, s.boxes, s.body) } else {
+            let k = 1.0 + swell * share / BODY_TALL
+            let body = limb.Surface { points: [p.times(k) for p in s.body.points], corners: s.body.corners.clone() }
+            s.boxes.refit(body)
+            s.tip_boxes.gap(tip, s.boxes, body)
+        }
+    }
+    // The next case starts from the body at rest.
+    if swell != 0.0 { s.boxes.refit(s.body) }
+    std.hot.box_put(handle, move s)
+    out[0] = swept.share
+    out[1] = swept.gap
+    out[2] = match swept.ending { .Arrived => 0.0, .Stopped => 1.0, .Unresolved => 2.0 }
+    out[3] = count
+}
+
+/// A closed egg of rings, `across` by `down` faces, standing at `at`.
+priv fn egg(at: limb.Vec3, wide: f64, tall: f64, across: u64, down: u64) -> limb.Surface {
+    let points: Vec<limb.Vec3> = []
+    let corners: Vec<u32> = []
+    for ring in 0..=down {
+        let up = 180.0 * limb.RADIANS_PER_DEGREE * ring.to_f64() / down.to_f64()
+        for side in 0..across {
+            let round = 360.0 * limb.RADIANS_PER_DEGREE * side.to_f64() / across.to_f64()
+            let out = wide * std.f64.sin(up)
+            points.push(at.plus(limb.v3(out * std.f64.cos(round), tall * std.f64.cos(up), out * std.f64.sin(round))))
+        }
+    }
+    for ring in 0..down {
+        for side in 0..across {
+            let next = (side + 1) % across
+            let (a, b) = (ring * across + side, ring * across + next)
+            let (c, d) = (a + across, b + across)
+            if ring > 0 { for k in [a, b, c] { corners.push(k.to_u32()) } }
+            if ring + 1 < down { for k in [c, b, d] { corners.push(k.to_u32()) } }
+        }
+    }
+    limb.Surface { points, corners }
+}
+

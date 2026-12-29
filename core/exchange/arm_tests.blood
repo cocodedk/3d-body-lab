@@ -1,0 +1,12 @@
+namespace limb
+
+test "the exchange arm is one closed skin and leaves as a GLB file" {
+    let arm = exchange_arm()
+    assert arm.skin.count() == 60
+    assert arm.skin.meets_itself() == .Clear
+    assert arm.skin.holds(v3(-0.2, 1.25, 0.0)) && !arm.skin.holds(v3(0.0, 1.25, 0.0))
+    for skeleton in [false, true] {
+        let file = arm.glb(skeleton)
+        assert file.len() % 4 == 0 && file[0] == 0x67 && file[3] == 0x46
+    }
+}

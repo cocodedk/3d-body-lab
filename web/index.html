@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limb Studio</title>
+  <meta name="description" content="Shape and pose a human character in the browser.">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Limb Studio</h1>
+    <button type="button" id="undo" disabled>Undo</button>
+    <button type="button" id="redo" disabled>Redo</button>
+    <span class="hint" id="status" role="status"></span>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas id="view" aria-label="3D view. Drag to look around, scroll to zoom, right-drag to move sideways."></canvas>
+      <section id="panel" aria-label="Selected part" hidden></section>
+      <p id="message" role="alert" hidden></p>
+    </div>
+    <nav class="bar" aria-label="Camera">
+      <button type="button" data-view="front">Front</button>
+      <button type="button" data-view="side">Side</button>
+      <button type="button" data-view="back">Back</button>
+      <button type="button" id="frame">Frame selected</button>
+      <span class="hint">One grid square is one metre.</span>
+    </nav>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

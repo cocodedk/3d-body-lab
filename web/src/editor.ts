@@ -1,0 +1,85 @@
+// The open project. Every rule (limits, history, saving) is in the Blood core.
+import { OK, type Wasm } from './wasm'
+
+export interface Motion {
+  id: string
+  joint: string
+  low: { name: string; degrees: number }
+  high: { name: string; degrees: number }
+  source: { document: string; table: string; page: number; study: string }
+}
+export interface Control { id: string; joint: string; low: number; high: number; start: number }
+export interface Applied { value: number; stop: 'low' | 'free' | 'high' }
+
+const FRAME_VALUES = 7
+const POINT_VALUES = 9
+
+function applied(numbers: number[] | null): Applied | null {
+  if (!numbers) return null
+  const [value = 0, stop = 0] = numbers
+  return { value, stop: stop < 0 ? 'low' : stop > 0 ? 'high' : 'free' }
+}
+
+export function openEditor({ core, lend, read, readText }: Wasm) {
+  const handle = core.studio_open()
+  if (!handle) throw Error('No room for a project')
+  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bones: string[]; motions: Motion[]; controls: Control[] }
+  const boneCount = catalogue.bones.length
+
+  return {
+    ...catalogue,
+    begin: () => core.studio_begin(handle),
+    cancel: () => core.studio_cancel(handle),
+    /** True when the drag changed something and became an undo step. */
+    commit: () => core.studio_commit(handle) === OK,
+    undo: () => core.studio_undo(handle) === OK,
+    redo: () => core.studio_redo(handle) === OK,
+    canUndo: () => core.studio_can_undo(handle) === OK,
+    canRedo: () => core.studio_can_redo(handle) === OK,
+    bend: (motion: number, degrees: number) =>
+      applied(read(2, (out, count) => core.studio_bend(handle, motion, degrees, out, count))),
+    reshape: (control: number, metres: number) =>
+      applied(read(2, (out, count) => core.studio_reshape(handle, control, metres, out, count))),
+    values() {
+      const all = read(catalogue.motions.length + catalogue.controls.length, (out, count) => core.studio_values(handle, out, count)) ?? []
+      return { angles: all.slice(0, catalogue.motions.length), shape: all.slice(catalogue.motions.length) }
+    },
+    /** Place and turn of every bone, seven numbers each. */
+    frames(resting = false) {
+      const all = read(boneCount * FRAME_VALUES, (out, count) => core.studio_frames(handle, Number(resting), out, count))
+      if (!all) throw Error('No bones')
+      return Array.from({ length: boneCount }, (_, i) => all.slice(i * FRAME_VALUES, (i + 1) * FRAME_VALUES))
+    },
+    /** The degrees a pointer ray asks for, or null when it runs along the plane the joint turns in. */
+    point(motion: number, eye: number[], toward: number[], previous: number) {
+      let degrees: number[] | null = null
+      const ray = [...eye, ...toward]
+      lend(Float64Array, ray.length, address => {
+        degrees = read(1, (out, count) => core.studio_point(handle, motion, address, ray.length, previous, out, count))
+      }, ray)
+      return (degrees as number[] | null)?.[0] ?? null
+    },
+    /** Points along the allowed range of a movement, then the point for its current angle. */
+    arc(motion: number, radius: number, steps: number) {
+      return read((steps + 2) * 3, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []
+    },
+    skin() {
+      const [points = 0, corners = 0] = read(2, (out, count) => core.studio_skin_size(handle, out, count)) ?? []
+      let triangles = new Uint32Array()
+      const rows = lend(Float32Array, points * POINT_VALUES, address => {
+        triangles = lend(Uint32Array, corners, to => core.studio_skin(handle, address, points * POINT_VALUES, to, corners))
+      })
+      return { rows, rowLength: POINT_VALUES, triangles }
+    },
+    save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
+    /** False when the text is not a project this version can open; the open project then stays. */
+    load(text: string) {
+      const bytes = new TextEncoder().encode(text)
+      let status = OK
+      lend(Uint8Array, bytes.length, address => { status = core.studio_load(handle, address, bytes.length) }, bytes)
+      return status === OK
+    },
+  }
+}
+
+export type Editor = ReturnType<typeof openEditor>

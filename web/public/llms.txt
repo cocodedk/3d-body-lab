@@ -1,0 +1,13 @@
+# Limb Studio
+
+> A browser studio to shape and pose a human character.
+
+The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use them instead of reading the screen.
+
+- `describe`: says which joint is selected and where the camera is.
+- `describe_body`: lists every movement and measurement with its value, range and unit.
+- `set_value`: bends a joint or changes a measurement as one undoable edit.
+- `undo`, `redo`: take back or repeat the last edit.
+- `set_view`: turns the camera to the front, side or back.
+- `frame_selected`: moves the camera so the selection fits in the picture.
+- `measure_speed`: turns the camera and returns frame times and the graphics hardware.

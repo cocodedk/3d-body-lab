@@ -1,0 +1,68 @@
+namespace limb
+
+priv fn drag(mut e: Editor, stops: [f64]) {
+    e.begin()
+    for degrees in stops { let _applied = e.bend(0, degrees) }
+}
+
+test "one drag is one step back and one step forward" {
+    let e = Editor.new()
+    drag(mut e, [20.0, 55.0, 73.0])
+    assert e.commit()
+    assert e.undo() && e.doc.angles[0] == 0.0
+    assert !e.undo()
+    assert e.redo() && e.doc.angles[0] == 73.0
+    assert !e.redo()
+}
+
+test "cancel restores the start and keeps redo; a new edit clears it" {
+    let e = Editor.new()
+    drag(mut e, [73.0])
+    assert e.commit() && e.undo()
+    drag(mut e, [40.0])
+    e.cancel()
+    assert e.doc.angles[0] == 0.0 && e.can_redo()
+    drag(mut e, [0.0])
+    assert !e.commit() && e.can_redo()
+    drag(mut e, [95.0])
+    assert e.commit() && !e.can_redo()
+}
+
+test "a saved project opens the same" {
+    let e = Editor.new()
+    drag(mut e, [73.0])
+    let _longer = e.reshape(0, 0.33)
+    assert e.commit()
+    let opened = Editor.new()
+    opened.load(e.save())?
+    assert opened.doc == e.doc
+    assert !opened.can_undo()
+}
+
+test "values at the end of a range survive saving" {
+    let cases: Vec<(f64, f64)> = [(0.0, 0.24), (130.0, 0.36), (100.0 / 3.0, 0.1 + 0.2)]
+    for (degrees, metres) in cases {
+        let e = Editor.new()
+        let _bent = e.bend(0, degrees)
+        let _longer = e.reshape(0, metres)
+        assert e.doc.angles == [degrees] && e.doc.shape == [metres]
+        let opened = Editor.new()
+        opened.load(e.save())?
+        assert opened.doc == e.doc
+    }
+}
+
+priv fn refusal(text: str) -> Option<BadProject> {
+    let e = Editor.new()
+    drag(mut e, [73.0])
+    let problem = (try e.load(text)).err()
+    assert e.doc.angles[0] == 73.0
+    problem
+}
+
+test "a bad file is refused and the open project stays" {
+    assert refusal("{") == .Some(.Unreadable)
+    assert refusal(r#"{"schema":2,"angles":[],"shape":[]}"#) == .Some(.OtherSchema { schema: 2 })
+    assert refusal(r#"{"schema":1,"angles":[{"id":"tail.R","value":1.0}],"shape":[]}"#) == .Some(.UnknownId { id: "tail.R" })
+    assert refusal(r#"{"schema":1,"angles":[{"id":"elbow-bend.R","value":131.0}],"shape":[]}"#) == .Some(.OutOfRange { id: "elbow-bend.R" })
+}

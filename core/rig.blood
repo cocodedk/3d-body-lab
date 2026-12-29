@@ -1,0 +1,59 @@
+namespace limb
+
+/// A joint with its place in the parent's frame while the body stands in neutral.
+@derive(Eq, Show)
+pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3 }
+
+priv const RIGHT_SHOULDER: Vec3 = Vec3 { x: -0.19, y: 1.42, z: 0.0 }
+priv const UPPER_ARM_METRES: f64 = 0.3
+
+/// The bones for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
+pub fn bones(shape: [f64]) -> Vec<Bone> {
+    let forearm = shape[0]
+    [
+        Bone { joint: "Shoulder.R", parent: .None, offset: RIGHT_SHOULDER },
+        Bone { joint: "Elbow.R", parent: .Some(0), offset: v3(0.0, 0.0 - UPPER_ARM_METRES, 0.0) },
+        Bone { joint: "Wrist.R", parent: .Some(1), offset: v3(0.0, 0.0 - forearm, 0.0) },
+    ]
+}
+
+/// Where every joint is for these angles, in the order of `bones`.
+pub fn world_frames(bones: [Bone], motions: [Motion], angles: [f64]) -> Vec<Frame> {
+    let frames: Vec<Frame> = []
+    for bone in bones {
+        let local = Frame { at: bone.offset, turn: joint_turn(bone.joint, motions, angles) }
+        let world = if bone.parent is .Some(p) { frames[p].child(local) } else { local }
+        frames.push(world)
+    }
+    frames
+}
+
+/// Turns at one joint, each about the axis left by the one before it.
+priv fn joint_turn(joint: str, motions: [Motion], angles: [f64]) -> Quat {
+    let turn = NO_TURN
+    for i in 0..motions.len() {
+        if motions[i].joint == joint {
+            turn = turn.times(Quat.about(motions[i].axis, angles[i]) ?? NO_TURN)
+        }
+    }
+    turn
+}
+
+/// The angle a pointer asks for: where its ray meets the plane the joint turns in.
+///
+/// `resting` points along the limb at zero degrees. None when the ray runs along the plane or away from it.
+pub fn pointed_degrees(joint: Frame, axis: Vec3, resting: Vec3, eye: Vec3, ray: Vec3) -> Option<f64> {
+    let normal = joint.turn.turn(axis)
+    let slope = ray.dot(normal)
+    if slope.abs() < MIN_SLOPE { return .None }
+    let ahead = joint.at.minus(eye).dot(normal) / slope
+    if ahead <= 0.0 { return .None }
+    let hit = eye.plus(ray.times(ahead))
+    let arm = hit.minus(joint.at)
+    let rest = joint.turn.turn(resting)
+    if arm.length() < MIN_ARM_METRES { return .None }
+    .Some(std.f64.atan2(rest.cross(arm).dot(normal), rest.dot(arm)) / RADIANS_PER_DEGREE)
+}
+
+priv const MIN_SLOPE: f64 = 0.02
+priv const MIN_ARM_METRES: f64 = 0.001

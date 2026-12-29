@@ -1,0 +1,15 @@
+namespace limb
+
+test "fixed views keep target and distance" {
+    let target = v3(1.0, 2.0, 3.0)
+    let eye = v3(1.0, 5.0, 7.0)
+    assert View.Front.eye(eye, target) == v3(1.0, 2.0, 8.0)
+    assert View.Side.eye(eye, target) == v3(6.0, 2.0, 3.0)
+    assert View.Back.eye(eye, target) == v3(1.0, 2.0, -2.0)
+}
+
+test "framing fits the narrower side" {
+    assert (frame_distance(1.0, 60.0, 2.0) - 2.0).abs() < 0.000000001
+    // Half the width at the same height: sin(atan(tan 30° / 2)) = 0.27735.
+    assert (frame_distance(1.0, 60.0, 0.5) - 3.605551).abs() < 0.000001
+}

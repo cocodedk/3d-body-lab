@@ -1,0 +1,137 @@
+namespace bridge
+
+priv const NO_PROJECT: i32 = 2
+priv const APPLIED_VALUES: u64 = 2
+priv const FRAME_VALUES: u64 = 7
+
+/// Opens an empty project and returns its handle, 0 when there is no room.
+@export("studio_open")
+pub fn open() -> u64 {
+    match std.hot.try_box_new(limb.Editor.new()) {
+        .Ok(handle) => handle,
+        .Err(_) => 0,
+    }
+}
+
+priv fn done(result: Option<bool>) -> i32 {
+    match result {
+        .Some(true) => OK,
+        .Some(false) => BAD_REQUEST,
+        .None => NO_PROJECT,
+    }
+}
+
+@export("studio_begin")
+pub fn begin(handle: u64) -> i32 {
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.begin(); true })
+}
+
+@export("studio_cancel")
+pub fn cancel(handle: u64) -> i32 {
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.cancel(); true })
+}
+
+/// OK when the drag changed something, BAD_REQUEST when it did not.
+@export("studio_commit")
+pub fn commit(handle: u64) -> i32 {
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.commit() })
+}
+
+@export("studio_undo")
+pub fn undo(handle: u64) -> i32 {
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.undo() })
+}
+
+@export("studio_redo")
+pub fn redo(handle: u64) -> i32 {
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.redo() })
+}
+
+@export("studio_can_undo")
+pub fn can_undo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.can_undo() }) }
+
+@export("studio_can_redo")
+pub fn can_redo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.can_redo() }) }
+
+/// Writes the applied value, then -1, 0 or 1 for the low end, no stop or the high end.
+priv fn write_applied(applied: Option<limb.Applied>, mut out: [f64]) -> bool {
+    let .Some(a) = applied else { return false }
+    if out.len() != APPLIED_VALUES { return false }
+    out[0] = a.value
+    out[1] = match a.stop { .Low => -1.0, .Free => 0.0, .High => 1.0 }
+    true
+}
+
+@export("studio_bend")
+pub fn bend(handle: u64, motion: u32, degrees: f64, mut out: [f64]) -> i32 {
+    let applied = std.hot.try_with_box_mut<limb.Editor, Option<limb.Applied>>(handle) { mut e => e.bend(motion.to_u64(), degrees) }
+    let .Some(a) = applied else { return NO_PROJECT }
+    done(.Some(write_applied(a, mut out)))
+}
+
+@export("studio_reshape")
+pub fn reshape(handle: u64, control: u32, metres: f64, mut out: [f64]) -> i32 {
+    let applied = std.hot.try_with_box_mut<limb.Editor, Option<limb.Applied>>(handle) { mut e => e.reshape(control.to_u64(), metres) }
+    let .Some(a) = applied else { return NO_PROJECT }
+    done(.Some(write_applied(a, mut out)))
+}
+
+/// Writes the angles, then the measurements.
+@export("studio_values")
+pub fn values(handle: u64, mut out: [f64]) -> i32 {
+    let .Some(all) = std.hot.try_with_box<limb.Editor, Vec<f64>>(handle) { e =>
+        let all = e.doc.angles.clone()
+        for value in e.doc.shape { all.push(value) }
+        all
+    } else { return NO_PROJECT }
+    if all.len() != out.len() { return BAD_REQUEST }
+    for i in 0..all.len() { out[i] = all[i] }
+    OK
+}
+
+/// Writes place and turn of every bone: x, y, z, then the quaternion x, y, z, w.
+@export("studio_frames")
+pub fn frames(handle: u64, resting: u32, mut out: [f64]) -> i32 {
+    let .Some(all) = std.hot.try_with_box<limb.Editor, Vec<limb.Frame>>(handle) { e =>
+        if resting == 0 { e.frames() } else { limb.world_frames(limb.bones(e.doc.shape), [], []) }
+    } else { return NO_PROJECT }
+    if all.len() * FRAME_VALUES != out.len() { return BAD_REQUEST }
+    for i in 0..all.len() {
+        let f = all[i]
+        let row = [f.at.x, f.at.y, f.at.z, f.turn.x, f.turn.y, f.turn.z, f.turn.w]
+        for k in 0..FRAME_VALUES { out[i * FRAME_VALUES + k] = row[k] }
+    }
+    OK
+}
+
+/// Writes points along the allowed range of a movement, then the point for its current angle.
+@export("studio_arc")
+pub fn arc(handle: u64, motion: u32, radius: f64, mut out: [f64]) -> i32 {
+    let count = out.len() / 3
+    if count < 3 || out.len() % 3 != 0 { return BAD_REQUEST }
+    let .Some(points) = std.hot.try_with_box<limb.Editor, Vec<limb.Vec3>>(handle) { e =>
+        e.arc(motion.to_u64(), radius, count - 2)
+    } else { return NO_PROJECT }
+    if points.len() != count { return BAD_REQUEST }
+    for i in 0..count {
+        out[i * 3] = points[i].x
+        out[i * 3 + 1] = points[i].y
+        out[i * 3 + 2] = points[i].z
+    }
+    OK
+}
+
+/// Writes the angle a pointer ray asks of a movement, unwrapped to stay near `previous`.
+@export("studio_point")
+pub fn point(handle: u64, motion: u32, ray: [f64], previous: f64, mut out: [f64]) -> i32 {
+    if ray.len() != RAY_VALUES || out.len() != 1 { return BAD_REQUEST }
+    let eye = limb.v3(ray[0], ray[1], ray[2])
+    let toward = limb.v3(ray[3], ray[4], ray[5])
+    let asked = std.hot.try_with_box<limb.Editor, Option<f64>>(handle) { e => e.pointed(motion.to_u64(), eye, toward, previous) }
+    let .Some(answer) = asked else { return NO_PROJECT }
+    let .Some(degrees) = answer else { return BAD_REQUEST }
+    out[0] = degrees
+    OK
+}
+
+priv const RAY_VALUES: u64 = 6

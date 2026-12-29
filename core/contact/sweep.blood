@@ -1,0 +1,46 @@
+namespace limb
+
+/// How a checked movement ended.
+@derive(Copy, Eq, Show)
+pub enum Ending { Arrived, Stopped, Unresolved }
+
+/// The share of the movement that is safe, from 0 to 1, and the gap left there.
+@derive(Copy, Eq, Show)
+pub struct Swept { pub share: f64, pub gap: f64, pub ending: Ending }
+
+/// A movement stops on the near side once the gap is this small. The plan allows 0.5 mm.
+pub const STOP_GAP: f64 = 0.0003
+/// Where a step toward a surface aims to end.
+priv const REST_GAP: f64 = 0.0002
+/// No step may ever bring two surfaces closer than this.
+pub const LEAST_GAP: f64 = 0.00001
+priv const MOST_STEPS: u64 = 4000
+
+/// Follows a movement from its start and stops before the first contact, straight or curved.
+///
+/// `gap_at` measures the gap at a share of the movement. `travel` is the longest way any point moves, both
+/// surfaces added. A gap can shrink no faster than the surfaces travel, so a step of (gap − REST_GAP) ÷ travel
+/// can never pass through anything, however thin. Near a surface the movement goes on only while the gap does not
+/// shrink, which lets a part slide along or leave.
+pub fn sweep(travel: f64, gap_at: f64 -> f64) -> Swept {
+    let gap = gap_at(0.0)
+    if !gap.is_finite() || !travel.is_finite() || travel < 0.0 || gap <= LEAST_GAP {
+        return Swept { share: 0.0, gap, ending: .Unresolved }
+    }
+    if travel == 0.0 { return Swept { share: 1.0, gap, ending: .Arrived } }
+    let share: f64 = 0.0
+    for _step in 0..MOST_STEPS {
+        if share >= 1.0 { return Swept { share: 1.0, gap, ending: .Arrived } }
+        let keep = if gap > STOP_GAP { REST_GAP } else { LEAST_GAP }
+        let reach = share + (gap - keep) / travel
+        let next = if reach > 1.0 { 1.0 } else { reach }
+        let next_gap = gap_at(next)
+        if !(next_gap > LEAST_GAP) || !next_gap.is_finite() {
+            return Swept { share, gap, ending: if gap <= STOP_GAP { .Stopped } else { .Unresolved } }
+        }
+        if gap <= STOP_GAP && next_gap < gap - TOUCH_METRES { return Swept { share, gap, ending: .Stopped } }
+        share = next
+        gap = next_gap
+    }
+    Swept { share, gap, ending: if share >= 1.0 { .Arrived } else { .Unresolved } }
+}

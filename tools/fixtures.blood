@@ -1,0 +1,10 @@
+namespace tools
+
+/// Writes the exchange arm to the fixtures folder. Run by scripts/check-exchange.sh from the repository root.
+pub fn main() fails { std.sys.IoError } {
+    let arm = limb.exchange_arm()
+    provide { std.sys.Host } {
+        std.sys.Fs.write_atomic("fixtures/arm-static.glb", arm.glb(false))?
+        std.sys.Fs.write_atomic("fixtures/arm-skinned.glb", arm.glb(true))?
+    }
+}

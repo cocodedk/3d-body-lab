@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaze · Limb Studio</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="solver.js"></script>
+<script defer src="glb.js"></script>
+<script defer src="render.js"></script>
+<script defer src="editor.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.6"><path d="M7 25 18 9 32 28"/><circle cx="7" cy="27" r="4"/><circle cx="18" cy="8" r="4"/><circle cx="32" cy="29" r="4"/></g>
+    </svg>
+    Limb Studio <span>Gaze study</span>
+  </div>
+  <div class="actions">
+    <button id="open">Import GLB</button><input id="file" type="file" accept=".glb" hidden>
+    <button id="save" class="main">Export GLB ↓</button>
+  </div>
+</header>
+<main>
+<section class="view">
+  <div class="bar"><span class="tag">Front view</span><span id="modeLabel"></span></div>
+  <div id="status" role="status"></div>
+  <div class="stage">
+    <canvas id="eyes" aria-label="Front view of the character’s eyes"></canvas>
+    <div id="unsupported" hidden>WebGL 2 unavailable. Use a WebGL 2 browser for the eye preview.</div>
+  </div>
+  <div id="focus" hidden>
+    <svg viewBox="-120 0 240 110" width="240" height="110" aria-label="Top view of the shared target">
+      <path id="rays" fill="none" stroke="#92eac5" stroke-width="1.25"/>
+      <circle id="point" r="4" fill="#92eac5"/>
+      <circle cx="-24" cy="102" r="5" fill="#e1ece9"/>
+      <circle cx="24" cy="102" r="5" fill="#e1ece9"/>
+    </svg>
+    <div>Top view · schematic</div>
+    <output id="xyz"></output>
+  </div>
+  <div class="labels">
+    <div id="rlabel">Right eye<output id="rdata"></output></div>
+    <div id="llabel">Left eye<output id="ldata"></output></div>
+  </div>
+  <div class="hint">Drag the eyes or the aiming point. Sides follow the character.</div>
+</section>
+<aside>
+  <div class="row"><h1>Gaze</h1><button id="reset">↺ &nbsp;Reset gaze</button></div>
+  <div class="modes" role="group" aria-label="Gaze mode">
+    <button data-mode="both" title="Link eyes in parallel">Together</button>
+    <button data-mode="target" title="Aim both eyes at a shared point">3D target</button>
+    <button data-mode="right" title="Unlock the character’s right eye">Right only</button>
+    <button data-mode="left" title="Unlock the character’s left eye">Left only</button>
+  </div>
+  <p id="guide"></p>
+  <div class="row" id="padRow"><strong id="padLabel">Aim</strong><small>↑ Up</small></div>
+  <div id="pad" aria-label="Aim pad. Use the horizontal and vertical sliders for keyboard control.">
+    <div id="dot"></div>
+  </div>
+  <div id="sliders">
+    <label>Horizontal <output id="hx"></output>
+      <input aria-label="Horizontal" id="h" type="range" min="-35" max="35" step="0.1" value="0">
+    </label>
+    <label>Vertical <output id="vy"></output>
+      <input aria-label="Vertical" id="v" type="range" min="-35" max="22" step="0.1" value="0">
+    </label>
+    <label id="distance" hidden>Depth <output id="dz"></output>
+      <input aria-label="Depth in centimetres" id="depth" type="range" min="18" max="300" step="1" value="60">
+    </label>
+  </div>
+  <div class="row"><button id="undo">↶ Undo</button><button id="redo">Redo ↷</button></div>
+
+</aside>
+</main>
+<footer>Rigid eye pair &nbsp; / &nbsp; 64 mm spacing &nbsp; / &nbsp; Studio rotation limits &nbsp; · &nbsp; GLB stores both eye rotations, not the target.</footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+namespace limb
+
+priv fn posed_sleeve(degrees: f64) -> Vec<Vec3> {
+    let e = Editor.new()
+    let _applied = e.bend(0, degrees)
+    let bones = bones(e.doc.shape)
+    sleeve(bones).posed(world_frames(bones, [], []), e.frames())
+}
+
+test "the sleeve stays joined at the elbow while it bends" {
+    let (upper, lower) = seam_starts()
+    let angles: Vec<f64> = [0.0, 40.0, 73.0, 130.0]
+    for degrees in angles {
+        let points = posed_sleeve(degrees)
+        for side in 0..SLEEVE_SIDES {
+            assert points[upper + side].minus(points[lower + side]).length() < HUNDREDTH_MM
+        }
+    }
+}
+
+test "an unbent sleeve keeps its shape and a bent one follows the wrist" {
+    let bones = bones(Editor.new().doc.shape)
+    let skin = sleeve(bones)
+    let still = posed_sleeve(0.0)
+    for i in 0..skin.points.len() { assert still[i].minus(skin.points[i].at).length() < HUNDREDTH_MM }
+    let bent = posed_sleeve(73.0)
+    let e = Editor.new()
+    let _applied = e.bend(0, 73.0)
+    assert bent[bent.len() - 1].minus(e.frames()[2].at).length() < HUNDREDTH_MM
+    for corner in skin.triangles { assert corner.to_u64() < skin.points.len() }
+}

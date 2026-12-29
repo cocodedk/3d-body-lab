@@ -1,0 +1,36 @@
+# Body contact and artist control
+
+**A part can touch another part. It cannot pass through it.** This rule applies in both motion profiles, including at the extremes of body shape. The artist decides where to move next. The studio never pushes a different limb aside, finds a route around an obstacle, changes proportions to fit a pose or offers an override.
+
+## What happens at contact
+
+| Input | Response |
+|---|---|
+| Drag a joint, target or shape slider | Follow only the requested path. Stop at the last verified position before penetration. Mark both surfaces and show the applied value |
+| Continue dragging into the obstacle | Keep the body still. Show the requested point as a handle only. Rebase the drag at the stop so reversing immediately moves away |
+| Move away or along a surface | Allow verified separating and sliding motion. A contact must not permanently lock a joint |
+| Type a value, mirror, reset, change profile or transfer a pose | Check the complete path. If obstructed, leave all parts unchanged, explain why and offer the slider for a manual approach. Never apply half of a linked edit |
+| Load a project, adopt a new rig or select an imported sample | Check each independent snapshot before showing it as a character. A failing input remains outside the scene. Retain the current project and offer another time or file |
+| Undo or redo | Restore a previously verified snapshot atomically. Recheck if the mesh, mapping or rules changed. Never animate through unverified intermediate states |
+| Save or export | Use the last committed safe revision. Validate the decoded output, including any rounding, remapping or dropped corrections, before offering it for download |
+
+Example feedback beside the active control — **Left forearm touches chest.** Bend 68° of 85° requested. Drag back or move the shoulder. The two values are illustrative. No joint moves when the artist reads the hint.
+
+## Geometry checks
+
+1. **Start clear.** Validate the neutral mesh, rest transforms and visible starting pose. Check the entire surface for self-crossings, degenerate geometry and a separate solid trapped completely inside another solid. Record seam correspondence where a material or UV split duplicates a vertex. If exterior or seam membership is ambiguous, keep the asset outside the editable scene and explain what needs repair.
+2. **Cover every part.** Use the actual deformed surface after shape, pose-driven corrections and skinning. Include head, torso, upper and lower limbs, palms, soles, every finger and toe, and other visible attached geometry. Test part against part and folds within one part. A shared mesh edge or vertex may meet along that feature only. Do not ignore whole neighbouring bones, adjacent fingers or all faces from the same region.
+   For the [eyes](gaze.md#geometry-and-bounds) check each moving globe against the calibrated socket, lids and other surfaces. Legitimate cavity space must be distinguishable from solid tissue.
+3. **Check the path.** For movement within a character, follow the proposed angle, target or shape change from the last safe state. Build swept bounds for moving triangles and query both moving and stationary geometry. Capsules and boxes can discard proven-clear pairs. Overlap of boxes alone never establishes a collision. Check candidate surfaces for vertex–face and edge–edge crossings, coplanar overlap and foldover. Include both moving surfaces in relative motion.
+4. **Account for curved motion.** Endpoint checks miss a finger sweeping through the torso and emerging on the other side. Subdivide curved motion conservatively, bounding deviation from the linear sweep on each interval. Use continuous triangle tests with the deviation allowance. Where separation cannot be established, refine or stop. Fixed sample counts and a straight line between distant endpoints are insufficient. Split at changes in the solver branch or corrective rules. Discard discontinuous candidate jumps.
+5. **Stop at first contact.** Process intervals in order. Never skip an uncertain interval to reach a clear endpoint. At the first blocked interval refine the stop position from the safe side. Aim for a gap no larger than 0.5 mm on the contact fixtures. This is a proposed precision target. No amount of penetration is an accepted tolerance. Test tangency, motion away and motion inward separately.
+6. **Fail closed.** Missing geometry, ambiguous results, timeout or numerical failure leave the last verified body on screen. Show “Checking movement” while pending and “Movement could not be checked” on failure. Never label an unverified result as contact. Offer Retry or Cancel. If a browser cannot meet the interaction budget with these checks enabled, record a performance failure.
+
+## One path through the editor
+
+1. Capture the gesture start, active project, mesh revision and command sequence. Generate candidates outside the rendered scene from the immutable template and the artist’s input. Apply the [movement rules](motion.md#enforcement-contract) and [pin rules](studio.md#pinned-limbs).
+2. Check the transition from the last displayed safe sample. With coalesced events validate the entire intervening motion. Publish only verified samples from the current request. A newer edit, cancellation, project switch or context loss invalidates old results.
+3. Release commits the last verified drag value as one history entry. Escape restores the gesture start. No change means no history or autosave entry. A pending result can never move the character after release. For a pinned joint awaiting explicit release, keep the old pose until confirmation and recheck the complete command.
+4. Refit a spatial hierarchy for the changed geometry. Include all vertices affected by skin weights, helper bones, morphs and pins. Reuse unchanged bounds only when their inputs match. Check the renderer and the collision evaluator against the same surface fixtures. Preserve these checks at every graphics setting.
+
+This requirement covers the Studio body and the snapshots Studio produces. External editors can subsequently create intersections. Revalidate their output on return. See [contact tests](verification.md#contact-tests) for release evidence.
