@@ -108,6 +108,8 @@ function touchText(touching: Touching, value: string) {
   return `${meet(touching, 'presses against itself', 'touch')}, so this stops at ${value}.${MARKED}${hint}`
 }
 
+export const resetText = ({ touching }: Stop) => (touching ? `${wouldTouch(touching)} with every movement at 0°, so nothing has changed.${MARKED}` : '')
+
 /** What mirroring did besides swapping the sides; empty when nothing went another way. */
 export function mirrorText(rows: Row[], { touching, kept, shortened }: Mirrored, values: number[]) {
   if (kept) return keptText(kept)

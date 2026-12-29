@@ -18,7 +18,7 @@ import { openStore, type Store } from './store'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
-import { allRows, mirrorText, ON_FLOOR, STATUS } from './words'
+import { allRows, mirrorText, ON_FLOOR, resetText, STATUS } from './words'
 
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
@@ -129,6 +129,13 @@ async function start() {
     return { ok: done.stop === 'free', note: text || null }
   }
   element('#mirror').addEventListener('click', mirror)
+  function resetPose() {
+    const done = session.resetPose()
+    const text = resetText(done)
+    panel.tell(text)
+    return { ok: !text, note: text || null }
+  }
+  element('#reset').addEventListener('click', resetPose)
   element('#frame').addEventListener('click', frameSelected)
   element('#ground').addEventListener('click', () => { if (!session.placeOnFloor()) note(ON_FLOOR) })
 
@@ -149,6 +156,11 @@ async function start() {
       name: 'mirror_pose',
       description: 'Gives each side of the body the pose of the other side as one undoable edit, and says what could not be mirrored in full.',
       execute: async () => mirror(),
+    },
+    {
+      name: 'reset_pose',
+      description: 'Takes every movement back to zero and lets go of every kept hand and foot as one undoable edit; the measurements stay.',
+      execute: async () => resetPose(),
     },
     ...cameraTools(viewport, core, frameSelected),
     display.tool,
