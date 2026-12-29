@@ -15,9 +15,8 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
 
   const tell = () => listeners.forEach(listener => listener())
 
-  function show(shapeChanged: boolean) {
-    if (shapeChanged) figure.reshape()
-    else figure.bend()
+  function show() {
+    figure.bend()
     redraw()
     tell()
   }
@@ -46,7 +45,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
 
   function step(moved: boolean) {
     active = false
-    show(true)
+    show()
     if (moved) save()
     return moved
   }
@@ -63,7 +62,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     },
     set(kind: Kind, index: number, value: number): Applied | null {
       const applied = kind === 'motion' ? editor.bend(index, value) : editor.reshape(index, value)
-      show(kind === 'control')
+      show()
       return applied
     },
     finish() {
@@ -77,7 +76,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       if (!active) return
       active = false
       editor.cancel()
-      show(true)
+      show()
     },
     /** A typed or requested value: one edit from start to finish. */
     edit(kind: Kind, index: number, value: number) {

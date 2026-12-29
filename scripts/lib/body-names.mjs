@@ -1,13 +1,11 @@
 // Which marker and which weights of the MakeHuman mesh belong to which joint of ours. One side; `l`/`.L` becomes `r`/`.R`.
-export const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little']
-export const TOES = ['BigToe', 'Toe2', 'Toe3', 'Toe4', 'Toe5']
-
+/** Pairs of our name and the mesh's, joint after joint along each finger or toe and then its tip. */
 const digits = (names, part, joints) => names.flatMap((name, i) => {
   const count = joints(i)
   return Array.from({ length: count + 1 }, (_, k) => [k < count ? `${name}${k + 1}` : `${name}Tip`, `${part}-${i + 1}-${k + 1}`])
 })
-const fingers = digits(FINGERS, 'finger', () => 3)
-const toes = digits(TOES, 'toe', i => (i === 0 ? 2 : 3))
+export const fingers = digits(['Thumb', 'Index', 'Middle', 'Ring', 'Little'], 'finger', () => 3)
+export const toes = digits(['BigToe', 'Toe2', 'Toe3', 'Toe4', 'Toe5'], 'toe', i => (i === 0 ? 2 : 3))
 
 const SIDED_MARKERS = {
   Eye: 'eye', Collar: 'clavicle', Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'hand', Hip: 'upper-leg', Knee: 'knee', Ankle: 'ankle',

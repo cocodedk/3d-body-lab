@@ -1,16 +1,15 @@
 // Moves the MakeHuman mesh from its own joints to ours. Each joint of ours gets one matrix that carries its piece of the
 // mesh over, and every point is carried by the joints it follows, in the same shares as when the body is posed later.
 import * as THREE from 'three'
-import { FINGERS, SIDES, TOES } from './body-names.mjs'
+import { fingers, SIDES, toes } from './body-names.mjs'
 
-const CROWN_METRES = 1.76
+export const CROWN_METRES = 1.76
 // Our hip joints stand closer together than the mesh's, so its hips and thighs are made narrower. The hanging hands then
 // clear the thighs.
 const WIDTHS = { Pelvis: 0.82, Spine: 0.88, Chest: 1, Neck: 1 }
 const THIGH_WIDTH = 0.83
 // The mesh lifts its shoulders along with its arms. Ours hang, so the outer end of each collarbone comes down this far.
 const SHOULDER_DROP = new THREE.Vector3(0, -0.035, 0)
-const FINGER_JOINTS = 3
 const UP = new THREE.Vector3(0, 1, 0)
 
 const from = (a, b) => b.clone().sub(a)
@@ -32,12 +31,8 @@ function carry(a, b, toSide = 1, wide = b.span ? b.span / a.span : 1) {
   return shift(b.at).multiply(axes(b)).multiply(stretch).multiply(axes(a).invert()).multiply(shift(a.at.clone().negate()))
 }
 
-/** Calls `add` with every joint of these fingers or toes and the joint or tip after it. */
-function digits(names, joints, add) {
-  names.forEach((name, i) => {
-    for (let k = 1; k <= joints(i); k += 1) add(`${name}${k}`, k < joints(i) ? `${name}${k + 1}` : `${name}Tip`)
-  })
-}
+/** Every joint of these fingers or toes with the joint or tip after it. */
+const links = digits => digits.flatMap(([name], i) => (name.endsWith('Tip') ? [] : [[name, digits[i + 1][0]]]))
 
 /** The pieces of one arm and one leg in one set of joints. The same rule reads the mesh's joints and ours. */
 function limbPieces(at, side) {
@@ -58,8 +53,8 @@ function limbPieces(at, side) {
   }
   const legs = { Hip: piece('Hip', 'Knee', forward), Knee: piece('Knee', 'Ankle', forward) }
   const feet = { Ankle: { at: j('Ankle'), along: forward, side: UP, ...foot } }
-  digits(FINGERS, () => FINGER_JOINTS, (name, next) => { arms[name] = { ...piece(name, next, palm), ...hand } })
-  digits(TOES, i => (i === 0 ? 2 : 3), (name, next) => { feet[name] = { at: j(name), along: flat(from(j(name), j(next))), side: UP, ...foot } })
+  for (const [name, next] of links(fingers)) arms[name] = { ...piece(name, next, palm), ...hand }
+  for (const [name, next] of links(toes)) feet[name] = { at: j(name), along: flat(from(j(name), j(next))), side: UP, ...foot }
   return { straight: { ...arms, ...legs }, feet }
 }
 
@@ -68,7 +63,7 @@ export function carriers(theirs, ours) {
   const all = {}
   // The trunk stands the same way in both, so it does not turn.
   for (const name in WIDTHS) all[name] = shift(from(theirs[name], ours[name])).multiply(new THREE.Matrix4().makeScale(WIDTHS[name], 1, 1))
-  const taller = (CROWN_METRES - ours.Head.y) / (theirs.crown - theirs.Head.y)
+  const taller = (CROWN_METRES - ours.Head.y) / (CROWN_METRES - theirs.Head.y)
   all.Head = shift(ours.Head).multiply(new THREE.Matrix4().makeScale(1, taller, 1)).multiply(shift(theirs.Head.clone().negate()))
   for (const side of SIDES) {
     all[`Eye.${side}`] = shift(from(theirs[`Eye.${side}`], ours[`Eye.${side}`]))

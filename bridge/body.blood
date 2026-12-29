@@ -12,11 +12,11 @@ pub fn open_body(bytes: [u8]) -> u64 {
     }
 }
 
-/// Writes how many points, skin corners and eye corners the body has.
+/// Writes how many points the body has, how many of its corners are skin, and how many corners there are.
 @export("studio_body_sizes")
 pub fn body_sizes(body: u64, mut out: [f64]) -> i32 {
     if out.len() != BODY_SIZES { return BAD_REQUEST }
-    let .Some(sizes) = std.hot.try_with_box<limb.Body, [u64; 3]>(body) { b => [b.points.len(), b.skin.len(), b.eyes.len()] } else { return NO_PROJECT }
+    let .Some(sizes) = std.hot.try_with_box<limb.Body, [u64; 3]>(body) { b => [b.points.len(), b.skin_corners, b.corners.len()] } else { return NO_PROJECT }
     for i in 0..BODY_SIZES { out[i] = sizes[i].to_f64() }
     OK
 }
@@ -24,32 +24,25 @@ pub fn body_sizes(body: u64, mut out: [f64]) -> i32 {
 /// Writes the triangle corners: those of the skin, then those of the eyes.
 @export("studio_body_corners")
 pub fn body_corners(body: u64, mut out: [u32]) -> i32 {
-    let .Some(corners) = std.hot.try_with_box<limb.Body, Vec<u32>>(body) { b =>
-        let all = b.skin.clone()
-        for corner in b.eyes { all.push(corner) }
-        all
-    } else { return NO_PROJECT }
+    let .Some(corners) = std.hot.try_with_box<limb.Body, Vec<u32>>(body) { b => b.corners.clone() } else { return NO_PROJECT }
     if corners.len() != out.len() { return BAD_REQUEST }
     for i in 0..out.len() { out[i] = corners[i] }
     OK
 }
 
-/// Writes eleven numbers a point for the project's shape: place, four bones, their four shares.
+/// Writes eleven numbers a point: its place in neutral, four bones, their four shares.
 @export("studio_body_points")
-pub fn body_points(handle: u64, body: u64, mut out: [f32]) -> i32 {
-    let .Some(shape) = std.hot.try_with_box<limb.Editor, Vec<f64>>(handle) { e => e.doc.shape.clone() } else { return NO_PROJECT }
-    let .Some(rows) = std.hot.try_with_box<limb.Body, Vec<f32>>(body) { b => rows_of(b, shape) } else { return NO_PROJECT }
+pub fn body_points(body: u64, mut out: [f32]) -> i32 {
+    let .Some(rows) = std.hot.try_with_box<limb.Body, Vec<f32>>(body) { b => rows_of(b) } else { return NO_PROJECT }
     if rows.len() != out.len() { return BAD_REQUEST }
     for i in 0..out.len() { out[i] = rows[i] }
     OK
 }
 
-priv fn rows_of(body: limb.Body, shape: [f64]) -> Vec<f32> {
-    let places = body.shaped(shape)
+priv fn rows_of(body: limb.Body) -> Vec<f32> {
     let rows: Vec<f32> = []
-    for i in 0..places.len() {
-        let p = body.points[i]
-        for value in [places[i].x, places[i].y, places[i].z] { rows.push(value.to_f32()) }
+    for p in body.points {
+        for value in [p.at.x, p.at.y, p.at.z] { rows.push(value.to_f32()) }
         for bone in p.bones { rows.push(bone.to_f64().to_f32()) }
         for share in p.shares { rows.push(share.to_f32()) }
     }

@@ -1,9 +1,8 @@
 // The body we use, made from the MakeHuman mesh: which joints each point follows, and where it stands on our joints.
 import * as THREE from 'three'
 import { follows, markers, SIDES } from './body-names.mjs'
-import { carriers } from './fit-body.mjs'
+import { carriers, CROWN_METRES } from './fit-body.mjs'
 
-const METRES_PER_UNIT = 0.1059 // The mesh is then as tall as our neutral body.
 const MOST_JOINTS = 4
 const WHOLE = 255 // The shares of a point are whole numbers that add up to exactly this.
 const SKIN = 'body'
@@ -11,16 +10,16 @@ const SKIN = 'body'
 const SHOULDER_BLEND_METRES = [-0.03, 0.08]
 
 const vector = numbers => new THREE.Vector3(...numbers)
+const addTo = (map, key, value) => map.set(key, (map.get(key) ?? 0) + value)
 
-/** The mesh in metres, standing on the floor with its pelvis over the origin. */
+/** The mesh in metres, as tall as our neutral body, standing on the floor with its pelvis over the origin. */
 function placed({ points, groups, middle }) {
-  const used = groups[SKIN].flat()
-  const heights = used.map(i => points[i][1])
-  const [low, high] = [heights.reduce((a, b) => Math.min(a, b)), heights.reduce((a, b) => Math.max(a, b))]
-  const start = new THREE.Vector3(0, low, middle(markers.Pelvis)[2])
-  const metres = numbers => vector(numbers).sub(start).multiplyScalar(METRES_PER_UNIT)
+  const { min, max } = new THREE.Box3().setFromPoints(groups[SKIN].flat().map(i => vector(points[i])))
+  const metresPerUnit = CROWN_METRES / (max.y - min.y)
+  const start = new THREE.Vector3(0, min.y, middle(markers.Pelvis)[2])
+  const metres = numbers => vector(numbers).sub(start).multiplyScalar(metresPerUnit)
   const joints = Object.fromEntries(Object.entries(markers).map(([ours, theirs]) => [ours, metres(middle(theirs))]))
-  return { at: i => metres(points[i]), joints: { ...joints, crown: (high - low) * METRES_PER_UNIT } }
+  return { at: i => metres(points[i]), joints }
 }
 
 /** Spine and chest sit at other heights in the mesh, so their places there are found between its pelvis and neck. */
@@ -40,8 +39,8 @@ const HINGE = new THREE.Vector3(-1, 0, 0)
 function shares(weights, at, joints) {
   const all = new Map()
   const add = (point, joint, share) => {
-    const own = all.get(point) ?? new Map()
-    all.set(point, own.set(joint, (own.get(joint) ?? 0) + share))
+    if (!all.has(point)) all.set(point, new Map())
+    addTo(all.get(point), joint, share)
   }
   for (const [name, list] of Object.entries(weights)) {
     const ours = follows(name)
@@ -54,7 +53,7 @@ function shares(weights, at, joints) {
     const outward = (at(point).x - joints[`Shoulder.${side}`].x) * Math.sign(joints[`Shoulder.${side}`].x)
     const kept = share * THREE.MathUtils.smoothstep(outward, ...SHOULDER_BLEND_METRES)
     own.set(`Shoulder.${side}`, kept)
-    own.set(`Collar.${side}`, (own.get(`Collar.${side}`) ?? 0) + share - kept)
+    addTo(own, `Collar.${side}`, share - kept)
   }
   // The twist of the forearm grows evenly from elbow to wrist, over two helper bones.
   for (const [point, own] of all) for (const side of SIDES) {
@@ -72,10 +71,7 @@ function shares(weights, at, joints) {
 /** What followed the collar while fitting follows the chest from then on. */
 function withoutCollar(own) {
   const out = new Map()
-  for (const [joint, share] of own) {
-    const kept = joint.startsWith('Collar') ? 'Chest' : joint
-    out.set(kept, (out.get(kept) ?? 0) + share)
-  }
+  for (const [joint, share] of own) addTo(out, joint.startsWith('Collar') ? 'Chest' : joint, share)
   return out
 }
 

@@ -1,6 +1,7 @@
 // Draws the body the core describes: skin on bones, the skeleton, and the arc and handle of the selected movement.
 import * as THREE from 'three'
-import { BODY_ROW, type Editor } from './editor'
+import { BODY_ROW, type Body } from './body'
+import type { Editor } from './editor'
 
 const COLOURS = { skin: 0xd8c3b0, eye: 0xf4f2ec, bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
 const ARC_RADIUS_METRES = 0.2
@@ -11,9 +12,9 @@ const ONE = new THREE.Vector3(1, 1, 1)
 const matrixOf = (frame: number[], to = new THREE.Matrix4()) =>
   to.compose(new THREE.Vector3().fromArray(frame), new THREE.Quaternion().fromArray(frame, 3), ONE)
 
-export function makeFigure(editor: Editor) {
+export function makeFigure(editor: Editor, body: Body) {
   const group = new THREE.Group()
-  // In the order of the groups in `reshape`.
+  // In the order of the groups of the geometry: skin, eyes.
   const materials = [new THREE.MeshStandardMaterial({ color: COLOURS.skin, roughness: 0.75 }), new THREE.MeshStandardMaterial({ color: COLOURS.eye, roughness: 0.3 })]
   const bones = editor.frames().map(() => {
     const bone = new THREE.Bone()
@@ -21,7 +22,6 @@ export function makeFigure(editor: Editor) {
     bone.matrixWorldAutoUpdate = false
     return bone
   })
-  let body: THREE.SkinnedMesh | undefined
   let selected = -1
 
   const arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COLOURS.arc, depthTest: false }))
@@ -39,32 +39,22 @@ export function makeFigure(editor: Editor) {
   skeleton.frustumCulled = false
   group.add(arc, handle, skeleton)
 
-  /** Rebuilds the skin. Needed after a change of shape, not after a bend. */
-  function reshape() {
-    const table = new THREE.InterleavedBuffer(editor.bodyPoints(), BODY_ROW)
-    const column = (size: number, start: number) => new THREE.InterleavedBufferAttribute(table, size, start)
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', column(3, 0))
-    geometry.setAttribute('skinIndex', column(4, 3))
-    geometry.setAttribute('skinWeight', column(4, 7))
-    geometry.setIndex(new THREE.BufferAttribute(editor.corners, 1))
-    geometry.addGroup(0, editor.skinCorners, 0)
-    geometry.addGroup(editor.skinCorners, editor.corners.length - editor.skinCorners, 1)
-    geometry.computeVertexNormals()
-    if (body) {
-      group.remove(body)
-      body.geometry.dispose()
-      body.skeleton.dispose()
-    }
-    body = new THREE.SkinnedMesh(geometry, materials)
-    body.frustumCulled = false
-    const inverses = editor.frames(true).map(frame => matrixOf(frame).invert())
-    body.bind(new THREE.Skeleton(bones, inverses), new THREE.Matrix4())
-    group.add(body)
-    bend()
-  }
+  const table = new THREE.InterleavedBuffer(body.points, BODY_ROW)
+  const column = (size: number, start: number) => new THREE.InterleavedBufferAttribute(table, size, start)
+  const geometry = new THREE.BufferGeometry()
+    .setAttribute('position', column(3, 0))
+    .setAttribute('skinIndex', column(4, 3))
+    .setAttribute('skinWeight', column(4, 7))
+    .setIndex(new THREE.BufferAttribute(body.corners, 1))
+  geometry.addGroup(0, body.skinCorners, 0)
+  geometry.addGroup(body.skinCorners, body.corners.length - body.skinCorners, 1)
+  geometry.computeVertexNormals()
+  const skin = new THREE.SkinnedMesh(geometry, materials)
+  skin.frustumCulled = false
+  skin.bind(new THREE.Skeleton(bones, editor.frames(true).map(frame => matrixOf(frame).invert())), new THREE.Matrix4())
+  group.add(skin)
 
-  /** Moves the bones, the arc and the handle to the current pose. */
+  /** Moves the bones, the arc and the handle to the current pose and shape. The skin follows its bones. */
   function bend() {
     const frames = editor.frames()
     frames.forEach((frame, i) => {
@@ -86,8 +76,8 @@ export function makeFigure(editor: Editor) {
     bend()
   }
 
-  reshape()
-  return { group, handle, skeleton, reshape, bend, select }
+  bend()
+  return { group, handle, skeleton, bend, select }
 }
 
 export type Figure = ReturnType<typeof makeFigure>

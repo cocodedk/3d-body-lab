@@ -46,7 +46,7 @@ function packed({ joints, points, skin, eyes }) {
 }
 
 const { mesh, weights } = JSON.parse(readFileSync('assets/body-source.json', 'utf8')).files
-const joints = restingJoints('web/public/core.wasm')
+const joints = await restingJoints('web/public/core.wasm')
 const body = makeBody(readMesh(await source(mesh)), JSON.parse(await source(weights)).weights, joints)
 const bytes = packed({ joints, ...body })
 writeFileSync(OUT, bytes)

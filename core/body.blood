@@ -4,9 +4,9 @@ namespace limb
 @derive(Eq, Show)
 pub struct SkinPoint { pub at: Vec3, pub bones: [u64; 4], pub shares: [f64; 4] }
 
-/// The body's surface: triangles of skin, then of the two eyes, over one list of points.
+/// The body's surface: triangles over one list of points. The first `skin_corners` corners are skin, the rest the two eyes.
 @derive(Eq, Show)
-pub struct Body { pub points: Vec<SkinPoint>, pub skin: Vec<u32>, pub eyes: Vec<u32> }
+pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub skin_corners: u64 }
 
 @derive(Copy, Eq, Show)
 pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 } }
@@ -38,12 +38,12 @@ pub fn read_body(bytes: [u8]) -> Body fails { BadBody } {
     for bone in 0..bones {
         if next_place(mut r)?.minus(rest[bone].at).length() > ROUNDING_METRES { fail .WrongJoint { bone } }
     }
-    let body = Body { points: [], skin: [], eyes: [] }
+    let body = Body { points: [], corners: [], skin_corners: skin }
     for point in 0..points { body.points.push(next_point(mut r, point, bones)?) }
     for corner in 0..skin + eyes {
         let at = (r.u16_le() ?? 0).to_u32()
         if at.to_u64() >= points { fail .WrongCorner { corner } }
-        if corner < skin { body.skin.push(at) } else { body.eyes.push(at) }
+        body.corners.push(at)
     }
     body
 }
@@ -70,24 +70,4 @@ priv fn next_point(mut r: std.bytes.Reader, point: u64, count: u64) -> SkinPoint
     }
     if whole != WHOLE_SHARE { fail .WrongPoint { point } }
     p
-}
-
-/// Where every point is when the bones move from `rest` to `pose`. The renderer does the same sum on the graphics card.
-/// Bones rest without a turn, so taking away the rest place is the whole inverse.
-pub fn posed(points: [SkinPoint], rest: [Frame], pose: [Frame]) -> Vec<Vec3> {
-    let out: Vec<Vec3> = []
-    for p in points {
-        let at = v3(0.0, 0.0, 0.0)
-        for i in 0..PULLS {
-            let bone = p.bones[i]
-            at = at.plus(pose[bone].point(p.at.minus(rest[bone].at)).times(p.shares[i]))
-        }
-        out.push(at)
-    }
-    out
-}
-
-/// The points in neutral after a change of shape: each one shifts with its bones, so a longer forearm stretches evenly.
-pub fn Body.shaped(body: Body, shape: [f64]) -> Vec<Vec3> {
-    posed(body.points, world_frames(template(), [], []), world_frames(bones(shape), [], []))
 }

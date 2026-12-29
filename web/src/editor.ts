@@ -19,7 +19,6 @@ const FRAME_VALUES = 7
 const APPLIED_VALUES = 3
 const POSE_STOP = 2
 const LOCKED_STOP = 3
-export const BODY_ROW = 11
 
 function applied(numbers: number[] | null, rules: string[]): Applied | null {
   if (!numbers) return null
@@ -29,18 +28,7 @@ function applied(numbers: number[] | null, rules: string[]): Applied | null {
   return { value, stop: stop < 0 ? 'low' : stop > 0 ? 'high' : 'free' }
 }
 
-/** Hands the body's surface to the core, which checks it. */
-export function openBody({ core, lend, read }: Wasm, file: Uint8Array) {
-  let handle = 0n
-  lend(Uint8Array, file.length, at => { handle = core.studio_open_body(at, file.length) }, file)
-  const sizes = handle && read(3, (out, count) => core.studio_body_sizes(handle, out, count))
-  if (!sizes) throw Error('The core refused the body')
-  const [points = 0, skinCorners = 0, eyeCorners = 0] = sizes
-  const count = skinCorners + eyeCorners
-  return { handle, points, skinCorners, corners: lend(Uint32Array, count, at => { core.studio_body_corners(handle, at, count) }) }
-}
-
-export function openEditor({ core, lend, read, readText }: Wasm, body: ReturnType<typeof openBody>) {
+export function openEditor({ core, lend, read, readText }: Wasm) {
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
   const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bones: Bone[]; motions: Motion[]; controls: Control[]; rules: string[] }
@@ -70,7 +58,7 @@ export function openEditor({ core, lend, read, readText }: Wasm, body: ReturnTyp
       const all = read(catalogue.motions.length + catalogue.controls.length, (out, count) => core.studio_values(handle, out, count)) ?? []
       return { angles: all.slice(0, catalogue.motions.length), shape: all.slice(catalogue.motions.length) }
     },
-    /** Place and turn of every bone, seven numbers each. */
+    /** Place and turn of every bone, seven numbers each; resting, where the skin was fitted to it. */
     frames(resting = false) {
       const all = read(boneCount * FRAME_VALUES, (out, count) => core.studio_frames(handle, Number(resting), out, count))
       if (!all) throw Error('No bones')
@@ -89,10 +77,6 @@ export function openEditor({ core, lend, read, readText }: Wasm, body: ReturnTyp
     arc(motion: number, radius: number, steps: number) {
       return read((steps + 2) * 3, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []
     },
-    /** The skin's points for the current shape: place, four bones and their shares, `BODY_ROW` numbers each. */
-    bodyPoints: () => lend(Float32Array, body.points * BODY_ROW, at => { core.studio_body_points(handle, body.handle, at, body.points * BODY_ROW) }),
-    corners: body.corners,
-    skinCorners: body.skinCorners,
     save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
     /** False when the text is not a project this version can open; the open project then stays. */
     load(text: string) {

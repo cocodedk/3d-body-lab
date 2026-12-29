@@ -71,7 +71,7 @@ The body starts from the MakeHuman base mesh, version hm08, and its skin weights
 
 `npm run body` makes `web/public/body.bin` from the two source files and the skeleton in the core. Run it after a change to the skeleton: the core refuses a body whose joints are not exactly where the skeleton has them.
 
-1. The mesh is scaled to 0.1059 m a unit, which makes it 1.76 m tall, and set on the floor with its pelvis over the origin.
+1. The mesh is scaled to 1.76 m, our neutral height, and set on the floor with its pelvis over the origin.
 2. Each of our joints gets one transform. It takes the mesh's joint to ours, turns the bone to our direction and stretches it to our length. The arms come down from half raised, the legs come together, and the palms turn to the thighs.
 3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one.
 
