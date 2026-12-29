@@ -49,7 +49,17 @@ pub fn Skin.pieces(s: Skin, from: Stance, before: [Vec3], to: Stance, after: [Ve
         numbers.push(1 + (ways.find_index({ w => same_way(w, way) }) ?? b))
         ways.push(way)
     }
-    let points = [piece_of(p, numbers) for p in s.body.points]
+    let points = [piece_of(p.bones, p.shares, numbers) for p in s.body.points]
+    for g in s.body.groins {
+        if numbers[g.hip] == numbers[g.pelvis] { continue }
+        let (start, end) = (g.thigh_turn(from.frames), g.thigh_turn(to.frames))
+        for near in g.points {
+            let p = s.body.points[near.point]
+            let piece = if g.carrier(near, p.at, start, end) is .Some(bone) { numbers[bone] } else { BENDS }
+            if near.whole < 1.0 { piece = joined(piece, piece_of(p.bones, g.shares(p, false), numbers)) }
+            points[near.point] = piece
+        }
+    }
     for c in s.body.creases {
         if numbers[c.joint] == numbers[c.parent] { continue }
         // In a movement this short the two ends tell which points it presses.
@@ -66,10 +76,13 @@ pub fn Skin.pieces(s: Skin, from: Stance, before: [Vec3], to: Stance, after: [Ve
 
 priv fn joined(a: u64, b: u64) -> u64 { if a == b { a } else { BENDS } }
 
-priv fn piece_of(p: SkinPoint, numbers: [u64]) -> u64 {
-    let piece = numbers[p.bones[0]]
-    for k in 1..p.bones.len() { if p.shares[k] > 0.0 { piece = joined(piece, numbers[p.bones[k]]) } }
-    piece
+priv fn piece_of(bones: [u64; 4], shares: [f64; 4], numbers: [u64]) -> u64 {
+    let piece: Option<u64> = .None
+    for k in 0..bones.len() {
+        if shares[k] == 0.0 { continue }
+        piece = .Some(if piece is .Some(so_far) { joined(so_far, numbers[bones[k]]) } else { numbers[bones[k]] })
+    }
+    piece ?? BENDS
 }
 
 /// Far below anything that moves the skin.

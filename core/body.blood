@@ -10,7 +10,7 @@ pub const BODY_PARTS: u64 = 5
 /// white, the iris and the pupil of both eyes, and the suit, which follow each other in that order. A body without a
 /// suit has none of the last.
 @derive(Eq, Show)
-pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv rest: Vec<Frame>, priv creases: Vec<Crease> }
+pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv rest: Vec<Frame>, priv creases: Vec<Crease>, priv groins: Vec<Groin> }
 
 @derive(Copy, Eq, Show)
 pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 } }
@@ -51,8 +51,8 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
     }
     let skin: Vec<SkinPoint> = []
     for point in 0..points { skin.push(next_point(mut r, point, bones)?) }
-    let folds = creases(skeleton, rest, skin)
-    let body = Body { points: skin, corners: [], parts, rest, creases: folds }
+    let (folds, hips) = (creases(skeleton, rest, skin), groins(skeleton, rest, skin))
+    let body = Body { points: skin, corners: [], parts, rest, creases: folds, groins: hips }
     for corner in 0..corners {
         let at = (r.u16_le() ?? 0).to_u32()
         if at.to_u64() >= points { fail .WrongCorner { corner } }
@@ -65,6 +65,7 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
 pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     let moves = [body.rest[i].way(pose[i]) for i in 0..pose.len()]
     let posed = [carried(p.at, p.bones, p.shares, moves) for p in body.points]
+    for groin in body.groins { groin.lay(body.points, pose, moves, mut posed) }
     for crease in body.creases { crease.squeeze(body.points, pose, moves, mut posed) }
     posed
 }
@@ -87,6 +88,7 @@ pub fn Body.fit_to(mut body: Body, bones: [Bone], made: Body) {
         body.creases[i].along = grown.unit()
         body.creases[i].reach = made.creases[i].reach * grown.length()
     }
+    body.groins = groins(bones, body.rest, body.points)
 }
 
 priv fn next_u32(mut r: std.bytes.Reader) -> u64 fails { BadBody } {
