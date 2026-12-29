@@ -8,6 +8,7 @@ export const ADULT_LIMITS = 'NASA measured these limits on adults. A child may m
 const SHAPES: Record<string, string> = {
   'forearm-length': 'Forearm length', 'upper-arm-length': 'Upper arm length', 'thigh-length': 'Thigh length', 'shin-length': 'Lower leg length',
   'torso-length': 'Torso length', 'shoulder-width': 'Shoulder width', 'hip-width': 'Hip width', size: 'Size',
+  'hand-size': 'Hand size', 'foot-size': 'Foot size', 'head-size': 'Head size', 'chest-girth': 'Chest', 'waist-girth': 'Waist', 'hip-girth': 'Hips', muscle: 'Arm and leg muscle',
 }
 export const LINK_SIDES = 'Link sides'
 export const LINK_HINT = 'While this is on, the left and the right side change by the same amount.'

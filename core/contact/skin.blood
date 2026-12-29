@@ -75,7 +75,7 @@ priv const SAME: f64 = 0.000000001
 /// Where a bone takes the middle of the world and the ends of its three axes. That says all of a way that moves, turns and
 /// stretches evenly.
 priv fn way_of(from: Stance, to: Stance, bone: u64) -> [Vec3; 4] {
-    let (g, h) = (from.bones[bone].growth, to.bones[bone].growth)
+    let (g, h) = (from.bones[bone].skin_growth(), to.bones[bone].skin_growth())
     let more = v3(h.x / g.x, h.y / g.y, h.z / g.z)
     let (start, end) = (from.frames[bone], to.frames[bone])
     let back = start.turn.back()

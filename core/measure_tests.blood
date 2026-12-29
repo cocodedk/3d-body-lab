@@ -67,6 +67,42 @@ test "every length and width moves the joints it names and no others" {
     assert near(place_of(e, "Shoulder.L").minus(place_of(e, "Neck")).minus(shoulders), v3(0.0, -0.014, 0.0))
 }
 
+test "a hand, a foot and the head grow evenly from where they hang" {
+    let cases: [(str, [str; 3], str); 3] = [
+        ("hand-size.L", ["Wrist.L", "Index1.L", "ThumbTip.L"], "Elbow.L"), ("foot-size.R", ["Ankle.R", "Toe31.R", "BigToeTip.R"], "Knee.R")
+        ("head-size", ["Head", "Eye.L", "EyeFront.R"], "Neck")
+    ]
+    for (id, chain, above) in cases {
+        let e = Editor.new()
+        let (root, before) = (place_of(e, chain[0]), [place_of(e, joint) for joint in chain])
+        let still = place_of(e, above)
+        assert reshaped(mut e, id, 1.15, false).stop == .Free
+        for i in 0..chain.len() { assert near(place_of(e, chain[i]), root.plus(before[i].minus(root).times(1.15))) }
+        assert place_of(e, above) == still
+    }
+}
+
+// Every bone gets one point, 10 cm to the left and in front of it.
+test "a girth moves the skin around its bones and no joint" {
+    let cases: [(str, str); 4] = [("chest-girth", "Chest"), ("waist-girth", "Spine"), ("hip-girth", "Pelvis"), ("muscle", "Knee.R")]
+    for (id, bone) in cases {
+        let bones = template(NEUTRAL)
+        let rest = world_frames(bones, [], [])
+        let points = [SkinPoint { at: f.at.plus(v3(0.1, 0.05, 0.1)), bones: [0; 4], shares: [1.0, 0.0, 0.0, 0.0] } for f in rest]
+        for i in 0..points.len() { points[i].bones[0] = i }
+        let e = Editor.new()
+        e.wear(NEUTRAL, Body { points, corners: [0, 1, 2], parts: [], rest, creases: [] })
+        let (joints, start) = (e.frames(), e.surface() ?? [])
+        assert reshaped(mut e, id, 1.1, false).stop == .Free
+        let (now, at) = (e.surface() ?? [], bone_number(bones, bone) ?? 0)
+        assert e.frames() == joints && near(now[at].minus(start[at]), v3(0.01, 0.0, 0.01))
+        let hand = bone_number(bones, "Wrist.L") ?? 0
+        assert near(now[hand], start[hand])
+        let _ = reshaped(mut e, id, 1.0, false)
+        assert e.surface() == .Some(start)
+    }
+}
+
 test "linked sides take the same change, keep their difference and stop together" {
     let e = Editor.new()
     let (left, right) = (e.control("thigh-length.L") ?? 0, e.control("thigh-length.R") ?? 0)

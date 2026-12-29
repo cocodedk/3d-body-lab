@@ -84,7 +84,7 @@ pub fn Body.fit_to(mut body: Body, bones: [Bone], neutral: [Vec3], made: Made) {
         let at = v3(0.0, 0.0, 0.0)
         for k in 0..PULLS {
             let b = p.bones[k]
-            if p.shares[k] > 0.0 { at = at.plus(body.rest[b].at.plus(neutral[i].minus(made.rest[b].at).stretched(bones[b].growth)).times(p.shares[k])) }
+            if p.shares[k] > 0.0 { at = at.plus(body.rest[b].at.plus(neutral[i].minus(made.rest[b].at).stretched(bones[b].skin_growth())).times(p.shares[k])) }
         }
         body.points[i].at = at
     }

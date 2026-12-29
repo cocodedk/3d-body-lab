@@ -2,6 +2,8 @@ namespace limb
 
 /// While a measurement changes no point goes farther than this in a step; a turn goes on in steps of one degree.
 priv const STEP_METRES: f64 = 0.005
+/// A hand, a foot, the head and half the trunk are no longer than this, so a share of one is a share of this.
+priv const LARGEST_PART_METRES: f64 = 0.3
 
 /// Makes `to` the open project, as far as that is allowed. Every change an artist makes goes through here, so nothing that
 /// breaks a rule or passes through itself is ever the open project.
@@ -120,7 +122,10 @@ priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
     }
     let controls = shape_controls(a.kind)
     let metres: f64 = 0.0
-    for i in 0..controls.len() { if controls[i].id != SIZE { metres += (b.shape[i] - a.shape[i]).abs() } }
+    for i in 0..controls.len() {
+        if controls[i].id == SIZE { continue }
+        metres += (b.shape[i] - a.shape[i]).abs() * (if controls[i].unit == .Metres { 1.0 } else { LARGEST_PART_METRES })
+    }
     greater(most, metres / STEP_METRES).ceil().to_u64()
 }
 

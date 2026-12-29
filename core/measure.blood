@@ -13,7 +13,11 @@ pub struct ShapeControl { pub id: str, pub joint: str, pub unit: Unit, pub low: 
 
 /// How one measurement changes the bones. `ends` are the joints whose places beside their parents add up to the number.
 @derive(Eq, Show)
-priv struct Measure { id: str, joint: str, bones: Vec<str>, axes: Vec3, ends: Vec<str>, sides: Sides }
+priv struct Measure { id: str, joint: str, bones: Vec<str>, grows: Grows, axes: Vec3, ends: Vec<str>, sides: Sides, reach: f64 }
+
+/// What grows: the bones named, those and all that hang from them, or only the skin around them.
+@derive(Copy, Eq, Show)
+priv enum Grows { Bones, AllBeyond, Skin }
 
 /// One number for the whole body, one across both sides, or one for each side.
 @derive(Copy, Eq, Show)
@@ -21,22 +25,34 @@ priv enum Sides { Middle, Across, Each }
 
 priv const ALONG_X: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }
 priv const ALONG_Y: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }
+priv const AROUND: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 1.0 }
 priv const EVERY_WAY: Vec3 = Vec3 { x: 1.0, y: 1.0, z: 1.0 }
 
-/// The size scales every bone, so it is no list of names.
 pub const SIZE: str = "size"
 
-/// The forearm comes first, because projects and tests from before the others number it so.
+/// How far a measurement goes to both sides of where it starts.
+priv const USUAL_REACH: f64 = 0.2
+/// A larger head would press the chin of the girl into her throat.
+priv const HEAD_REACH: f64 = 0.15
+
 priv fn measures() -> Vec<Measure> {
     [
-        Measure { id: "forearm-length", joint: "Elbow", bones: ["Elbow", "ForearmMiddle", "ForearmEnd"], axes: ALONG_Y, ends: ["Wrist"], sides: .Each }
-        Measure { id: "upper-arm-length", joint: "Shoulder", bones: ["Shoulder"], axes: ALONG_Y, ends: ["Elbow"], sides: .Each }
-        Measure { id: "thigh-length", joint: "Hip", bones: ["Hip"], axes: ALONG_Y, ends: ["Knee"], sides: .Each }
-        Measure { id: "shin-length", joint: "Knee", bones: ["Knee"], axes: ALONG_Y, ends: ["Ankle"], sides: .Each }
-        Measure { id: "torso-length", joint: "Spine", bones: ["Spine", "Chest"], axes: ALONG_Y, ends: ["Chest", "Neck"], sides: .Middle }
-        Measure { id: "shoulder-width", joint: "Spine", bones: ["Chest"], axes: ALONG_X, ends: ["Shoulder"], sides: .Across }
-        Measure { id: "hip-width", joint: "Spine", bones: ["Pelvis"], axes: ALONG_X, ends: ["Hip"], sides: .Across }
-        Measure { id: SIZE, joint: "Pelvis", bones: [], axes: EVERY_WAY, ends: [], sides: .Middle }
+        Measure { id: "forearm-length", joint: "Elbow", bones: ["Elbow", "ForearmMiddle", "ForearmEnd"], grows: .Bones, axes: ALONG_Y, ends: ["Wrist"], sides: .Each, reach: USUAL_REACH }
+        Measure { id: "upper-arm-length", joint: "Shoulder", bones: ["Shoulder"], grows: .Bones, axes: ALONG_Y, ends: ["Elbow"], sides: .Each, reach: USUAL_REACH }
+        Measure { id: "thigh-length", joint: "Hip", bones: ["Hip"], grows: .Bones, axes: ALONG_Y, ends: ["Knee"], sides: .Each, reach: USUAL_REACH }
+        Measure { id: "shin-length", joint: "Knee", bones: ["Knee"], grows: .Bones, axes: ALONG_Y, ends: ["Ankle"], sides: .Each, reach: USUAL_REACH }
+        Measure { id: "hand-size", joint: "Wrist", bones: ["Wrist"], grows: .AllBeyond, axes: EVERY_WAY, ends: [], sides: .Each, reach: USUAL_REACH }
+        Measure { id: "foot-size", joint: "Ankle", bones: ["Ankle"], grows: .AllBeyond, axes: EVERY_WAY, ends: [], sides: .Each, reach: USUAL_REACH }
+        Measure { id: "head-size", joint: "Neck", bones: ["Head"], grows: .AllBeyond, axes: EVERY_WAY, ends: [], sides: .Middle, reach: HEAD_REACH }
+        Measure { id: "torso-length", joint: "Spine", bones: ["Spine", "Chest"], grows: .Bones, axes: ALONG_Y, ends: ["Chest", "Neck"], sides: .Middle, reach: USUAL_REACH }
+        Measure { id: "shoulder-width", joint: "Spine", bones: ["Chest"], grows: .Bones, axes: ALONG_X, ends: ["Shoulder"], sides: .Across, reach: USUAL_REACH }
+        Measure { id: "hip-width", joint: "Spine", bones: ["Pelvis"], grows: .Bones, axes: ALONG_X, ends: ["Hip"], sides: .Across, reach: USUAL_REACH }
+        Measure { id: "chest-girth", joint: "Spine", bones: ["Chest"], grows: .Skin, axes: AROUND, ends: [], sides: .Middle, reach: USUAL_REACH }
+        Measure { id: "waist-girth", joint: "Spine", bones: ["Spine"], grows: .Skin, axes: AROUND, ends: [], sides: .Middle, reach: USUAL_REACH }
+        Measure { id: "hip-girth", joint: "Spine", bones: ["Pelvis"], grows: .Skin, axes: AROUND, ends: [], sides: .Middle, reach: USUAL_REACH }
+        Measure { id: SIZE, joint: "Pelvis", bones: ["Pelvis"], grows: .AllBeyond, axes: EVERY_WAY, ends: [], sides: .Middle, reach: USUAL_REACH }
+        // The ends of the forearms stay as they are, so the wrists do.
+        Measure { id: "muscle", joint: "Pelvis", bones: ["Shoulder", "Elbow", "ForearmMiddle", "Hip", "Knee"], grows: .Skin, axes: AROUND, ends: [], sides: .Middle, reach: USUAL_REACH }
     ]
 }
 
@@ -52,9 +68,6 @@ priv fn placed_measures() -> Vec<Placed> {
     all
 }
 
-priv const LEAST_SHARE: f64 = 0.8
-priv const MOST_SHARE: f64 = 1.2
-
 pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
     let offsets = left_offsets(kind)
     let controls: Vec<ShapeControl> = []
@@ -64,7 +77,7 @@ pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
         for (part, offset) in offsets { if m.ends.any({ end => end == part }) { start += offset.dot(m.axes).abs() * (if m.sides == .Across { 2.0 } else { 1.0 }) } }
         controls.push(ShapeControl {
             id: "${m.id}${p.side}", joint: "${m.joint}${p.side}", unit: if m.ends.is_empty() { .Share } else { .Metres }
-            low: start * LEAST_SHARE, high: start * MOST_SHARE, start
+            low: start * (1.0 - m.reach), high: start * (1.0 + m.reach), start
         })
     }
     controls
@@ -80,8 +93,15 @@ pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
         let share = shape[i] / controls[i].start
         if share == 1.0 { continue }
         let by = m.axes.times(share - 1.0).plus(EVERY_WAY)
+        let side = placed[i].side
+        let taken: Vec<bool> = []
+        for bone in all {
+            let beyond = m.grows == .AllBeyond && (if bone.parent is .Some(p) { taken[p] } else { false })
+            taken.push(beyond || m.bones.any({ name => bone.joint == "$name$side" || (m.sides != .Each && SIDES.any({ s => bone.joint == "$name$s" })) }))
+        }
         for k in 0..all.len() {
-            if m.bones.is_empty() || m.bones.any({ name => all[k].joint == "$name${placed[i].side}" }) { all[k].growth = all[k].growth.stretched(by) }
+            if !taken[k] { continue }
+            if m.grows == .Skin { all[k].girth = all[k].girth.stretched(by) } else { all[k].growth = all[k].growth.stretched(by) }
         }
     }
     for k in 0..all.len() { if all[k].parent is .Some(p) { all[k].offset = all[k].offset.stretched(all[p].growth) } }

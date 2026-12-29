@@ -93,3 +93,8 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | E07 | core/measure_tests.blood: a longer upper arm moves the wrist 30 mm, a longer right forearm moves only the right wrist. An elbow at 73 degrees keeps its angle through 100 changes |
 | E08 | core/measure_tests.blood: a longer left thigh moves the left ankle 43 mm and leaves the pelvis and the right ankle in place |
 | E20 | core/measure_tests.blood: `only the command places the lower sole on the floor, and undo takes it back`: 41 mm after a longer lower leg, saved and opened again. The button and the tool were driven in Chrome on 2026-12-29 |
+| E09 | core/measure_tests.blood: `a hand, a foot and the head grow evenly from where they hang`: at 115 percent every finger and toe joint is 1.15 times as far from the wrist or ankle, and the elbow and knee stay |
+| E10 | core/measure_tests.blood: `a girth moves the skin around its bones and no joint`: at 110 percent a point 10 cm out moves 1 cm sideways and forward for the chest, the waist and the hips, no joint moves, and 100 percent gives the same points back |
+| E11 | core/measure_tests.blood: muscle and head size in the same two tests; 100 percent recovers the very same points |
+| E12 | core/measure_tests.blood: `a hundred changes and back leave the very same body, and a bent elbow keeps its angle`: 73 degrees within a hundredth while torso and upper arm change. The skin, the resting bones and the creases are fitted again from the untouched body on every change |
+| E19 | docs/body.md, Measurements: unit, start, range and what moves, for all fifteen. Tried on 2026-12-29 at both ends and in 200 mixes in each of the five bodies. The contact check blocks the mixes that press skin together and names the two parts |

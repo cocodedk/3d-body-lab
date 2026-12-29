@@ -5,15 +5,18 @@ namespace limb
 /// A bone takes the turns of the joint it follows, normally its own. A helper bone spreads a twist along a limb: it takes
 /// only the first turn of another joint, whole or halved, and so adds no movement of its own.
 @derive(Eq, Show)
-pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3, pub follows: str, pub turns: u64, pub halved: bool, pub growth: Vec3 }
+pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3, pub follows: str, pub turns: u64, pub halved: bool, pub growth: Vec3, pub girth: Vec3 }
 
-/// What a bone and its skin are multiplied by along each axis in neutral.
+/// What a bone is multiplied by along each axis in neutral: its growth with the joints that hang from it, its girth without.
 pub const UNGROWN: Vec3 = Vec3 { x: 1.0, y: 1.0, z: 1.0 }
 
 /// A bone that takes every turn of its own joint.
 pub fn own_bone(joint: str, parent: Option<u64>, offset: Vec3) -> Bone {
-    Bone { joint: joint.clone(), parent, offset, follows: joint.clone(), turns: ALL_TURNS, halved: false, growth: UNGROWN }
+    Bone { joint: joint.clone(), parent, offset, follows: joint.clone(), turns: ALL_TURNS, halved: false, growth: UNGROWN, girth: UNGROWN }
 }
+
+/// How much the skin of a bone grows.
+pub fn Bone.skin_growth(b: Bone) -> Vec3 { b.growth.stretched(b.girth) }
 
 pub const ALL_TURNS: u64 = 3
 pub const FIRST_TURN: u64 = 1
