@@ -71,8 +71,9 @@ async function start() {
   const panel = makePanel(element('#panel'), session)
   const place = makePlace(session, panel.tell)
   const gaze = makeGaze(session, panel.tell)
-  // Only one of the two has a point at a time: a wrist or an ankle is never an eye.
-  const point: Point = { at: () => place.at() ?? gaze.at(), move: (to, alone) => (place.at() ? place : gaze).move(to, alone) }
+  // Only one of the two has a point at a time: a wrist or an ankle is never an eye. Aimed eyes hold their handle right in
+  // front of the point they look at.
+  const point: Point = { at: () => place.at() ?? gaze.at(), first: () => !place.at() && editor.aimed(), move: (to, alone) => (place.at() ? place : gaze).move(to, alone) }
   figure.showPoint(point.at)
   const rows = allRows(editor)
   const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, [place, gaze], viewport.draw)

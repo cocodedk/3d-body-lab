@@ -8,29 +8,34 @@ import type { Row } from './words'
 
 /** Half of a 44 pixel target, so the small handle is easy to catch. */
 const REACH_PIXELS = 22
+/** Two grips that show this close together look like one; the one in front is meant. */
+const SAME_PIXELS = 6
 
 type Ray = ReturnType<Viewport['ray']>
 
 /** Something to take hold of. `at` is where it shows, null when it is not there; `hold` answers with what each move does. */
-interface Grip { at: () => number[] | null; hold: () => (ray: Ray) => void }
+interface Grip { at: () => number[] | null; first?: () => boolean; hold: () => (ray: Ray) => void }
 
-/** Where two grips lie close together the one nearest to the pointer is taken. */
+/** Of two grips in reach the one nearest to the pointer is taken, or the one in front when they overlap, unless one of them comes `first`. */
 export function grab(stage: HTMLElement, viewport: Viewport, session: Session, grips: Grip[]) {
   let pointer: number | null = null
   let move: ((ray: Ray) => void) | null = null
 
   function nearest(event: PointerEvent) {
     const box = stage.getBoundingClientRect()
-    let found: Grip | undefined
-    let least = REACH_PIXELS
+    const { eye } = viewport.ray(event.clientX, event.clientY)
+    let found: { grip: Grip; away: number; deep: number } | undefined
     for (const grip of grips) {
       const place = grip.at()
       if (!place) continue
       const [x = 0, y = 0] = viewport.toScreen(place)
       const away = Math.hypot(event.clientX - box.left - x, event.clientY - box.top - y)
-      if (away <= least) [found, least] = [grip, away]
+      if (away > REACH_PIXELS) continue
+      const deep = grip.first?.() ? 0 : Math.hypot(...place.map((value, i) => value - eye[i]!))
+      const better = !found || (Math.abs(away - found.away) < SAME_PIXELS ? deep < found.deep : away < found.away)
+      if (better) found = { grip, away, deep }
     }
-    return found
+    return found?.grip
   }
 
   // Capture, so a press on it never reaches the camera controls.
@@ -79,6 +84,7 @@ export function handleGrip(session: Session, panel: Panel, selected: () => Row |
 export function pointGrip(session: Session, point: Point): Grip {
   return {
     at: point.at,
+    first: point.first,
     hold() {
       const from = point.at()!
       return ({ eye, toward }) => {

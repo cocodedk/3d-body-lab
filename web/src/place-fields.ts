@@ -8,8 +8,9 @@ const DECIMALS = 1
 const KEY_STEP = 1
 const FINE = 0.1
 
-/** A point an artist can drag or type. `at` is null while there is none; `alone` is an undo step of its own, not part of a drag. */
-export interface Point { at: () => number[] | null; move: (to: number[], alone: boolean) => unknown }
+/** A point an artist can drag or type. `at` is null while there is none; `alone` is an undo step of its own, not part of a drag. It comes
+ * `first` when a handle shows in the same spot. */
+export interface Point { at: () => number[] | null; first?: () => boolean; move: (to: number[], alone: boolean) => unknown }
 
 const shown = (metres: number) => (metres * CENTIMETRES).toFixed(DECIMALS)
 export const inCentimetres = (place: number[]) => place.map(metres => Number(shown(metres)))
