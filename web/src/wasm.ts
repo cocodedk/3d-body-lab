@@ -1,0 +1,76 @@
+// Loads the Blood core and moves numbers and text across. Nothing is calculated here.
+export interface Exports extends WebAssembly.Exports {
+  memory: WebAssembly.Memory
+  __wasm_call_ctors(): void
+  blood_alloc(bytes: number, align: number): number
+  blood_free(address: number, bytes: number): void
+  studio_view_eye(view: number, camera: number, count: number): number
+  studio_frame_distance(radius: number, fovDegrees: number, aspect: number): number
+  studio_time_frames(gaps: number, count: number, out: number, outCount: number): number
+  studio_open(): bigint
+  studio_begin(handle: bigint): number
+  studio_cancel(handle: bigint): number
+  studio_commit(handle: bigint): number
+  studio_undo(handle: bigint): number
+  studio_redo(handle: bigint): number
+  studio_can_undo(handle: bigint): number
+  studio_can_redo(handle: bigint): number
+  studio_bend(handle: bigint, motion: number, degrees: number, out: number, count: number): number
+  studio_reshape(handle: bigint, control: number, metres: number, out: number, count: number): number
+  studio_values(handle: bigint, out: number, count: number): number
+  studio_frames(handle: bigint, resting: number, out: number, count: number): number
+  studio_point(handle: bigint, motion: number, ray: number, rayCount: number, previous: number, out: number, count: number): number
+  studio_arc(handle: bigint, motion: number, radius: number, out: number, count: number): number
+  studio_catalogue(out: number, bytes: number): number
+  studio_save(handle: bigint, out: number, bytes: number): number
+  studio_load(handle: bigint, text: number, bytes: number): number
+  studio_skin_size(handle: bigint, out: number, count: number): number
+  studio_skin(handle: bigint, points: number, pointCount: number, corners: number, cornerCount: number): number
+}
+
+export const OK = 0
+const ALIGN = 16
+
+type Numbers = Float64Array | Float32Array | Uint32Array | Uint8Array
+type NumbersClass<T extends Numbers> = {
+  new (buffer: ArrayBufferLike, address: number, count: number): T
+  BYTES_PER_ELEMENT: number
+}
+
+export async function loadWasm() {
+  const { instance } = await WebAssembly.instantiateStreaming(fetch('/core.wasm'))
+  const core = instance.exports as Exports
+  core['__wasm_call_ctors']()
+
+  /** Lends the core room for `count` numbers and returns a copy of what is there afterwards. */
+  function lend<T extends Numbers>(Kind: NumbersClass<T>, count: number, use: (address: number) => void, fill?: ArrayLike<number>) {
+    const bytes = Math.max(1, count * Kind.BYTES_PER_ELEMENT)
+    const address = core.blood_alloc(bytes, ALIGN) >>> 0
+    if (!address) throw Error('Out of memory')
+    try {
+      if (fill) new Kind(core.memory.buffer, address, count).set(fill)
+      use(address)
+      // Looked up after the call: the memory can grow and leave an older view empty.
+      return new Kind(core.memory.buffer, address, count).slice() as T
+    } finally {
+      core.blood_free(address, bytes)
+    }
+  }
+
+  /** Reads numbers the core writes; null when it refuses. */
+  function read(count: number, ask: (address: number, count: number) => number, fill?: ArrayLike<number>) {
+    let status = OK
+    const numbers = lend(Float64Array, count, address => { status = ask(address, count) }, fill)
+    return status === OK ? [...numbers] : null
+  }
+
+  /** Reads text from a call that writes when it fits and always answers with the bytes it needs. */
+  function readText(ask: (address: number, bytes: number) => number) {
+    const bytes = ask(0, 0)
+    return new TextDecoder().decode(lend(Uint8Array, bytes, address => ask(address, bytes)))
+  }
+
+  return { core, lend, read, readText }
+}
+
+export type Wasm = Awaited<ReturnType<typeof loadWasm>>

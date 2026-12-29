@@ -1,0 +1,6 @@
+Package {
+    name: "tools"
+    entry: "tools.main"
+    caps: [.Fs]
+    deps: [Dep { name: "limb" }]
+}

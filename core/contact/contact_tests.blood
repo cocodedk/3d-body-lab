@@ -1,0 +1,110 @@
+namespace limb
+
+// Expected results are worked out by hand from the box sizes, not from the code.
+
+/// A box from `low` to `high`, front sides out.
+priv fn box(low: Vec3, high: Vec3) -> Surface {
+    let points: Vec<Vec3> = [
+        v3(low.x, low.y, low.z), v3(high.x, low.y, low.z), v3(high.x, high.y, low.z), v3(low.x, high.y, low.z),
+        v3(low.x, low.y, high.z), v3(high.x, low.y, high.z), v3(high.x, high.y, high.z), v3(low.x, high.y, high.z),
+    ]
+    let corners: Vec<u32> = [
+        0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4,
+        3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
+    ]
+    Surface { points, corners }
+}
+
+priv fn moved(s: Surface, by: Vec3) -> Surface {
+    Surface { points: [p.plus(by) for p in s.points], corners: s.corners.clone() }
+}
+
+priv fn unit() -> Surface { box(v3(0.0, 0.0, 0.0), v3(1.0, 1.0, 1.0)) }
+
+test "still solids are judged by how they stand" {
+    let a = unit()
+    assert a.meets(moved(a, v3(1.5, 0.0, 0.0))) == .Clear
+    assert (a.gap(moved(a, v3(1.5, 0.0, 0.0))) - 0.5).abs() < 0.000000001
+    assert a.meets(moved(a, v3(1.0, 0.2, 0.3))) == .Touching
+    assert a.meets(moved(a, v3(0.9, 0.2, 0.3))) == .Crossing
+    let small = box(v3(0.4, 0.4, 0.4), v3(0.6, 0.6, 0.6))
+    assert a.meets(small) == .Contained
+    assert small.meets(a) == .Contained
+}
+
+test "an edge laid on an edge touches and an edge through an edge crosses" {
+    let bar = box(v3(-1.0, -0.1, -0.1), v3(1.0, 0.1, 0.1))
+    let post = box(v3(-0.1, -1.0, 0.1), v3(0.1, 1.0, 0.3))
+    assert bar.meets(post) == .Touching
+    assert bar.meets(moved(post, v3(0.0, 0.0, -0.05))) == .Crossing
+}
+
+// Every shape here shares space with the other, and none does it by an edge going through the middle of a face.
+test "overlaps that hide in edges and flat faces are never allowed" {
+    let cube = box(v3(-1.0, -1.0, -1.0), v3(1.0, 1.0, 1.0))
+    // Its six points lie in the middle of the six faces of the cube.
+    let (l, r, d, u, b, f) = (v3(-1.0, 0.0, 0.0), v3(1.0, 0.0, 0.0), v3(0.0, -1.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, -1.0), v3(0.0, 0.0, 1.0))
+    let inside = Surface { points: [l, r, d, u, b, f], corners: [1, 3, 5, 3, 0, 5, 0, 2, 5, 2, 1, 5, 3, 1, 4, 0, 3, 4, 2, 0, 4, 1, 2, 4] }
+    assert inside.meets_itself() == .Clear
+    assert !cube.meets(inside).allowed() && !inside.meets(cube).allowed()
+    // Two walls of one height that cross like a plus sign, and one box half inside another with four faces flush.
+    let wall = box(v3(-1.0, 0.0, -0.1), v3(1.0, 1.0, 0.1))
+    assert !wall.meets(box(v3(-0.1, 0.0, -1.0), v3(0.1, 1.0, 1.0))).allowed()
+    assert !unit().meets(moved(unit(), v3(0.5, 0.0, 0.0))).allowed()
+    // Resting on the wall is still fine.
+    assert wall.meets(box(v3(-0.1, 1.0, -1.0), v3(0.1, 2.0, 1.0))) == .Touching
+}
+
+// Two unit boxes share space exactly when they are less than 1 apart along all three axes.
+test "every way to line up two boxes is judged right" {
+    let steps: [f64; 5] = [-1.0, -0.5, 0.0, 0.5, 1.0]
+    for x in steps { for y in steps { for z in steps {
+        let apart = x.abs() == 1.0 || y.abs() == 1.0 || z.abs() == 1.0
+        assert unit().meets(moved(unit(), v3(x, y, z))).allowed() == apart
+    } } }
+}
+
+priv fn pair(points: Vec<Vec3>) -> Contact { Surface { points: points.clone(), corners: [0, 1, 2, 3, 4, 5] }.meets_itself() }
+
+test "faces that share an edge or a corner may share nothing else" {
+    let o = v3(0.0, 0.0, 0.0)
+    let x = v3(1.0, 0.0, 0.0)
+    // Folded flat, with the middles of both faces far apart.
+    assert !pair([o, x, v3(0.5, -1.0, 0.0), x, o, v3(10.0, -1.0, 0.0)]).allowed()
+    // One corner in common: apart, flat over each other, and one through the other.
+    assert pair([o, x, v3(1.0, 1.0, 0.0), o, v3(-1.0, 0.0, 0.0), v3(-1.0, -1.0, 0.0)]) == .Clear
+    assert !pair([o, x, v3(0.0, 1.0, 0.0), o, v3(3.0, 1.0, 0.0), v3(1.0, 3.0, 0.0)]).allowed()
+    assert !pair([o, x, v3(0.0, 1.0, 0.0), o, v3(1.0, 1.0, 1.0), v3(1.0, 1.0, -1.0)]).allowed()
+}
+
+test "what cannot be decided is never called clear" {
+    let a = unit()
+    assert a.meets(a) == .Unresolved
+    let flat = Surface { points: [v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0), v3(2.0, 0.0, 0.0)], corners: [0, 1, 2] }
+    assert a.meets(moved(flat, v3(5.0, 0.0, 0.0))) == .Unresolved
+    assert a.meets(Surface { points: [], corners: [] }) == .Unresolved
+    let broken = moved(a, v3(5.0, 0.0, 0.0))
+    broken.points.push(v3(std.f64.INFINITY, 0.0, 0.0))
+    assert a.meets(broken) == .Unresolved
+    assert !Contact.Unresolved.allowed() && Contact.Touching.allowed()
+}
+
+// "Straight sweep through a 10 mm slab" in docs/verification.md: contact at 40 % of the way, both ends clear.
+test "a fast straight pass stops before a thin slab" {
+    let slab = box(v3(0.0, -0.1, -0.1), v3(0.01, 0.1, 0.1))
+    let tip = box(v3(-0.022, -0.001, -0.001), v3(-0.02, 0.001, 0.001))
+    assert tip.meets(slab) == .Clear && moved(tip, v3(0.05, 0.0, 0.0)).meets(slab) == .Clear
+    let swept = sweep(0.05) { share => moved(tip, v3(0.05 * share, 0.0, 0.0)).gap(slab) }
+    assert swept.ending == .Stopped
+    assert swept.share < 0.4 && swept.share > 0.39
+    assert swept.gap > 0.0 && swept.gap <= 0.0005
+}
+
+test "two parts that move toward each other stop before they meet" {
+    let left = box(v3(-0.1, 0.0, 0.0), v3(-0.09, 0.01, 0.01))
+    let right = moved(left, v3(0.19, 0.0, 0.0))
+    let swept = sweep(0.4) { share => moved(left, v3(0.2 * share, 0.0, 0.0)).gap(moved(right, v3(-0.2 * share, 0.0, 0.0))) }
+    assert swept.ending == .Stopped
+    // The faces start 180 mm apart and close 400 mm: they would meet at 45 %.
+    assert swept.share < 0.45 && swept.share > 0.448
+}

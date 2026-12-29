@@ -1,0 +1,112 @@
+import { cameraTools, isView } from './camera-tools'
+import { makeCore, VIEWS } from './core'
+import { dragHandle } from './drag'
+import { editTools } from './edit-tools'
+import { openEditor, type Editor } from './editor'
+import { makeFigure } from './figure'
+import { makePanel } from './panel'
+import { makeSession } from './session'
+import { openStore } from './store'
+import { makeViewport } from './viewport'
+import { loadWasm } from './wasm'
+import { registerTools } from './webmcp'
+import { STATUS } from './words'
+
+const NO_WEBGL =
+  'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
+const NOT_STARTED = 'Limb Studio could not start. Please reload the page to try again.'
+const KEPT = 'Your last project could not be opened, so this is a new one. A copy of the old one is kept in this browser.'
+const SELECTED_RADIUS_METRES = 0.5
+const SELECTED_JOINT = 'Elbow.R'
+
+const element = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
+
+function say(text: string) {
+  element('#message').textContent = text
+  element('#message').hidden = false
+}
+
+/** Opens the saved project. Without working storage the studio still runs, and never writes over what it could not read. */
+async function openSaved(editor: Editor) {
+  try {
+    const store = await openStore()
+    const saved = await store.read()
+    const unreadable = saved !== undefined && !editor.load(saved)
+    if (unreadable) await store.keep(saved)
+    return { store, unreadable }
+  } catch (error) {
+    console.error(error)
+    return { store: null, unreadable: false }
+  }
+}
+
+async function start() {
+  if (!document.createElement('canvas').getContext('webgl2')) return say(NO_WEBGL)
+  const wasm = await loadWasm()
+  const core = makeCore(wasm)
+  const editor = openEditor(wasm)
+  const { store, unreadable } = await openSaved(editor)
+
+  const viewport = makeViewport(element<HTMLCanvasElement>('#view'), core)
+  const figure = makeFigure(editor)
+  viewport.scene.add(figure.group)
+  const session = makeSession(editor, figure, store, viewport.draw)
+  const stage = element('#stage')
+  const panel = makePanel(element('#panel'), session, SELECTED_JOINT)
+  element('#panel').hidden = false
+  const bend = panel.rows.find(row => row.kind === 'motion')!
+  figure.select(bend.index)
+  dragHandle(stage, viewport, session, panel, bend, () => figure.handle.position.toArray())
+
+  const elbow = editor.bones.indexOf(SELECTED_JOINT)
+  const selectedAt = () => editor.frames()[elbow]!.slice(0, 3)
+  const frameSelected = () => viewport.frame(selectedAt(), SELECTED_RADIUS_METRES)
+  function placePanel() {
+    if (session.active()) return
+    const [x = 0, y = 0] = viewport.toScreen(selectedAt())
+    const [handleX = 0, handleY = 0] = viewport.toScreen(figure.handle.position.toArray())
+    panel.place(x, y, handleX, handleY, stage.clientWidth, stage.clientHeight)
+  }
+  viewport.onDraw(placePanel)
+  viewport.draw()
+
+  const undo = element<HTMLButtonElement>('#undo')
+  const redo = element<HTMLButtonElement>('#redo')
+  undo.addEventListener('click', session.undo)
+  redo.addEventListener('click', session.redo)
+  addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return
+    event.preventDefault()
+    if (event.shiftKey) session.redo()
+    else session.undo()
+  })
+  function showStatus() {
+    undo.disabled = !editor.canUndo()
+    redo.disabled = !editor.canRedo()
+    element('#status').textContent = STATUS[session.status()]
+  }
+  session.onChange(showStatus)
+  showStatus()
+  if (unreadable) element('#status').textContent = KEPT
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
+    button.addEventListener('click', () => isView(button.dataset.view) && viewport.look(button.dataset.view))
+  }
+  element('#frame').addEventListener('click', frameSelected)
+
+  registerTools([
+    {
+      name: 'describe',
+      description: 'Says what is on the page right now: the selected joint, the camera and the views you can ask for.',
+      annotations: { readOnlyHint: true },
+      execute: async () => ({ ok: true, page: 'Limb Studio', selected: SELECTED_JOINT, camera: viewport.camera(), views: VIEWS }),
+    },
+    ...editTools(session, panel.rows),
+    ...cameraTools(viewport, core, frameSelected),
+  ])
+}
+
+start().catch(error => {
+  console.error(error)
+  say(NOT_STARTED)
+})

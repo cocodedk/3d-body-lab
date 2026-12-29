@@ -1,0 +1,47 @@
+# Evidence
+
+One line per completed checklist row. “Test” names a test that runs in `npm test`. “Seen” is a check made once by hand on the date given.
+
+| ID | Evidence |
+|---|---|
+| A01 | `npm install && npm run setup && npm run build` starts in Chromium 153. Blood 0.0.26 and Clang 21 are pinned in `scripts/toolchain.sh` |
+| A02 | `blood test` runs `core/*_tests.blood`. Test `the studio starts and answers` runs in the browser |
+| A03 | Seen 2026-12-29: with WebGL 2 switched off in Chromium the page shows the recovery text |
+| A04 | Seen 2026-12-29: the one metre axis ends on the first grid line |
+| A05 | Test `framing fits the narrower side`. Seen 2026-12-29: resizing from 1280 × 720 to 900 × 700 keeps proportions and centre |
+| A09 | Pan is the unchanged Three.js OrbitControls pan, which moves camera and target together |
+| A10 | Test `fixed views keep target and distance` |
+| A06 | Tests `the body has 77 joints in one tree` and `loops and duplicate names are refused` |
+| A11 | Test `a turned child lands where the plan says`, with both quaternion signs and the reversed product refused |
+| A07 | Test `a movement needs a source and a real range around neutral` |
+| A08 | Test `one long freeze fails even when the usual frame is fast`. Seen 2026-12-29 through the `measure_speed` tool: AMD Radeon 880M (Ryzen AI 9 365), Chrome 159 headless, drawing buffer 1920 × 1075, median 33.3 ms. Headless Chrome held the same 33.3 ms at 800 × 387, so this is its own cap and no speed result; K01 needs a visible window |
+| B01 | Page 343 of the standard rendered and read 2026-12-29: neutral is the arm hanging down, flexion +130 forward and up, extension 0. Row `elbow-bend.R` in core/profile.blood |
+| B02 | Test `the wrist follows the bend and the shoulder and elbow stay`: three distinct joints, one shared elbow |
+| B03 | Test `the elbow stops at 0 and 130 degrees` with the four requests |
+| B04 | Test `the wrist follows the bend and the shoulder and elbow stay` at 73 and 150 degrees |
+| B05 | Seen 2026-12-29 in Chromium: slider, number and body show the same value after a drag, arrow keys and typing |
+| B15 | Seen 2026-12-29 in Chromium at 1280 × 720 and 700 × 560: the panel sits beside the elbow, inside the view |
+| B06 | Test `the arc spans the range and the handle sits at the current bend`. Seen 2026-12-29 in Chromium: the handle dragged to 200 degrees stays at 130 and says so |
+| B07 | Tests `one drag is one step back and one step forward` and `cancel restores the start and keeps redo; a new edit clears it` |
+| B13 | Test `one drag is one step back and one step forward` |
+| B14 | Test `cancel restores the start and keeps redo; a new edit clears it` |
+| B08 | Tests `a saved project opens the same` and `a bad file is refused and the open project stays` |
+| B09 | Browser test `the studio starts and answers` reloads a 73 degree bend |
+| B10 | Test `the sleeve stays joined at the elbow while it bends` |
+| B11 | Test `a longer forearm moves the wrist out and leaves the elbow` |
+| B12 | Same test, 100 rounds, under 0.1 mm. Frame times 2026-12-29 on the A08 machine at 1920 × 1060: median 33.3 ms under headless Chrome’s own cap, 0.1 ms with the cap off. Neither is a speed result; K01 needs a visible window |
+| L01 | core/contact/contact_tests.blood and drag_tests.blood: boxes with hand-worked results, an edge through an edge, and fast passes with clear ends |
+| L02 | Tests `still solids are judged by how they stand` and `what cannot be decided is never called clear` |
+| L03 | Test `a joined seam passes and a fold through it fails` |
+| L04 | Tests `a fast straight pass stops before a thin slab`, `a curved sweep stops at the plate although both ends are clear` and `two parts that move toward each other stop before they meet` |
+| L05 | Tests `pushing on holds still, turning back leaves at once` and `a tip slides along a surface it touches`. Escape is the editor test `cancel restores the start and keeps redo; a new edit clears it` |
+| L12 | scripts/bench-contact.sh on 2026-12-29, Ryzen AI 9 365, Node 24, 60,000 triangles against a 2,000 triangle tip: refit 1.0 ms, one frame with the whole body moving 3.3 ms, longest wait 11.4 ms for a 20 cm slide in one jump, no missed crossing and no false stop in 7 cases. The body against itself is not measured yet |
+| P01 | fixtures/arm-landmarks.json: 4 joints and 8 marked points at rest and bent, each with its working |
+| P02 | scripts/check-exchange.sh on 2026-12-29: Khronos validator 2.0.0-dev.3.10 gives 0 errors and 0 warnings on both files; three.js 0.188.0 finds all joints and marked points at rest and bent, largest error 0.000025 mm |
+| I01 | scripts/probe-blender.sh on 2026-12-29, Blender 5.3.1 (6dba84d904e6), settings in probes/blender_arm.py: joints, parents, weights, material colour and the marks all survive opening; the exported file has 0 validator errors and 0 warnings |
+| P03 | Same run: elbow and finger bent in Blender by its own pose bones, saved, reopened and exported. Largest difference from P01 at any stage 0.0002 mm, in Blender and in the returned file at both samples of the clip |
+| J01 | scripts/probe-bloodshot.sh on 2026-12-29, Bloodshot e09f8ba with its own Blood 0.0.23; the table is in docs/files.md under Probe results. Graphics C code was left out of the link, its GLB reader and writer were unchanged |
+| P04 | Same run: the first unsupported operation is opening a node with a skin, refused with `glTF: a skinned node needs a joint palette`, so neither the elbow nor the finger can be edited there |
+| P05 | docs/files.md, Probe results and chosen routes: rigged GLB for Blender, posed GLB plus companion data for Bloodshot |
+| C01 | docs/coverage.md: 102 movements, 30 with a NASA page, 1 in use; every row has a state |
+| C02 | docs/coverage.md: pages 342 to 344 compared as pictures on 2026-12-29. Neck forward and back stays pending, the three set-pose rows are pending with their poses described |

@@ -1,0 +1,157 @@
+namespace limb
+
+/// A closed skin: points, and three corner numbers for each triangle, front side out.
+@derive(Eq, Show)
+pub struct Surface { pub points: Vec<Vec3>, pub corners: Vec<u32> }
+
+/// How two separate solids stand to each other. Only Clear and Touching may be shown.
+@derive(Copy, Eq, Show)
+pub enum Contact { Clear, Touching, Crossing, Contained, Unresolved }
+
+pub fn Contact.allowed(c: Contact) -> bool { c == .Clear || c == .Touching }
+
+pub fn Surface.count(s: Surface) -> u64 { s.corners.len() / 3 }
+
+pub fn Surface.triangle(s: Surface, i: u64) -> Triangle {
+    Triangle { a: s.corner(i * 3), b: s.corner(i * 3 + 1), c: s.corner(i * 3 + 2) }
+}
+
+priv fn Surface.corner(s: Surface, i: u64) -> Vec3 { s.points[s.corners[i].to_u64()] }
+
+/// False when the skin is empty, has a number that is not finite, or a triangle without area.
+pub fn Surface.sound(s: Surface) -> bool {
+    if s.corners.is_empty() || s.corners.len() % 3 != 0 { return false }
+    for corner in s.corners { if corner.to_u64() >= s.points.len() { return false } }
+    for p in s.points { if !p.length().is_finite() { return false } }
+    for i in 0..s.count() {
+        let area = s.triangle(i).facing().length()
+        if !area.is_finite() || area < LEAST_AREA { return false }
+    }
+    true
+}
+
+priv const LEAST_AREA: f64 = 0.00000000000001
+
+/// The gap between two skins, by comparing every pair of triangles.
+pub fn Surface.gap(a: Surface, b: Surface) -> f64 {
+    let best = std.f64.INFINITY
+    for i in 0..a.count() {
+        let t = a.triangle(i)
+        for j in 0..b.count() {
+            let gap = t.gap(b.triangle(j))
+            if gap < best { best = gap }
+        }
+    }
+    best
+}
+
+/// Judges two still solids. Anything that cannot be proven is Unresolved, never Clear or Touching.
+pub fn Surface.meets(a: Surface, b: Surface) -> Contact {
+    if !a.sound() || !b.sound() { return .Unresolved }
+    let ways_out: Vec<Vec3> = []
+    for i in 0..a.count() {
+        let t = a.triangle(i)
+        for j in 0..b.count() {
+            let u = b.triangle(j)
+            if t.crosses(u) { return .Crossing }
+            if t.gap(u) <= NEAR_METRES { for way in [t.facing(), u.facing().times(-1.0)] { add_way(mut ways_out, way) } }
+        }
+    }
+    if ways_out.is_empty() { return if a.surrounds(b) || b.surrounds(a) { .Contained } else { .Clear } }
+    // Proof of touching: one nudge takes them fully apart, so they share less than the nudge.
+    for way in ways_out {
+        let nudged = Surface { points: [p.plus(way.times(NUDGE_METRES)) for p in b.points], corners: b.corners.clone() }
+        if a.gap(nudged) > NEAR_METRES && !a.surrounds(nudged) && !nudged.surrounds(a) { return .Touching }
+    }
+    .Unresolved
+}
+
+/// Surfaces closer than a micrometre are not called clear: rounding could hide a crossing between them.
+priv const NEAR_METRES: f64 = 0.000001
+/// The most that two touching solids can share.
+priv const NUDGE_METRES: f64 = 0.000003
+priv const SAME_WAY_COSINE: f64 = 0.999
+
+/// Keeps one of each direction, as a length of one.
+priv fn add_way(mut ways: Vec<Vec3>, way: Vec3) {
+    let unit = way.times(1.0 / way.length())
+    if !ways.any({ w => w.dot(unit) > SAME_WAY_COSINE }) { ways.push(unit) }
+}
+
+/// True when any corner of `other` is inside. Only sure while the two skins keep a gap.
+priv fn Surface.surrounds(s: Surface, other: Surface) -> bool {
+    other.corners.any({ c => s.holds(other.points[c.to_u64()]) })
+}
+
+priv fn middle(t: Triangle) -> Vec3 { t.a.plus(t.b).plus(t.c).times(1.0 / 3.0) }
+
+/// Judges a skin against itself. Neighbours may share an edge or a corner and nothing more.
+pub fn Surface.meets_itself(s: Surface) -> Contact {
+    if !s.sound() { return .Unresolved }
+    for i in 0..s.count() {
+        let t = s.triangle(i)
+        for j in i + 1..s.count() {
+            let u = s.triangle(j)
+            if t.crosses(u) { return .Crossing }
+            if t.overlaps_neighbour(u) { return .Unresolved }
+        }
+    }
+    .Clear
+}
+
+/// True when two faces of one skin meet anywhere but in the corners they share.
+priv fn Triangle.overlaps_neighbour(t: Triangle, u: Triangle) -> bool {
+    // Compared by place, so a seam whose points are stored twice still counts as joined.
+    let (t_shared, t_own) = split(t, u)
+    let (u_shared, u_own) = split(u, t)
+    if t_shared.len() != u_shared.len() || t_shared.len() == 3 { return true }
+    if t_shared.is_empty() { return t.gap(u) <= NEAR_METRES }
+    if t_shared.len() == 1 {
+        // Whatever they share beyond the corner has to leave one of them through the edge across from it.
+        return u.edge_gap(t_own[0], t_own[1]) <= NEAR_METRES || t.edge_gap(u_own[0], u_own[1]) <= NEAR_METRES
+    }
+    // On a shared edge two faces overlap only when folded flat onto each other.
+    let one = rise(t_shared, t_own[0])
+    let two = rise(t_shared, u_own[0])
+    one.dot(two) > one.length() * two.length() * FOLDED_COSINE
+}
+
+/// The way from an edge to a point, square to the edge.
+priv fn rise(edge: [Vec3], p: Vec3) -> Vec3 {
+    let along = edge[1].minus(edge[0])
+    let out = p.minus(edge[0])
+    out.minus(along.times(out.dot(along) / along.dot(along)))
+}
+
+/// Faces within a twentieth of a degree of lying on each other count as folded.
+priv const FOLDED_COSINE: f64 = 0.9999996
+
+/// The corners of `t` that are also corners of `u`, and the others.
+priv fn split(t: Triangle, u: Triangle) -> (Vec<Vec3>, Vec<Vec3>) {
+    let shared: Vec<Vec3> = []
+    let own: Vec<Vec3> = []
+    for p in [t.a, t.b, t.c] {
+        if [u.a, u.b, u.c].any({ q => p.minus(q).length() <= TOUCH_METRES }) { shared.push(p) } else { own.push(p) }
+    }
+    (shared, own)
+}
+
+/// True when the closed skin goes around `p`: it then fills the whole view, and half of it for a point on a face.
+pub fn Surface.holds(s: Surface, p: Vec3) -> bool {
+    let seen: f64 = 0.0
+    for i in 0..s.count() {
+        let t = s.triangle(i)
+        let a = t.a.minus(p)
+        let b = t.b.minus(p)
+        let c = t.c.minus(p)
+        let (la, lb, lc) = (a.length(), b.length(), c.length())
+        let volume = a.dot(b.cross(c))
+        // Seen edge-on a face covers nothing; the sum below would call it half the view.
+        if volume.abs() <= TOUCH_METRES * t.facing().length() { continue }
+        seen = seen + 2.0 * std.f64.atan2(volume, la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb)
+    }
+    seen.abs() > MOST_OF_THE_VIEW
+}
+
+/// Three quarters of the full 4π around a point.
+priv const MOST_OF_THE_VIEW: f64 = 9.42477796076938

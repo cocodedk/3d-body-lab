@@ -1,0 +1,42 @@
+namespace limb
+
+/// Where a movement range was published.
+@derive(Eq, Show, std.Json)
+pub struct Source { pub document: str, pub table: str, pub page: u64, pub study: str }
+
+@derive(Copy, Eq, Show, std.Json)
+pub enum Review { Reviewed, Pending }
+
+/// One end of a range, in the degrees and sign the source prints.
+@derive(Eq, Show, std.Json)
+pub struct End { pub name: str, pub degrees: f64 }
+
+/// How far one joint may turn about one axis. A positive source degree turns right-handed about `axis`.
+@derive(Eq, Show, std.Json)
+pub struct Motion {
+    pub id: str
+    pub joint: str
+    pub axis: Vec3
+    /// Place in the fixed order of turns at this joint; 0 turns first.
+    pub order: u64
+    pub low: End
+    pub high: End
+    pub neutral: str
+    pub posture: str
+    pub condition: str
+    pub source: Source
+    pub review: Review
+}
+
+@derive(Copy, Eq, Show)
+pub enum BadMotion { MissingSource, BadRange, BadAxis }
+
+pub fn Motion.check(m: Motion) fails { BadMotion } {
+    let s = m.source
+    if s.document.is_empty() || s.table.is_empty() || s.page == 0 { fail .MissingSource }
+    let low = m.low.degrees
+    let high = m.high.degrees
+    if !low.is_finite() || !high.is_finite() || low >= high || low > 0.0 || high < 0.0 { fail .BadRange }
+    if m.low.name.is_empty() || m.high.name.is_empty() { fail .BadRange }
+    if Quat.about(m.axis, 0.0).is_none() { fail .BadAxis }
+}

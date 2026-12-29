@@ -1,0 +1,28 @@
+namespace bridge
+
+priv const OK: i32 = 0
+priv const BAD_REQUEST: i32 = 1
+priv const CAMERA_VALUES: u64 = 6
+
+/// `camera` is the eye then the target; the new eye replaces the old one.
+@export("studio_view_eye")
+pub fn view_eye(view: u32, mut camera: [f64]) -> i32 {
+    let picked: Option<limb.View> = match view {
+        0 => .Some(limb.View.Front),
+        1 => .Some(limb.View.Side),
+        2 => .Some(limb.View.Back),
+        _ => .None,
+    }
+    let .Some(v) = picked else { return BAD_REQUEST }
+    if camera.len() != CAMERA_VALUES { return BAD_REQUEST }
+    let eye = v.eye(limb.v3(camera[0], camera[1], camera[2]), limb.v3(camera[3], camera[4], camera[5]))
+    camera[0] = eye.x
+    camera[1] = eye.y
+    camera[2] = eye.z
+    OK
+}
+
+@export("studio_frame_distance")
+pub fn frame_distance(radius: f64, vertical_fov_deg: f64, aspect: f64) -> f64 {
+    limb.frame_distance(radius, vertical_fov_deg, aspect)
+}

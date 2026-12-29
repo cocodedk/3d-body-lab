@@ -1,0 +1,70 @@
+namespace limb
+
+// The JSON half of a GLB file. Field names are those of the glTF 2.0 standard.
+
+@derive(std.Json)
+priv struct Document {
+    asset: Asset, scene: u64, scenes: Vec<Scene>, nodes: Vec<Node>, meshes: Vec<Mesh>, materials: Vec<Material>
+    @std.Json(omit_empty) skins: Vec<Rig>
+    accessors: Vec<Accessor>, bufferViews: Vec<Slice>, buffers: Vec<Buffer>
+}
+
+@derive(std.Json)
+priv struct Asset { version: str, generator: str }
+
+@derive(std.Json)
+priv struct Scene { nodes: Vec<u64> }
+
+@derive(std.Json)
+priv struct Node {
+    name: str
+    @std.Json(omit_empty) mesh: Option<u64>
+    @std.Json(omit_empty) skin: Option<u64>
+    @std.Json(omit_empty) children: Vec<u64>
+    @std.Json(omit_empty) translation: Vec<f64>
+}
+
+@derive(std.Json)
+priv struct Mesh { name: str, primitives: Vec<Primitive>, extras: Extras }
+
+@derive(std.Json)
+priv struct Primitive { attributes: Attributes, indices: u64, material: u64 }
+
+@derive(std.Json)
+priv struct Attributes {
+    POSITION: u64, NORMAL: u64
+    @std.Json(omit_empty) JOINTS_0: Option<u64>
+    @std.Json(omit_empty) WEIGHTS_0: Option<u64>
+}
+
+/// Which vertex carries each marked point.
+@derive(std.Json)
+priv struct Extras { landmarks: Vec<Vertex> }
+
+@derive(std.Json)
+priv struct Vertex { name: str, vertex: u64 }
+
+@derive(std.Json)
+priv struct Material { name: str, pbrMetallicRoughness: Metal }
+
+@derive(std.Json)
+priv struct Metal { baseColorFactor: Vec<f64>, metallicFactor: f64, roughnessFactor: f64 }
+
+@derive(std.Json)
+priv struct Rig { inverseBindMatrices: u64, skeleton: u64, joints: Vec<u64> }
+
+@derive(std.Json)
+priv struct Accessor {
+    bufferView: u64, componentType: u32, count: u64, type: str
+    @std.Json(omit_empty) min: Vec<f64>
+    @std.Json(omit_empty) max: Vec<f64>
+}
+
+@derive(std.Json)
+priv struct Slice {
+    buffer: u64, byteOffset: u64, byteLength: u64
+    @std.Json(omit_empty) target: Option<u32>
+}
+
+@derive(std.Json)
+priv struct Buffer { byteLength: u64 }

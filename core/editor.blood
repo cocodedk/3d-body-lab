@@ -1,0 +1,87 @@
+namespace limb
+
+/// What the artist authored: one angle per movement, one value per shape control.
+@derive(Eq, Show)
+pub struct Doc { pub angles: Vec<f64>, pub shape: Vec<f64> }
+
+/// The open project with its history. A drag is one gesture and becomes one undo step.
+pub struct Editor {
+    pub motions: Vec<Motion>
+    pub controls: Vec<ShapeControl>
+    pub doc: Doc
+    priv before: Option<Doc>
+    priv undone: Vec<Doc>
+    priv done: Vec<Doc>
+}
+
+pub fn Editor.new() -> Editor {
+    let motions = movements()
+    let controls = shape_controls()
+    let doc = Doc { angles: [0.0 for _m in motions], shape: [c.start for c in controls] }
+    Editor { motions, controls, doc, before: .None, undone: [], done: [] }
+}
+
+/// Starts a drag. A second start inside a drag keeps the first.
+pub fn Editor.begin(mut e: Editor) {
+    if e.before.is_none() { e.before = .Some(e.doc.clone()) }
+}
+
+/// Bends a joint as far as its limit allows. None for an unknown movement or a number that is not finite.
+pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> {
+    if motion >= e.motions.len() { return .None }
+    let applied = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees)
+    if applied is .Some(a) { e.doc.angles[motion] = a.value }
+    applied
+}
+
+pub fn Editor.reshape(mut e: Editor, control: u64, metres: f64) -> Option<Applied> {
+    if control >= e.controls.len() { return .None }
+    let applied = hold(metres, e.controls[control].low, e.controls[control].high)
+    if applied is .Some(a) { e.doc.shape[control] = a.value }
+    applied
+}
+
+/// Ends the drag. True when it changed something, which makes one undo step and clears redo.
+pub fn Editor.commit(mut e: Editor) -> bool {
+    let .Some(before) = std.mem.replace(mut e.before, .None) else { return false }
+    if before == e.doc { return false }
+    e.done.push(before)
+    e.undone.clear()
+    true
+}
+
+/// Ends the drag as if it never happened. Undo and redo stay as they were.
+pub fn Editor.cancel(mut e: Editor) {
+    let .Some(before) = std.mem.replace(mut e.before, .None) else { return }
+    e.doc = before
+}
+
+pub fn Editor.can_undo(e: Editor) -> bool { !e.done.is_empty() }
+pub fn Editor.can_redo(e: Editor) -> bool { !e.undone.is_empty() }
+
+/// One step back. An open drag is cancelled first.
+pub fn Editor.undo(mut e: Editor) -> bool {
+    e.cancel()
+    let doc = e.done.pop() catch { NotFound { .. } => return false }
+    e.undone.push(std.mem.replace(mut e.doc, move doc))
+    true
+}
+
+pub fn Editor.redo(mut e: Editor) -> bool {
+    e.cancel()
+    let doc = e.undone.pop() catch { NotFound { .. } => return false }
+    e.done.push(std.mem.replace(mut e.doc, move doc))
+    true
+}
+
+/// Replaces the project and starts a new history.
+pub fn Editor.open(mut e: Editor, move doc: Doc) {
+    e.doc = doc
+    e.before = .None
+    e.done.clear()
+    e.undone.clear()
+}
+
+pub fn Editor.skin(e: Editor) -> Skin { sleeve(bones(e.doc.shape)) }
+
+pub fn Editor.frames(e: Editor) -> Vec<Frame> { world_frames(bones(e.doc.shape), e.motions, e.doc.angles) }

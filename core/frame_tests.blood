@@ -1,0 +1,27 @@
+namespace limb
+
+priv const HUNDREDTH_MM: f64 = 0.00001
+
+priv fn near(a: Vec3, b: Vec3) -> bool { a.minus(b).length() < HUNDREDTH_MM }
+
+// The numbers come from "Transform checks" in docs/verification.md.
+test "a turned child lands where the plan says" {
+    let quarter_z = Quat.about(v3(0.0, 0.0, 1.0), 90.0) ?? NO_TURN
+    let quarter_y = Quat.about(v3(0.0, 1.0, 0.0), 90.0) ?? NO_TURN
+    let flipped = Quat { x: 0.0 - quarter_z.x, y: 0.0 - quarter_z.y, z: 0.0 - quarter_z.z, w: 0.0 - quarter_z.w }
+    let want = Quat { x: -0.5, y: 0.5, z: 0.5, w: 0.5 }
+    for turn in [quarter_z, flipped] {
+        let parent = Frame { at: v3(1.0, 2.0, 3.0), turn }
+        let world = parent.child(Frame { at: v3(2.0, 0.0, 0.0), turn: quarter_y })
+        assert near(world.at, v3(1.0, 4.0, 3.0))
+        assert near(world.point(v3(1.0, 0.0, 0.0)), v3(1.0, 4.0, 2.0))
+        assert world.turn.same_turn(want, 0.000000001)
+    }
+    assert !quarter_y.times(quarter_z).same_turn(want, 0.01)
+}
+
+test "a turn needs an axis and finite numbers" {
+    assert Quat.about(v3(0.0, 0.0, 0.0), 90.0).is_none()
+    assert Quat.about(v3(1.0, 0.0, 0.0), std.f64.INFINITY).is_none()
+    assert Quat.checked(0.0, 0.0, 0.0, 0.0).is_none()
+}

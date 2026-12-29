@@ -1,0 +1,61 @@
+namespace limb
+
+/// A joint and the joint it hangs from. The root has an empty parent.
+@derive(Eq, Show)
+pub struct Joint { pub id: str, pub parent: str }
+
+@derive(Eq, Show)
+pub enum BadJoints { Duplicate { id: str }, UnknownParent { id: str } }
+
+pub const SIDES: [str; 2] = [".L", ".R"]
+priv const FINGERS: [str; 4] = ["Index", "Middle", "Ring", "Little"]
+priv const SMALL_TOES: [str; 4] = ["Toe2", "Toe3", "Toe4", "Toe5"]
+priv const DIGIT_JOINTS: u64 = 3
+priv const BIG_TOE_JOINTS: u64 = 2
+
+/// Every joint of the body, each after its parent. Left and right are the character's own.
+pub fn body_joints() -> Vec<Joint> {
+    let all: Vec<Joint> = []
+    add(mut all, "Pelvis", "")
+    add(mut all, "Spine", "Pelvis")
+    add(mut all, "Chest", "Spine")
+    add(mut all, "Neck", "Chest")
+    add(mut all, "Head", "Neck")
+    for side in SIDES {
+        add(mut all, "Eye$side", "Head")
+        add(mut all, "Shoulder$side", "Chest")
+        add(mut all, "Elbow$side", "Shoulder$side")
+        add(mut all, "Wrist$side", "Elbow$side")
+        add_digit(mut all, "Thumb", side, "Wrist", DIGIT_JOINTS)
+        for finger in FINGERS { add_digit(mut all, finger, side, "Wrist", DIGIT_JOINTS) }
+        add(mut all, "Hip$side", "Pelvis")
+        add(mut all, "Knee$side", "Hip$side")
+        add(mut all, "Ankle$side", "Knee$side")
+        add_digit(mut all, "BigToe", side, "Ankle", BIG_TOE_JOINTS)
+        for toe in SMALL_TOES { add_digit(mut all, toe, side, "Ankle", DIGIT_JOINTS) }
+    }
+    all
+}
+
+priv fn add(mut all: Vec<Joint>, id: str, parent: str) {
+    all.push(Joint { id: id.clone(), parent: parent.clone() })
+}
+
+/// Joints are numbered from the base: Index1 is the knuckle, Index3 bends the tip.
+priv fn add_digit(mut all: Vec<Joint>, name: str, side: str, base: str, count: u64) {
+    let parent = "$base$side"
+    for n in 1..=count {
+        let id = "$name$n$side"
+        add(mut all, id, parent)
+        parent = id
+    }
+}
+
+/// A parent must come before its child, so a loop can never pass.
+pub fn check_joints(joints: [Joint]) fails { BadJoints } {
+    let seen: Set<str> = Set.new()
+    for joint in joints {
+        if joint.parent != "" && !seen.contains(joint.parent) { fail .UnknownParent { id: joint.id.clone() } }
+        if !seen.insert(joint.id.clone()) { fail .Duplicate { id: joint.id.clone() } }
+    }
+}

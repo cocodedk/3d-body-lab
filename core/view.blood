@@ -1,0 +1,25 @@
+namespace limb
+
+pub const RADIANS_PER_DEGREE: f64 = 0.017453292519943295
+
+/// A fixed camera direction. Side looks from +X.
+@derive(Copy, Eq, Show)
+pub enum View { Front, Side, Back }
+
+/// Where the camera goes for a fixed view: same target, same distance.
+pub fn View.eye(view: View, eye: Vec3, target: Vec3) -> Vec3 {
+    let direction = match view {
+        View.Front => v3(0.0, 0.0, 1.0),
+        View.Side => v3(1.0, 0.0, 0.0),
+        View.Back => v3(0.0, 0.0, -1.0),
+    }
+    target.plus(direction.times(eye.minus(target).length()))
+}
+
+/// How far the camera must stand so a sphere fits the narrower side of the picture.
+pub fn frame_distance(radius: f64, vertical_fov_deg: f64, aspect: f64) -> f64 {
+    let half_up = vertical_fov_deg * RADIANS_PER_DEGREE / 2.0
+    let half_across = std.f64.atan(std.f64.sin(half_up) / std.f64.cos(half_up) * aspect)
+    let half = if half_up < half_across { half_up } else { half_across }
+    radius / std.f64.sin(half)
+}

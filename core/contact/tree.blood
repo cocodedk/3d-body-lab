@@ -1,0 +1,121 @@
+namespace limb
+
+/// The space between two corners, along the axes.
+@derive(Copy, Eq, Show)
+pub struct Bounds { pub low: Vec3, pub high: Vec3 }
+
+priv const NOWHERE: Bounds = Bounds {
+    low: Vec3 { x: std.f64.INFINITY, y: std.f64.INFINITY, z: std.f64.INFINITY }
+    high: Vec3 { x: -1.0 * std.f64.INFINITY, y: -1.0 * std.f64.INFINITY, z: -1.0 * std.f64.INFINITY }
+}
+
+priv fn greater(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+
+pub fn Bounds.with(b: Bounds, p: Vec3) -> Bounds {
+    Bounds {
+        low: v3(lesser(b.low.x, p.x), lesser(b.low.y, p.y), lesser(b.low.z, p.z))
+        high: v3(greater(b.high.x, p.x), greater(b.high.y, p.y), greater(b.high.z, p.z))
+    }
+}
+
+/// The square of the gap between two boxes; never more than the gap between what they hold.
+priv fn Bounds.gap2(a: Bounds, b: Bounds) -> f64 {
+    let x = greater(0.0, greater(a.low.x - b.high.x, b.low.x - a.high.x))
+    let y = greater(0.0, greater(a.low.y - b.high.y, b.low.y - a.high.y))
+    let z = greater(0.0, greater(a.low.z - b.high.z, b.low.z - a.high.z))
+    x * x + y * y + z * z
+}
+
+priv fn Bounds.size(b: Bounds) -> f64 { b.high.minus(b.low).length() }
+
+/// Boxes around boxes around the triangles of a skin. Node i holds nodes 2i+1 and 2i+2.
+///
+/// It is built once; after the skin moves, `refit` makes the boxes true again without sorting.
+pub struct Tree { priv boxes: Vec<Bounds>, priv order: Vec<u64>, priv leaves: u64 }
+
+priv const LEAF_TRIANGLES: u64 = 4
+
+pub fn Tree.new(s: Surface) -> Tree {
+    let count = s.count()
+    let leaves: u64 = 1
+    while leaves * LEAF_TRIANGLES < count { leaves *= 2 }
+    let middles = [middle(s.triangle(i)) for i in 0..count]
+    let order = [i for i in 0..count]
+    let width = count
+    // Halve every range on its longest side, level by level.
+    let parts: u64 = 1
+    while parts < leaves {
+        for part in 0..parts { halve(mut order, middles, part * width / parts, (part + 1) * width / parts) }
+        parts *= 2
+    }
+    let tree = Tree { boxes: Vec.filled(2 * leaves - 1, NOWHERE), order, leaves }
+    tree.refit(s)
+    tree
+}
+
+priv fn halve(mut order: Vec<u64>, middles: [Vec3], from: u64, to: u64) {
+    let around = NOWHERE
+    for i in from..to { around = around.with(middles[order[i]]) }
+    let size = around.high.minus(around.low)
+    let along = if size.x >= size.y && size.x >= size.z { v3(1.0, 0.0, 0.0) } else {
+        if size.y >= size.z { v3(0.0, 1.0, 0.0) } else { v3(0.0, 0.0, 1.0) }
+    }
+    let part = order.slice(from, to)
+    part.sort_by({ (a: u64, b: u64) -> Ordering =>
+        let x = middles[a].dot(along)
+        let y = middles[b].dot(along)
+        if x < y { .Less } else { if x > y { .Greater } else { a.cmp(b) } }
+    })
+    for i in 0..part.len() { order[from + i] = part[i] }
+}
+
+priv fn Tree.range(t: Tree, leaf: u64) -> (u64, u64) {
+    (leaf * t.order.len() / t.leaves, (leaf + 1) * t.order.len() / t.leaves)
+}
+
+/// Fits the boxes to where the skin is now.
+pub fn Tree.refit(mut t: Tree, s: Surface) {
+    let first = t.leaves - 1
+    for leaf in 0..t.leaves {
+        let (from, to) = t.range(leaf)
+        let b = NOWHERE
+        for i in from..to {
+            let u = s.triangle(t.order[i])
+            b = b.with(u.a).with(u.b).with(u.c)
+        }
+        t.boxes[first + leaf] = b
+    }
+    for back in 0..first {
+        let i = first - 1 - back
+        let right = t.boxes[2 * i + 2]
+        t.boxes[i] = t.boxes[2 * i + 1].with(right.low).with(right.high)
+    }
+}
+
+/// The gap between two skins. The answer is that of `Surface.gap`, without comparing every pair.
+pub fn Tree.gap(t: Tree, s: Surface, u: Tree, other: Surface) -> f64 {
+    let best = std.f64.INFINITY
+    let waiting: Vec<(u64, u64)> = [(0, 0)]
+    while !waiting.is_empty() {
+        let (i, j) = waiting.pop() catch { NotFound { .. } => return best }
+        if t.boxes[i].gap2(u.boxes[j]) >= best * best { continue }
+        let i_leaf = i >= t.leaves - 1
+        let j_leaf = j >= u.leaves - 1
+        if i_leaf && j_leaf {
+            let (from, to) = t.range(i + 1 - t.leaves)
+            let (start, end) = u.range(j + 1 - u.leaves)
+            for a in from..to {
+                let face = s.triangle(t.order[a])
+                for b in start..end { best = lesser(best, face.gap(other.triangle(u.order[b]))) }
+            }
+            continue
+        }
+        // Open the larger box, and look into the nearer half first: it is pushed last.
+        let split_i = j_leaf || (!i_leaf && t.boxes[i].size() >= u.boxes[j].size())
+        let (near, far) = if split_i { ((2 * i + 1, j), (2 * i + 2, j)) } else { ((i, 2 * j + 1), (i, 2 * j + 2)) }
+        let near_first = t.boxes[near.0].gap2(u.boxes[near.1]) <= t.boxes[far.0].gap2(u.boxes[far.1])
+        waiting.push(if near_first { far } else { near })
+        waiting.push(if near_first { near } else { far })
+    }
+    best
+}

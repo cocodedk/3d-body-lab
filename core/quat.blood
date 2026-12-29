@@ -1,0 +1,46 @@
+namespace limb
+
+priv const UNIT_TOLERANCE: f64 = 0.000001
+
+/// A unit rotation, active and right-handed, stored as x, y, z, w.
+@derive(Copy, Eq, Show)
+pub struct Quat { pub x: f64, pub y: f64, pub z: f64, pub w: f64 }
+
+pub const NO_TURN: Quat = Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }
+
+/// Normalizes four numbers. None when they are not finite or have no length.
+pub fn Quat.checked(x: f64, y: f64, z: f64, w: f64) -> Option<Quat> {
+    let size = (x * x + y * y + z * z + w * w).sqrt()
+    if !size.is_finite() || size < UNIT_TOLERANCE { return .None }
+    .Some(Quat { x: x / size, y: y / size, z: z / size, w: w / size })
+}
+
+/// A turn of `degrees` about `axis`. None when the axis has no length or a number is not finite.
+pub fn Quat.about(axis: Vec3, degrees: f64) -> Option<Quat> {
+    let size = axis.length()
+    if !size.is_finite() || size < UNIT_TOLERANCE || !degrees.is_finite() { return .None }
+    let half = degrees * RADIANS_PER_DEGREE / 2.0
+    let k = std.f64.sin(half) / size
+    Quat.checked(axis.x * k, axis.y * k, axis.z * k, std.f64.cos(half))
+}
+
+/// The product a · b: turns a vector by b first, then by a.
+pub fn Quat.times(a: Quat, b: Quat) -> Quat {
+    Quat {
+        x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+        y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+        z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+        w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+    }
+}
+
+pub fn Quat.turn(q: Quat, p: Vec3) -> Vec3 {
+    let axis = v3(q.x, q.y, q.z)
+    let t = axis.cross(p).times(2.0)
+    p.plus(t.times(q.w)).plus(axis.cross(t))
+}
+
+/// Same orientation: q and −q are one turn.
+pub fn Quat.same_turn(a: Quat, b: Quat, tolerance: f64) -> bool {
+    (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w).abs() > 1.0 - tolerance
+}

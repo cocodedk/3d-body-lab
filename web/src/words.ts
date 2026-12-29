@@ -1,0 +1,51 @@
+// Every word an artist reads about a joint, a movement or a measurement.
+import type { Control, Motion } from './editor'
+import type { Kind } from './session'
+
+const LABELS: Record<string, string> = { 'elbow-bend': 'Bend', 'forearm-length': 'Forearm length' }
+const JOINTS: Record<string, string> = { Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist' }
+const SIDES: Record<string, string> = { L: 'Left', R: 'Right' }
+const CENTIMETRES = 100
+
+const split = (id: string) => id.split('.') as [string, string?]
+
+export function jointName(joint: string) {
+  const [part, side] = split(joint)
+  const name = JOINTS[part] ?? part
+  return side ? `${SIDES[side]} ${name}` : name
+}
+
+export interface Row {
+  id: string
+  kind: Kind
+  index: number
+  label: string
+  unit: string
+  /** Shown value = stored value × scale. */
+  scale: number
+  low: number
+  high: number
+  start: number
+  details: string
+}
+
+const label = (id: string) => LABELS[split(id)[0]] ?? id
+
+export const motionRow = ({ id, low, high, source }: Motion, index: number): Row => ({
+  id, kind: 'motion', index, label: label(id), unit: '°', scale: 1, low: low.degrees, high: high.degrees, start: 0,
+  details: `From ${low.degrees}° (${low.name}) to ${high.degrees}° (${high.name}). Source: ${source.document}, table ${source.table}, page ${source.page}.`,
+})
+
+export const controlRow = ({ id, low, high, start }: Control, index: number): Row => ({
+  id, kind: 'control', index, label: label(id), unit: ' cm', scale: CENTIMETRES,
+  low: low * CENTIMETRES, high: high * CENTIMETRES, start: start * CENTIMETRES,
+  details: `From ${Math.round(low * CENTIMETRES)} to ${Math.round(high * CENTIMETRES)} cm. Limb Studio chose this range. It is not a medical limit.`,
+})
+
+export const stopText = (row: Row, value: number) => `${row.label} stops at ${value}${row.unit}.`
+
+export const STATUS = {
+  saved: 'Saved in this browser',
+  saving: 'Saving…',
+  failed: 'Not saved. This browser is not storing your work, so closing this page will lose it.',
+} as const

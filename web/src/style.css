@@ -1,0 +1,74 @@
+:root {
+  color-scheme: dark;
+  --light: #a0f2cf;
+  --muted: #a0b1b5;
+  --line: #35434a;
+  --panel: #192228;
+  --target: 44px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0d1318;
+  color: #f2f6f7;
+  font: 15px/1.45 system-ui, sans-serif;
+}
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.5px; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--panel);
+}
+#stage { position: relative; flex: 1; min-height: 0; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#message { position: absolute; inset: 30% 10% auto; text-align: center; font-size: 18px; }
+.hint { color: var(--muted); font-size: 13px; }
+button {
+  min-height: var(--target);
+  padding: 8px 14px;
+  color: inherit;
+  background: #253137;
+  border: 1px solid #415056;
+  border-radius: 9px;
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { border-color: var(--light); }
+button:disabled { opacity: 0.42; cursor: default; }
+:focus-visible { outline: 3px solid #ffcf82; outline-offset: 2px; }
+
+#panel {
+  position: absolute;
+  width: 300px;
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#panel h2 { margin: 0 0 6px; font-size: 16px; }
+#panel p { margin: 4px 0; }
+.row { display: flex; align-items: center; gap: 8px; }
+.name { flex: 1; }
+input[type="number"] {
+  width: 76px;
+  min-height: var(--target);
+  padding: 4px 8px;
+  color: inherit;
+  background: #0f191e;
+  border: 1px solid #415056;
+  border-radius: 9px;
+  font: inherit;
+}
+input[type="range"] { width: 100%; height: var(--target); margin: 0; accent-color: var(--light); }
+details { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+summary { cursor: pointer; }
+.stop { min-height: 22px; color: #ffd69c; }

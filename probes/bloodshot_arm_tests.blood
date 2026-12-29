@@ -1,0 +1,32 @@
+/// J01 and P04: what Bloodshot does with the exchange arm. scripts/probe-bloodshot.mjs fills in the two files, copies
+/// this into a Bloodshot checkout, runs it and reads what `dbg` prints.
+namespace bloodshot
+
+priv const LIMB_STILL: [u8; {{still.length}}] = [{{still}}]
+priv const LIMB_SKINNED: [u8; {{skinned.length}}] = [{{skinned}}]
+
+priv fn limb_probe_scene(data: [u8]) -> str {
+    let g = Geometry3D {}
+    try { "opened, ${g.glb_scene(data)?.len()} instance" } catch { Error { detail, .. } => "refused, ${detail}" }
+}
+
+test "limb probe" {
+    let g = Geometry3D {}
+    let placed = g.glb_scene(LIMB_STILL)?
+    let mesh = g.mesh(placed[0].part.mesh)?
+    let m = placed[0].part.material
+    let _ = dbg("PROBE still arm in a scene: ${limb_probe_scene(LIMB_STILL)}, named ${placed[0].name}, ${mesh.positions.len()} points, ${mesh.indices.len() / 3} triangles")
+    let _ = dbg("PROBE material: colour ${m.albedo.x} ${m.albedo.y} ${m.albedo.z}, roughness ${m.roughness}, metallic ${m.metallic}")
+
+    let scene = Scene3D {}
+    scene.begin(Camera3D { eye: v3(0.0, 1.0, 2.0), target: v3(-0.2, 1.0, 0.0), fov_y_deg: 40.0, focus_distance: 2.0 }, Trace3D {})
+    for i in placed { scene.instance(i.part.mesh, i.world, i.part.material) }
+    let hex: Vec<u8> = []
+    for b in export_scene_glb(g, scene)? { hex.push_hex(b.to_u64(), 2, .Lower) }
+    let _ = dbg("FILE ${std.text.from_utf8(hex) ?? ""}")
+
+    let _ = dbg("PROBE skinned arm in a scene: ${limb_probe_scene(LIMB_SKINNED)}")
+    let shapes = Geometry3D {}
+    let parts = shapes.glb(LIMB_SKINNED)?
+    let _ = dbg("PROBE skinned arm, shape only: ${parts.len()} part, ${shapes.mesh(parts[0].mesh)?.positions.len()} points; joints and weights are not read")
+}

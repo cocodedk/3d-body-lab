@@ -1,0 +1,15 @@
+namespace bridge
+
+priv const TIMING_VALUES: u64 = 4
+
+/// Writes median, p95 and worst gap in milliseconds, then 1 when all are within budget.
+@export("studio_time_frames")
+pub fn time_frames(gaps: [f64], mut out: [f64]) -> i32 {
+    if out.len() != TIMING_VALUES { return BAD_REQUEST }
+    let .Some(t) = limb.time_frames(gaps) else { return BAD_REQUEST }
+    out[0] = t.median
+    out[1] = t.p95
+    out[2] = t.worst
+    out[3] = if t.within_budget { 1.0 } else { 0.0 }
+    OK
+}

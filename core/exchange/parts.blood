@@ -1,0 +1,75 @@
+namespace limb
+
+/// The binary half of a GLB file while it is being filled. Every part starts on a multiple of four bytes.
+pub struct Parts { bytes: Vec<u8>, slices: Vec<Slice>, accessors: Vec<Accessor> }
+
+pub fn Parts.add(mut p: Parts, start: u64, move kind: Accessor, target: Option<u32>) -> u64 {
+    p.slices.push(Slice { buffer: 0, byteOffset: start, byteLength: p.bytes.len() - start, target })
+    p.accessors.push(Accessor { bufferView: p.slices.len() - 1, ..kind })
+    p.accessors.len() - 1
+}
+
+pub fn Parts.float(mut p: Parts, x: f64) { p.bytes.push_u32_le(x.to_f32().to_bits()) }
+
+priv fn plain(componentType: u32, count: u64, shape: str) -> Accessor {
+    Accessor { bufferView: 0, componentType, count, type: shape.clone(), min: [], max: [] }
+}
+
+pub fn Parts.vectors(mut p: Parts, all: [Vec3], ranged: bool) -> u64 {
+    let start = p.bytes.len()
+    let around = NOWHERE
+    for v in all {
+        for x in [v.x, v.y, v.z] { p.float(x) }
+        around = around.with(v)
+    }
+    // The range has to match the stored numbers, which are shorter than the ones they come from.
+    let kind = plain(FLOAT, all.len(), "VEC3")
+    if ranged {
+        kind.min = stored(around.low)
+        kind.max = stored(around.high)
+    }
+    p.add(start, move kind, .Some(VERTICES))
+}
+
+priv fn stored(v: Vec3) -> Vec<f64> { [x.to_f32().to_f64() for x in [v.x, v.y, v.z]] }
+
+pub fn Parts.joints(mut p: Parts, all: [Hold]) -> u64 {
+    let start = p.bytes.len()
+    for h in all {
+        let second = if h.second == h.first { 0 } else { h.second }
+        for j in [h.first, second, 0, 0] { p.bytes.push(j.to_u8()) }
+    }
+    p.add(start, move plain(BYTE, all.len(), "VEC4"), .Some(VERTICES))
+}
+
+pub fn Parts.weights(mut p: Parts, all: [Hold]) -> u64 {
+    let start = p.bytes.len()
+    for h in all {
+        let first: f64 = if h.second == h.first { 1.0 } else { 0.5 }
+        for w in [first, 1.0 - first, 0.0, 0.0] { p.float(w) }
+    }
+    p.add(start, move plain(FLOAT, all.len(), "VEC4"), .Some(VERTICES))
+}
+
+/// The matrix that takes a resting point into each joint's own frame. No joint is turned at rest.
+pub fn Parts.rests(mut p: Parts, bones: [Bone]) -> u64 {
+    let start = p.bytes.len()
+    let frames = world_frames(bones, [], [])
+    for f in frames {
+        let at = f.at
+        let matrix: [f64; 16] = [
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+            0.0 - at.x, 0.0 - at.y, 0.0 - at.z, 1.0,
+        ]
+        for x in matrix { p.float(x) }
+    }
+    p.add(start, move plain(FLOAT, bones.len(), "MAT4"), .None)
+}
+
+pub fn Parts.indices(mut p: Parts, count: u64) -> u64 {
+    let start = p.bytes.len()
+    for i in 0..count { p.bytes.push_u32_le(i.to_u32()) }
+    p.add(start, move plain(INDEX, count, "SCALAR"), .Some(INDICES))
+}

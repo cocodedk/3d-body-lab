@@ -1,0 +1,22 @@
+namespace limb
+
+/// Which end of the range held a request back.
+@derive(Copy, Eq, Show)
+pub enum Stop { Free, Low, High }
+
+/// What was asked for and what the body does.
+@derive(Copy, Eq, Show)
+pub struct Applied { pub requested: f64, pub value: f64, pub stop: Stop }
+
+/// Holds a request inside a range. None when it is not a finite number.
+pub fn hold(requested: f64, low: f64, high: f64) -> Option<Applied> {
+    if !requested.is_finite() { return .None }
+    if requested < low { return .Some(Applied { requested, value: low, stop: .Low }) }
+    if requested > high { return .Some(Applied { requested, value: high, stop: .High }) }
+    .Some(Applied { requested, value: requested, stop: .Free })
+}
+
+/// Picks the turn closest to `previous`, so a drag past the stop does not jump to the other end.
+pub fn unwrap_degrees(degrees: f64, previous: f64) -> f64 {
+    degrees + 360.0 * ((previous - degrees) / 360.0).round()
+}

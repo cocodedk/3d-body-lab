@@ -1,0 +1,54 @@
+namespace bridge
+
+/// Writes text when it fits. Always returns the bytes it needs, so the page can try again with more room.
+priv fn write_text(text: str, mut out: [u8]) -> u32 {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() <= out.len() {
+        for i in 0..bytes.len() { out[i] = bytes[i] }
+    }
+    bytes.len().to_u32()
+}
+
+/// The movements and measurements an artist can change, as JSON, in the order the other calls number them.
+@export("studio_catalogue")
+pub fn catalogue(mut out: [u8]) -> u32 { write_text(limb.catalogue(), mut out) }
+
+/// The open project as JSON; 0 when the handle is unknown.
+@export("studio_save")
+pub fn save(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(text) = std.hot.try_with_box<limb.Editor, str>(handle) { e => e.save() } else { return 0 }
+    write_text(text, mut out)
+}
+
+/// Opens saved JSON. On any problem the open project stays and the answer is BAD_REQUEST.
+@export("studio_load")
+pub fn load(handle: u64, bytes: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => return BAD_REQUEST }
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => (try e.load(text)).is_ok() })
+}
+
+/// Writes how many points and triangle corners the skin has.
+@export("studio_skin_size")
+pub fn skin_size(handle: u64, mut out: [f64]) -> i32 {
+    if out.len() != 2 { return BAD_REQUEST }
+    let .Some(skin) = std.hot.try_with_box<limb.Editor, limb.Skin>(handle) { e => e.skin() } else { return NO_PROJECT }
+    out[0] = skin.points.len().to_f64()
+    out[1] = skin.triangles.len().to_f64()
+    OK
+}
+
+priv const POINT_VALUES: u64 = 9
+
+/// Writes nine numbers a point (place, normal, two bones, share of the second bone) and the triangle corners.
+@export("studio_skin")
+pub fn skin(handle: u64, mut points: [f32], mut corners: [u32]) -> i32 {
+    let .Some(skin) = std.hot.try_with_box<limb.Editor, limb.Skin>(handle) { e => e.skin() } else { return NO_PROJECT }
+    if points.len() != skin.points.len() * POINT_VALUES || corners.len() != skin.triangles.len() { return BAD_REQUEST }
+    for i in 0..skin.points.len() {
+        let p = skin.points[i]
+        let row = [p.at.x, p.at.y, p.at.z, p.normal.x, p.normal.y, p.normal.z, p.first.to_f64(), p.second.to_f64(), p.share]
+        for k in 0..POINT_VALUES { points[i * POINT_VALUES + k] = row[k].to_f32() }
+    }
+    for i in 0..corners.len() { corners[i] = skin.triangles[i] }
+    OK
+}

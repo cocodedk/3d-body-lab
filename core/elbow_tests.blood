@@ -1,0 +1,85 @@
+namespace limb
+
+priv const TENTH_MM: f64 = 0.0001
+priv const ELBOW: u64 = 1
+priv const WRIST: u64 = 2
+
+priv fn bent(degrees: f64) -> Editor {
+    let e = Editor.new()
+    e.begin()
+    let _applied = e.bend(0, degrees)
+    let _changed = e.commit()
+    e
+}
+
+priv fn wrist_from_elbow(e: Editor) -> Vec3 {
+    let frames = e.frames()
+    frames[WRIST].at.minus(frames[ELBOW].at)
+}
+
+test "every movement in the catalogue is valid and turns a known joint" {
+    let joints = body_joints()
+    for m in movements() {
+        m.check()?
+        assert joints.find_index({ j => j.id == m.joint }).is_some()
+    }
+}
+
+test "the elbow stops at 0 and 130 degrees" {
+    let cases: Vec<(f64, f64)> = [(-1.0, 0.0), (0.0, 0.0), (130.0, 130.0), (131.0, 130.0)]
+    for (asked, given) in cases {
+        assert bent(asked).doc.angles[0] == given
+    }
+    let e = bent(73.0)
+    assert e.bend(0, std.f64.INFINITY).is_none()
+    assert e.doc.angles[0] == 73.0
+}
+
+// Wrist positions from "Movement checks" in docs/verification.md.
+test "the wrist follows the bend and the shoulder and elbow stay" {
+    let start = Editor.new().frames()
+    let cases: Vec<(f64, f64, f64)> = [(73.0, -0.087712, 0.286891), (150.0, 0.192836, 0.229813)]
+    for (asked, y, z) in cases {
+        let e = bent(asked)
+        assert wrist_from_elbow(e).minus(v3(0.0, y, z)).length() < TENTH_MM
+        assert e.frames()[ELBOW].at == start[ELBOW].at
+        assert e.frames()[0] == start[0]
+    }
+}
+
+test "a longer forearm moves the wrist out and leaves the elbow" {
+    let e = bent(73.0)
+    let elbow = e.frames()[ELBOW].at
+    let start = e.frames()[WRIST].at
+    for _round in 0..100 {
+        e.begin()
+        let _longer = e.reshape(0, 0.33)
+        assert e.commit()
+        assert (wrist_from_elbow(e).length() - 0.33).abs() < TENTH_MM
+        assert e.frames()[ELBOW].at == elbow
+        assert e.undo()
+    }
+    assert e.frames()[WRIST].at.minus(start).length() < TENTH_MM
+}
+
+test "the arc spans the range and the handle sits at the current bend" {
+    let e = bent(130.0)
+    let arc = e.arc(0, 0.2, 10)
+    assert arc.len() == 12
+    assert arc[0].minus(e.frames()[ELBOW].at).minus(v3(0.0, -0.2, 0.0)).length() < TENTH_MM
+    assert arc[11].minus(arc[10]).length() < TENTH_MM
+    assert e.arc(9, 0.2, 10).is_empty()
+}
+
+test "a pointer dragged past the stop does not jump to the other end" {
+    let joint = Editor.new().frames()[ELBOW]
+    let axis = v3(-1.0, 0.0, 0.0)
+    let down = v3(0.0, -1.0, 0.0)
+    let eye = joint.at.plus(v3(5.0, 0.0, 0.0))
+    let forward = pointed_degrees(joint, axis, down, eye, v3(-5.0, 0.0, 0.3))
+    assert forward is .Some(d) && (d - 90.0).abs() < 0.001
+    let behind = pointed_degrees(joint, axis, down, eye, v3(-5.0, 0.1, -0.1))
+    assert behind is .Some(d) && unwrap_degrees(d, 130.0) > 200.0
+    assert pointed_degrees(joint, axis, down, eye, v3(0.0, 0.0, 1.0)).is_none()
+    assert pointed_degrees(joint, axis, down, eye, v3(5.0, 0.0, 0.3)).is_none()
+}
