@@ -1,0 +1,97 @@
+namespace limb
+
+// A ZIP file whose entries are stored as they are. Nothing in it can expand, so its size is the most it can ever hold.
+
+@derive(Eq, Show)
+pub struct Entry { pub name: str, pub bytes: Vec<u8> }
+
+@derive(Eq, Show)
+pub enum BadFile { NotAProject, TooLarge, Compressed, WrongLength, WrongName { name: str }, WrongChecksum { name: str }, WrongSurface }
+
+pub const MOST_FILE_BYTES: u64 = 100 * 1024 * 1024
+
+// The numbers below are fixed by the ZIP format.
+priv const LOCAL: u32 = 0x04034B50
+priv const CENTRAL: u32 = 0x02014B50
+priv const END: u32 = 0x06054B50
+priv const VERSION: u16 = 20
+priv const FIRST_OF_1980: u16 = 0x21
+priv const LOCAL_BYTES: u64 = 30
+priv const CENTRAL_BYTES: u64 = 46
+priv const END_BYTES: u64 = 22
+
+pub fn zip(entries: [Entry]) -> Vec<u8> {
+    let out = std.bytes.Bytes.new()
+    let list = std.bytes.Bytes.new()
+    for entry in entries {
+        let at = out.len()
+        out.push_u32_le(LOCAL)
+        entry.describe(mut out)
+        out.push_u16_le(0)
+        out.push_str(entry.name)
+        out.push_bytes(entry.bytes)
+        list.push_u32_le(CENTRAL)
+        list.push_u16_le(VERSION)
+        entry.describe(mut list)
+        // No extra field, comment, second disk or attributes.
+        for _none in 0..6 { list.push_u16_le(0) }
+        list.push_u32_le(at.to_u32())
+        list.push_str(entry.name)
+    }
+    let start = out.len()
+    out.push_bytes(list.view_of())
+    out.push_u32_le(END)
+    out.push_u32_le(0)
+    for _count in 0..2 { out.push_u16_le(entries.len().to_u16()) }
+    out.push_u32_le(list.len().to_u32())
+    out.push_u32_le(start.to_u32())
+    out.push_u16_le(0)
+    std.bytes.Bytes.into_vec(move out)
+}
+
+/// What both headers of an entry say in the same order.
+priv fn Entry.describe(entry: Entry, mut out: std.bytes.Bytes) {
+    for number in [VERSION, 0, 0, 0, FIRST_OF_1980] { out.push_u16_le(number) }
+    out.push_u32_le(std.hash.crc32(entry.bytes))
+    for _size in 0..2 { out.push_u32_le(entry.bytes.len().to_u32()) }
+    out.push_u16_le(entry.name.len().to_u16())
+}
+
+/// The entries of a ZIP file, by its list at the end. Refuses a compressed entry and any that is not whole.
+pub fn unzip(file: [u8]) -> Vec<Entry> fails { BadFile } {
+    if file.len() > MOST_FILE_BYTES { fail .TooLarge }
+    if file.len() < END_BYTES { fail .NotAProject }
+    let end = file[file.len() - END_BYTES..file.len()]
+    if whole(end, 0, 4) != END.to_u64() { fail .NotAProject }
+    let entries: Vec<Entry> = []
+    let at = whole(end, 16, 4)
+    for _entry in 0..whole(end, 10, 2) {
+        let head = part(file, at, CENTRAL_BYTES)?
+        if whole(head, 0, 4) != CENTRAL.to_u64() { fail .WrongLength }
+        if whole(head, 10, 2) != 0 || whole(head, 20, 4) != whole(head, 24, 4) { fail .Compressed }
+        let named = whole(head, 28, 2)
+        let written = part(file, at + CENTRAL_BYTES, named)?
+        let name = std.text.from_utf8_slice(written) catch { std.Malformed { .. } => fail .WrongLength }
+        let from = whole(head, 42, 4)
+        let local = part(file, from, LOCAL_BYTES)?
+        if whole(local, 0, 4) != LOCAL.to_u64() { fail .WrongLength }
+        let bytes = part(file, from + LOCAL_BYTES + whole(local, 26, 2) + whole(local, 28, 2), whole(head, 24, 4))?
+        if std.hash.crc32(bytes).to_u64() != whole(head, 16, 4) { fail .WrongChecksum { name: name.clone() } }
+        entries.push(Entry { name: name.clone(), bytes: bytes.to_vec() })
+        at += CENTRAL_BYTES + named + whole(head, 30, 2) + whole(head, 32, 2)
+    }
+    entries
+}
+
+/// The bytes from `at` on, when the file has that many.
+priv fn part(file: [u8], at: u64, count: u64) -> [u8] fails { BadFile } {
+    if at > file.len() || count > file.len() - at { fail .WrongLength }
+    file[at..at + count]
+}
+
+/// A whole number of `count` bytes, the smallest first.
+priv fn whole(bytes: [u8], at: u64, count: u64) -> u64 {
+    let all: u64 = 0
+    for i in 0..count { all = all * 256 + bytes[at + count - 1 - i].to_u64() }
+    all
+}

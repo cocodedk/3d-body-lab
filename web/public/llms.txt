@@ -20,6 +20,8 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `look_ahead`: makes both eyes look straight ahead and turn together again.
 - `mirror_pose`: gives each side of the body the pose of the other side, as one undoable edit.
 - `reset_pose`: takes every movement back to zero and lets go of every kept hand and foot; the measurements stay.
+- `download_project`: downloads the open project as one file that opens on any computer.
+- `open_project`: opens a project file, given as base64, in place of the open one. This cannot be undone, so it needs `replace` set to true.
 - `undo`, `redo`: take back or repeat the last edit.
 - `set_view`: turns the camera to the front, side or back.
 - `frame_selected`: moves the camera so the selection fits in the picture.

@@ -14,6 +14,9 @@
     <button type="button" id="redo" disabled>Redo</button>
     <button type="button" id="mirror" title="Gives each side of the body the pose of the other side.">Mirror pose</button>
     <button type="button" id="reset" title="Takes every movement back to 0° and turns Keep in place off. The measurements stay.">Reset pose</button>
+    <button type="button" id="download" title="Saves this project as a file, so you can keep it or open it on another computer.">Download</button>
+    <button type="button" id="open" title="Opens a project file in place of this project. You are asked first.">Open…</button>
+    <input type="file" id="file" accept=".limb" hidden>
     <label>Body <select id="body"></select></label>
     <label>Ranges
       <select id="ranges">
@@ -57,6 +60,14 @@
       <ul></ul>
       <button value="extended" autofocus>Keep Extended</button>
       <button value="nasa">Go back to NASA only</button>
+    </form>
+  </dialog>
+  <dialog id="open-dialog" aria-labelledby="open-title">
+    <form method="dialog">
+      <h2 id="open-title">Open this project?</h2>
+      <p><strong></strong> replaces the project you have open, and you cannot undo that. To keep the open one, choose Cancel and download it first.</p>
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="open">Open and replace</button>
     </form>
   </dialog>
   <script type="module" src="/src/main.ts"></script>

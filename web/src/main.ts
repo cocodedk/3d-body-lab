@@ -12,6 +12,7 @@ import { makeGaze } from './gaze'
 import { clickBody } from './pick'
 import { makePlace } from './place'
 import type { Point } from './place-fields'
+import { makeProjectFile } from './project-file'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
@@ -89,6 +90,7 @@ async function start() {
   }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
+  const files = makeProjectFile({ download: element('#download'), open: element('#open'), choose: element('#file'), dialog: element('#open-dialog') }, bodies, session, viewport, note)
   element('#panel').hidden = false
   grab(stage, viewport, session, [handleGrip(session, panel, selection.movement, () => figure.handle.position.toArray()), pointGrip(session, point)])
   const picking = clickBody(element('#view'), viewport, editor, selection.select)
@@ -146,6 +148,7 @@ async function start() {
       annotations: { readOnlyHint: true },
       execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
+    ...files.tools,
     choice.tool,
     selection.tool,
     picking,

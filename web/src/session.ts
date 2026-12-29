@@ -63,6 +63,8 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
   const session = {
     editor,
     active: () => active,
+    /** Replaces the open project by a saved one. Its body must be loaded. */
+    open: (text: string) => alone(() => editor.load(text)),
     save,
     status: () => status,
     onChange: (listener: () => void) => { listeners.push(listener) },
