@@ -7,7 +7,7 @@ import type { Row } from './words'
 /** Half of a 44 pixel target, so the small handle is easy to catch. */
 const REACH_PIXELS = 22
 
-export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Session, panel: Panel, selected: () => Row, handleAt: () => number[]) {
+export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Session, panel: Panel, selected: () => Row | undefined, handleAt: () => number[]) {
   let pointer: number | null = null
   let row = selected()
   let asked = 0
@@ -20,9 +20,9 @@ export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Sess
 
   // Capture, so a press on the handle never reaches the camera controls.
   stage.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !(event.target instanceof HTMLCanvasElement) || !near(event)) return
-    event.stopPropagation()
     row = selected()
+    if (!row || event.button !== 0 || !(event.target instanceof HTMLCanvasElement) || !near(event)) return
+    event.stopPropagation()
     pointer = event.pointerId
     stage.setPointerCapture(pointer)
     asked = session.editor.values().angles[row.index]!
@@ -30,7 +30,7 @@ export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Sess
   }, { capture: true })
 
   stage.addEventListener('pointermove', event => {
-    if (event.pointerId !== pointer || !session.active()) return
+    if (!row || event.pointerId !== pointer || !session.active()) return
     const { eye, toward } = viewport.ray(event.clientX, event.clientY)
     const degrees = session.editor.point(row.index, eye, toward, asked)
     if (degrees === null) return

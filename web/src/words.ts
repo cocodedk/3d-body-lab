@@ -5,7 +5,13 @@ import type { Kind } from './session'
 
 export const BODIES: Record<string, string> = { neutral: 'Neutral', woman: 'Woman', man: 'Man', girl: 'Girl', boy: 'Boy' }
 export const ADULT_LIMITS = 'NASA measured these limits on adults. A child may move differently, so please use them only as a guide.'
-const SHAPES: Record<string, string> = { 'forearm-length': 'Forearm length' }
+const SHAPES: Record<string, string> = {
+  'forearm-length': 'Forearm length', 'upper-arm-length': 'Upper arm length', 'thigh-length': 'Thigh length', 'shin-length': 'Lower leg length',
+  'torso-length': 'Torso length', 'shoulder-width': 'Shoulder width', 'hip-width': 'Hip width', size: 'Size',
+}
+export const LINK_SIDES = 'Link sides'
+export const LINK_HINT = 'While this is on, the left and the right side change by the same amount.'
+export const ON_FLOOR = 'The body already stands on the floor.'
 const RULES: Record<string, string> = {
   'level-arm': 'A level arm cannot swing that far, so it stays where it was.',
   'arm-turn': 'The upper arm can turn only while it points straight forward. Set Forward to 90° before you turn it. Set the turn back to 0° before you move the arm away.',
@@ -21,6 +27,7 @@ export const LOCKED: Record<string, string> = {
   Neck: "Forward and back is locked, because NASA's table gives two ranges that contradict each other.",
 }
 const CENTIMETRES = 100
+const PERCENT = 100
 
 export interface Row {
   id: string
@@ -53,20 +60,30 @@ function motionRow({ id, joint, low, high, basis, source }: Motion, index: numbe
   }
 }
 
-/** The range belongs to the chosen body, so it is looked up each time. */
-function controlRow({ id, joint }: Control, index: number, { bodies, body }: Editor): Row {
-  const shown = (end: 'low' | 'high' | 'start') => bodies[body()]!.controls[index]![end] * CENTIMETRES
+/** The range belongs to the chosen body, so it is looked up each time. A length is shown as it is, with the size counted in. */
+function controlRow({ id, joint, unit }: Control, index: number, { bodies, body, values }: Editor): Row {
+  const size = bodies[0]!.controls.findIndex(control => control.id === 'size')
+  const scale = () => (unit === 'Share' ? PERCENT : CENTIMETRES * values().shape[size]!)
+  const shown = (end: 'low' | 'high' | 'start') => bodies[body()]!.controls[index]![end] * scale()
+  const mark = unit === 'Share' ? '%' : ' cm'
   return {
-    id, joint, kind: 'control', index, label: SHAPES[baseOf(id)] ?? id, unit: ' cm', scale: CENTIMETRES,
+    id, joint, kind: 'control', index, label: SHAPES[baseOf(id)] ?? id, unit: mark,
+    get scale() { return scale() },
     get low() { return shown('low') },
     get high() { return shown('high') },
     get start() { return shown('start') },
-    get details() { return `From ${Math.round(shown('low'))} to ${Math.round(shown('high'))} cm. ${CHOSEN}` },
+    get details() { return `From ${Math.round(shown('low'))} to ${Math.round(shown('high'))} ${mark}. ${CHOSEN}` },
   }
 }
 
 /** Everything an artist can change, joint by joint. */
 export const allRows = (editor: Editor) => [...editor.motions.map(motionRow), ...editor.bodies[0]!.controls.map((control, index) => controlRow(control, index, editor))]
+
+/** True for a measurement that each side has for itself. */
+export const hasSides = ({ kind, id }: Row) => kind === 'control' && baseOf(id) !== id
+
+export const heightText = (metres: number) =>
+  `Height: ${(metres * CENTIMETRES).toFixed(1)} cm, from the top of the head to the lower sole when the body stands straight. The size and the lengths of the torso and the legs change it.`
 
 export const rowLabel = ({ label, minus }: Row) => (minus ? `${label} / ${minus.toLowerCase()}` : label)
 

@@ -15,7 +15,7 @@ import { openStore, type Store } from './store'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
-import { allRows, STATUS } from './words'
+import { allRows, ON_FLOOR, STATUS } from './words'
 
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
@@ -73,12 +73,15 @@ async function start() {
   element('#panel').hidden = false
   dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
 
-  const selectedAt = () => editor.frames()[editor.bones.findIndex(({ joint }) => joint === selection.joint())]!.slice(0, 3)
+  const placeOf = (bone: string) => editor.frames()[editor.bones.findIndex(({ joint }) => joint === bone)]!.slice(0, 3)
+  const selectedAt = () => placeOf(selection.joint())
   const frameSelected = () => viewport.frame(selectedAt(), SELECTED_RADIUS_METRES)
   function placePanel() {
     if (session.active()) return
     const body = editor.frames()[0]!.slice(0, 3)
-    const [joint, limb, middle] = [selectedAt(), figure.handle.position.toArray(), body].map(viewport.toScreen)
+    // The whole body has no handle; its panel stands clear of the hand.
+    const limbAt = selection.movement() ? figure.handle.position.toArray() : placeOf('Wrist.L')
+    const [joint, limb, middle] = [selectedAt(), limbAt, body].map(viewport.toScreen)
     panel.place(joint!, limb!, middle!, stage.clientWidth, stage.clientHeight)
   }
   viewport.onDraw(placePanel)
@@ -108,6 +111,7 @@ async function start() {
     button.addEventListener('click', () => isView(button.dataset.view) && viewport.look(button.dataset.view))
   }
   element('#frame').addEventListener('click', frameSelected)
+  element('#ground').addEventListener('click', () => { if (!session.placeOnFloor()) note(ON_FLOOR) })
 
   registerTools([
     {

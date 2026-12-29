@@ -1,0 +1,108 @@
+namespace limb
+
+priv fn reshaped(mut e: Editor, id: str, share: f64, linked: bool) -> Applied {
+    let at = e.control(id) ?? e.controls().len()
+    let start = e.controls()[at].start
+    e.reshape(at, start * share, linked) ?? Applied { requested: 0.0, value: 0.0, stop: .Locked }
+}
+
+/// Where a joint is.
+priv fn place_of(e: Editor, joint: str) -> Vec3 { e.frames()[bone_number(template(NEUTRAL), joint) ?? 0].at }
+
+/// A block on the head and one on each foot, so the neutral body is 1.7 m tall and stands on the floor.
+priv fn standing() -> Editor {
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [] }
+    add_box(mut body, "Head", v3(-0.05, 1.6, -0.05), v3(0.05, 1.7, 0.05))
+    add_box(mut body, "Ankle.L", v3(0.07, 0.0, -0.02), v3(0.11, 0.05, 0.02))
+    add_box(mut body, "Ankle.R", v3(-0.11, 0.0, -0.02), v3(-0.07, 0.05, 0.02))
+    let e = Editor.new()
+    e.wear(NEUTRAL, body)
+    e
+}
+
+test "the size scales the whole body once, around a pelvis that stays where it is" {
+    let e = standing()
+    let pelvis = place_of(e, "Pelvis")
+    assert ((e.height() ?? 0.0) - 1.7).abs() < 0.000001
+    assert reshaped(mut e, SIZE, 1.1, false).stop == .Free
+    assert ((e.height() ?? 0.0) - 1.87).abs() < 0.000001 && place_of(e, "Pelvis") == pelvis
+    assert (place_of(e, "Wrist.L").minus(place_of(e, "Elbow.L")).length() - 0.33).abs() < 0.000001
+    // A longer forearm and the size multiply, each once.
+    let _ = reshaped(mut e, "forearm-length.L", 1.1, false)
+    assert (place_of(e, "Wrist.L").minus(place_of(e, "Elbow.L")).length() - 0.363).abs() < 0.000001
+}
+
+test "a hundred changes and back leave the very same body, and a bent elbow keeps its angle" {
+    let e = standing()
+    turn(mut e, "elbow-bend.L", 73.0)
+    let start = e.surface()
+    for i in 0..100 { let _ = reshaped(mut e, if i % 2 == 0 { "torso-length" } else { "upper-arm-length.L" }, 0.8 + 0.004 * i.to_f64(), false) }
+    let (upper, fore) = (place_of(e, "Shoulder.L").minus(place_of(e, "Elbow.L")), place_of(e, "Wrist.L").minus(place_of(e, "Elbow.L")))
+    assert (degrees_between(upper, fore, v3(1.0, 0.0, 0.0)).abs() - 107.0).abs() < HUNDREDTH_DEGREE
+    let _ = reshaped(mut e, "torso-length", 1.0, false)
+    let _ = reshaped(mut e, "upper-arm-length.L", 1.0, false)
+    assert e.surface() == start
+}
+
+test "every length and width moves the joints it names and no others" {
+    // For each: a joint that moves and how far, and one that stays.
+    let cases: [(str, str, Vec3, str); 7] = [
+        ("shoulder-width", "Shoulder.L", v3(0.019, 0.0, 0.0), "Hip.L"), ("hip-width", "Knee.R", v3(-0.009, 0.0, 0.0), "Shoulder.R")
+        ("torso-length", "Neck", v3(0.0, 0.042, 0.0), "Hip.L"), ("upper-arm-length.L", "Wrist.L", v3(0.0, -0.03, 0.0), "Wrist.R")
+        ("forearm-length.R", "Wrist.R", v3(0.0, -0.03, 0.0), "Wrist.L"), ("thigh-length.L", "Ankle.L", v3(0.0, -0.043, 0.0), "Ankle.R")
+        ("shin-length.R", "Ankle.R", v3(0.0, -0.041, 0.0), "Pelvis")
+    ]
+    for (id, moves, by, stays) in cases {
+        let e = Editor.new()
+        let (from, still) = (place_of(e, moves), place_of(e, stays))
+        assert reshaped(mut e, id, 1.1, false).stop == .Free
+        assert near(place_of(e, moves).minus(from), by) && place_of(e, stays) == still
+        // Outside its range it stops at the end.
+        assert reshaped(mut e, id, 1.3, false).stop == .High && reshaped(mut e, id, 0.5, false).stop == .Low
+    }
+    let e = Editor.new()
+    let shoulders = place_of(e, "Shoulder.L").minus(place_of(e, "Neck"))
+    let _ = reshaped(mut e, "torso-length", 1.2, false)
+    // 0.17 m of the torso lies under the chest joint, 0.18 m of 0.25 m under the shoulders.
+    assert near(place_of(e, "Shoulder.L").minus(place_of(e, "Neck")).minus(shoulders), v3(0.0, -0.014, 0.0))
+}
+
+test "linked sides take the same change, keep their difference and stop together" {
+    let e = Editor.new()
+    let (left, right) = (e.control("thigh-length.L") ?? 0, e.control("thigh-length.R") ?? 0)
+    let _ = e.reshape(left, 0.45, false)
+    assert e.doc.shape[right] == 0.43
+    let _ = e.reshape(right, 0.44, true)
+    assert (e.doc.shape[left] - 0.46).abs() < 0.000000001 && e.doc.shape[right] == 0.44
+    // The left thigh ends at 0.516 m, so the right one stops 2 cm before that.
+    let stopped = e.reshape(right, 0.6, true) ?? Applied { requested: 0.0, value: 0.0, stop: .Free }
+    assert stopped.stop == .High && (stopped.value - 0.496).abs() < 0.000000001 && (e.doc.shape[left] - 0.516).abs() < 0.000000001
+    // A measurement without sides has nothing to link.
+    assert reshaped(mut e, "torso-length", 1.1, true).stop == .Free
+}
+
+test "only the command places the lower sole on the floor, and undo takes it back" {
+    let e = standing()
+    assert !e.place_on_floor()
+    let _ = reshaped(mut e, "shin-length.L", 1.1, false)
+    let sunk = e.doc.clone()
+    assert e.doc.lift == 0.0 && e.place_on_floor()
+    assert (e.doc.lift - 0.041).abs() < 0.000001 && !e.place_on_floor()
+    let opened = Editor.new()
+    opened.load(e.save())?
+    assert opened.doc == e.doc
+    assert e.undo() && e.doc == sunk
+}
+
+test "a limb that grows stops at a thin plate" {
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [] }
+    // The block hangs on the wrist; the plate is 1 mm thick and 20 mm under it.
+    add_box(mut body, "Wrist.L", v3(0.189, 0.8, -0.001), v3(0.191, 0.802, 0.001))
+    add_box(mut body, "Pelvis", v3(0.1, 0.779, -0.1), v3(0.3, 0.78, 0.1))
+    let e = Editor.new()
+    e.wear(NEUTRAL, body)
+    e.begin()
+    let applied = reshaped(mut e, "upper-arm-length.L", 1.2, false)
+    assert applied.stop is .Touch { .. }
+    assert applied.value <= 0.32 && applied.value > 0.3175
+}

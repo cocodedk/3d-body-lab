@@ -85,6 +85,20 @@ Some choices are ours:
 - The legs keep at least 8 mm of air between them below the hips. Thighs that touch in neutral would block every movement of a leg.
 - The lining of the mouth is pulled toward the lips. In the mesh it reaches back to the skin of the neck.
 
+## Measurements
+
+An artist can change the size of the body, the lengths of the torso, arms and legs, and the widths of the shoulders and hips. `core/measure.blood` lists them, and they all work the same way.
+
+- **A bone grows.** Each measurement multiplies some bones along one of their axes in neutral. The joints that hang from a bone move with it, and the skin follows by the shares it already has.
+- **Always from the start.** Every change starts from the untouched body, so a hundred changes and back give the very same points.
+- **Size comes last.** It multiplies every bone once, around a pelvis that stays where it is. A length on the page is the real one, with the size counted in.
+- **Height is worked out**, from the crown to the lower sole in neutral. It is not a control.
+- **Range.** From 80 to 120 percent of each body's own measurement. That is an artistic range, not a medical one.
+- **Link sides** gives both sides the same change. A difference between them stays, and both stop where one has to.
+- **Place on floor** moves the whole character until its lower sole is at height zero. Nothing else does that, so longer legs sink into the floor until the artist asks.
+
+A change of a measurement goes through [the same contact check](contact.md#how-the-core-does-it) as a movement. The angles of all joints stay.
+
 ## The other bodies
 
 | Body | Height |

@@ -127,13 +127,13 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ E18 | E17 M03 | Audit topology and freeze template | Steps 1–3 of the [base body workflow](studio.md#base-body-workflow) pass with indexed mesh hash and reference views |
 | ☑ E02 | E18 | Bind continuous body to rest skeleton | Neutral vertices remain stationary |
 | ☑ E03 | E02 | Check skin weights | Weights sum to one with at most four influences |
-| ☐ E04 | L07 | Add stature and computed height | Changing height once scales body once |
-| ☐ E13 | E04 | Set up independent and linked edits on paired test limbs | Only the chosen side changes. Link sides preserves existing offsets |
-| ☐ E05 | E13 | Add shoulder and pelvic widths | Joint centres track the new spans |
-| ☐ E06 | E05 | Add torso length | Neck and shoulders translate together |
-| ☐ E07 | E06 | Add upper arm and forearm lengths | Elbow and wrist pivots follow each edit |
-| ☐ E08 | E07 | Add thigh and shin lengths | Asymmetric edits leave the root fixed |
-| ☐ E20 | E08 | Add Place on floor | Only the explicit command grounds the lower sole and undo restores the root |
+| ☑ E04 | L07 | Add stature and computed height | Changing height once scales body once |
+| ☑ E13 | E04 | Set up independent and linked edits on paired test limbs | Only the chosen side changes. Link sides preserves existing offsets |
+| ☑ E05 | E13 | Add shoulder and pelvic widths | Joint centres track the new spans |
+| ☑ E06 | E05 | Add torso length | Neck and shoulders translate together |
+| ☑ E07 | E06 | Add upper arm and forearm lengths | Elbow and wrist pivots follow each edit |
+| ☑ E08 | E07 | Add thigh and shin lengths | Asymmetric edits leave the root fixed |
+| ☑ E20 | E08 | Add Place on floor | Only the explicit command grounds the lower sole and undo restores the root |
 | ☐ E09 | E20 | Add hand and foot scale | Digit roots stay attached |
 | ☐ E10 | E09 | Add chest, waist and hip morphs | Each control changes its intended cross-section |
 | ☐ E11 | E10 | Add muscle and head shape controls | Neutral settings recover original surface |

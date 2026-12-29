@@ -1,0 +1,89 @@
+namespace limb
+
+// The measurements of a body an artist can change. All of them work the same way: bones grow along some of the axes they
+// have in neutral, and the joints and the skin that hang from them follow.
+
+/// Lengths and widths are metres of the body before its size is counted in. A share is 1 for the body as it was made.
+@derive(Copy, Eq, Show, std.Json)
+pub enum Unit { Metres, Share }
+
+/// A body measurement the artist can change, listed under a joint. The range is artistic, not anatomical.
+@derive(Eq, Show, std.Json)
+pub struct ShapeControl { pub id: str, pub joint: str, pub unit: Unit, pub low: f64, pub high: f64, pub start: f64 }
+
+/// How one measurement changes the bones. `ends` are the joints whose places beside their parents add up to the number.
+@derive(Eq, Show)
+priv struct Measure { id: str, joint: str, bones: Vec<str>, axes: Vec3, ends: Vec<str>, sides: Sides }
+
+/// One number for the whole body, one across both sides, or one for each side.
+@derive(Copy, Eq, Show)
+priv enum Sides { Middle, Across, Each }
+
+priv const ALONG_X: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }
+priv const ALONG_Y: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }
+priv const EVERY_WAY: Vec3 = Vec3 { x: 1.0, y: 1.0, z: 1.0 }
+
+/// The size scales every bone, so it is no list of names.
+pub const SIZE: str = "size"
+
+/// The forearm comes first, because projects and tests from before the others number it so.
+priv fn measures() -> Vec<Measure> {
+    [
+        Measure { id: "forearm-length", joint: "Elbow", bones: ["Elbow", "ForearmMiddle", "ForearmEnd"], axes: ALONG_Y, ends: ["Wrist"], sides: .Each }
+        Measure { id: "upper-arm-length", joint: "Shoulder", bones: ["Shoulder"], axes: ALONG_Y, ends: ["Elbow"], sides: .Each }
+        Measure { id: "thigh-length", joint: "Hip", bones: ["Hip"], axes: ALONG_Y, ends: ["Knee"], sides: .Each }
+        Measure { id: "shin-length", joint: "Knee", bones: ["Knee"], axes: ALONG_Y, ends: ["Ankle"], sides: .Each }
+        Measure { id: "torso-length", joint: "Spine", bones: ["Spine", "Chest"], axes: ALONG_Y, ends: ["Chest", "Neck"], sides: .Middle }
+        Measure { id: "shoulder-width", joint: "Spine", bones: ["Chest"], axes: ALONG_X, ends: ["Shoulder"], sides: .Across }
+        Measure { id: "hip-width", joint: "Spine", bones: ["Pelvis"], axes: ALONG_X, ends: ["Hip"], sides: .Across }
+        Measure { id: SIZE, joint: "Pelvis", bones: [], axes: EVERY_WAY, ends: [], sides: .Middle }
+    ]
+}
+
+/// One measurement on one side, or on none.
+@derive(Eq, Show)
+priv struct Placed { measure: Measure, side: str }
+
+priv fn placed_measures() -> Vec<Placed> {
+    let all: Vec<Placed> = []
+    for m in measures() {
+        if m.sides == .Each { for side in SIDES { all.push(Placed { measure: m.clone(), side: side.clone() }) } } else { all.push(Placed { measure: m.clone(), side: "" }) }
+    }
+    all
+}
+
+priv const LEAST_SHARE: f64 = 0.8
+priv const MOST_SHARE: f64 = 1.2
+
+pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
+    let offsets = left_offsets(kind)
+    let controls: Vec<ShapeControl> = []
+    for p in placed_measures() {
+        let m = p.measure
+        let start: f64 = if m.ends.is_empty() { 1.0 } else { 0.0 }
+        for (part, offset) in offsets { if m.ends.any({ end => end == part }) { start += offset.dot(m.axes).abs() * (if m.sides == .Across { 2.0 } else { 1.0 }) } }
+        controls.push(ShapeControl {
+            id: "${m.id}${p.side}", joint: "${m.joint}${p.side}", unit: if m.ends.is_empty() { .Share } else { .Metres }
+            low: start * LEAST_SHARE, high: start * MOST_SHARE, start
+        })
+    }
+    controls
+}
+
+/// The bones of one body for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
+pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
+    let all = template(kind)
+    let placed = placed_measures()
+    let controls = shape_controls(kind)
+    for i in 0..placed.len() {
+        let m = placed[i].measure
+        let share = shape[i] / controls[i].start
+        if share == 1.0 { continue }
+        let by = m.axes.times(share - 1.0).plus(EVERY_WAY)
+        for k in 0..all.len() {
+            if m.bones.is_empty() || m.bones.any({ name => all[k].joint == "$name${placed[i].side}" }) { all[k].growth = all[k].growth.stretched(by) }
+        }
+    }
+    for k in 0..all.len() { if all[k].parent is .Some(p) { all[k].offset = all[k].offset.stretched(all[p].growth) } }
+    all
+}

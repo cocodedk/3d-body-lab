@@ -33,12 +33,6 @@ priv const SHARED: [(str, str); 2] = [("Spine", "Chest"), ("Neck", "Head")]
 
 priv fn left_offsets(kind: u64) -> Vec<(str, Vec3)> { if kind == NEUTRAL { neutral_offsets() } else { sized_offsets(kind) } }
 
-/// How long the forearm of a body is before anyone changes it.
-pub fn forearm_metres(kind: u64) -> f64 {
-    for (part, offset) in left_offsets(kind) { if part == "Wrist" { return 0.0 - offset.y } }
-    std.f64.NAN
-}
-
 /// The whole body in neutral, in the order of `body_joints`, then the helper bones. The right side is the left one mirrored.
 pub fn template(kind: u64) -> Vec<Bone> {
     let places: Map<str, Vec3> = Map.new()
@@ -66,7 +60,7 @@ pub fn template(kind: u64) -> Vec<Bone> {
         let parent: Option<u64> = .Some(numbers.get("Elbow$side") ?? 0)
         for (name, halved) in [("ForearmMiddle", true), ("ForearmEnd", false)] {
             let offset = (places.get("Wrist$side") ?? v3(std.f64.NAN, 0.0, 0.0)).times(if halved { 0.5 } else { 1.0 })
-            bones.push(Bone { joint: "$name$side", parent, offset, follows: "Wrist$side", turns: FIRST_TURN, halved })
+            bones.push(Bone { joint: "$name$side", parent, offset, follows: "Wrist$side", turns: FIRST_TURN, halved, growth: UNGROWN })
         }
     }
     // The end of each finger and toe, so the last joint has something to move.

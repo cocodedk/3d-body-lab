@@ -7,28 +7,32 @@ import { jointName, regionOf } from './names'
 import type { Row } from './words'
 
 const FIRST_JOINT = 'Elbow.R'
+const WHOLE_BODY = 'Pelvis'
+const NO_MOVEMENT = -1
 
 export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Session, figure: Figure, panel: Panel, redraw: () => void) {
   const movements = rows.filter(row => row.kind === 'motion')
-  const joints = [...new Set(movements.map(row => row.joint))]
+  const joints = [...new Set([WHOLE_BODY, ...movements.map(row => row.joint)])]
   let selected = FIRST_JOINT
-  let movement = movements[0]!
+  let movement: Row | undefined
 
-  /** Gives the handle to one movement. A measurement has no handle, so the last movement keeps it. */
-  function use(row: Row) {
-    if (row.kind !== 'motion') return
+  /** Gives the handle to one movement, or to none. */
+  function give(row?: Row) {
     movement = row
     panel.mark(row)
-    figure.select(row.index)
+    figure.select(row?.index ?? NO_MOVEMENT)
     redraw()
   }
+
+  /** A measurement has no handle, so the last movement keeps it. */
+  const use = (row: Row) => { if (row.kind === 'motion') give(row) }
 
   function select(joint: string) {
     session.finish()
     selected = joint
     list.value = joint
     panel.show(joint, rows.filter(row => row.joint === joint), use)
-    use(movements.find(row => row.joint === joint)!)
+    give(movements.find(row => row.joint === joint))
   }
 
   for (const joint of joints) {

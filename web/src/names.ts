@@ -5,7 +5,7 @@ export const baseOf = (id: string) => id.split('.')[0]!
 
 const SIDES: Record<string, string> = { L: 'Left', R: 'Right' }
 const JOINTS: Record<string, string> = {
-  Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist', Hip: 'hip', Knee: 'knee', Ankle: 'ankle', Spine: 'Torso', Eye: 'eye',
+  Shoulder: 'shoulder', Elbow: 'elbow', Wrist: 'wrist', Hip: 'hip', Knee: 'knee', Ankle: 'ankle', Spine: 'Torso', Eye: 'eye', Pelvis: 'Whole body',
   Thumb1: 'thumb, base', Thumb2: 'thumb, knuckle', Thumb3: 'thumb, tip', BigToe1: 'big toe, base', BigToe2: 'big toe, tip',
 }
 const DIGITS: Record<string, string> = {
@@ -14,7 +14,7 @@ const DIGITS: Record<string, string> = {
 }
 const PLACES = ['', 'base', 'middle joint', 'tip']
 const REGIONS: [RegExp, string][] = [[/^(Shoulder|Elbow|Wrist)/, 'arm'], [/^(Hip|Knee|Ankle)/, 'leg'], [/Toe/, 'toes'], [/^(Thumb|Index|Middle|Ring|Little)/, 'hand']]
-const BOTH_SIDES = [[/^Eye/, 'Eyes'], [/./, 'Torso and neck']] as const
+const BOTH_SIDES = [[/^Pelvis/, 'Body'], [/^Eye/, 'Eyes'], [/./, 'Torso and neck']] as const
 
 function partName(part: string) {
   const digit = DIGITS[part.slice(0, -1)]

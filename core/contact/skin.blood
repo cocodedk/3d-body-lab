@@ -1,12 +1,28 @@
 namespace limb
 
 /// The surface of a body with boxes around its triangles, so what could touch is found without comparing every pair.
-pub struct Skin { pub body: Body, priv neutral: Vec<Vec3>, priv tree: Tree }
+///
+/// `body` is fitted to the measurements of `bones`; `made` and `neutral` keep it as it was made.
+pub struct Skin { pub body: Body, priv bones: Vec<Bone>, priv made: Made, priv neutral: Vec<Vec3>, priv tree: Tree }
+
+/// The measured bones of a body and where they are in a pose.
+@derive(Eq, Show)
+pub struct Stance { pub bones: Vec<Bone>, pub frames: Vec<Frame> }
 
 pub fn Skin.new(move body: Body) -> Skin {
     let neutral = [p.at for p in body.points]
     let tree = Tree.new(Surface { points: neutral.clone(), corners: body.corners.clone() })
-    Skin { body, neutral, tree }
+    let made = body.made()
+    Skin { body, bones: [], made, neutral, tree }
+}
+
+/// Where every point is. The body is fitted again only when a measurement has changed.
+pub fn Skin.posed(mut s: Skin, stance: Stance) -> Vec<Vec3> {
+    if s.bones != stance.bones {
+        s.body.fit_to(stance.bones, s.neutral, s.made)
+        s.bones = stance.bones.clone()
+    }
+    s.body.posed(stance.frames)
 }
 
 /// Two triangles that would meet, and the share of the way at which they are still apart.
@@ -16,26 +32,26 @@ pub struct Meeting { pub share: f64, pub one: u64, pub other: u64 }
 /// Skin that does not move as one stiff piece: it bends, or lies in a crease that opens or closes.
 priv const BENDS: u64 = 0
 
-/// Which stiff piece each triangle and each box belongs to while something moves. Skin of one piece keeps its shape, so it
-/// cannot run into itself.
+/// Which piece each triangle and each box belongs to while something moves. Skin of one piece keeps its shape or stretches
+/// evenly, so it cannot run into itself.
 pub struct Pieces { pub faces: Vec<u64>, pub boxes: Vec<u64> }
 
-/// Numbers the stiff pieces of a short movement from one pose to another: bones that go the same way are one piece. The
-/// points are at `before` and `after` in the two poses.
-pub fn Skin.pieces(s: Skin, from: [Frame], before: [Vec3], to: [Frame], after: [Vec3]) -> Pieces {
-    let ways: Vec<Frame> = []
+/// Numbers the pieces of a short movement from one stance to another: bones that go and grow the same way are one piece. The
+/// points are at `before` and `after`.
+pub fn Skin.pieces(s: Skin, from: Stance, before: [Vec3], to: Stance, after: [Vec3]) -> Pieces {
+    let ways: Vec<[Vec3; 4]> = []
     let numbers: Vec<u64> = []
-    for b in 0..from.len() {
-        let way = from[b].way(to[b])
-        numbers.push(1 + (ways.find_index({ w => w.same_way(way) }) ?? b))
+    for b in 0..from.frames.len() {
+        let way = way_of(from, to, b)
+        numbers.push(1 + (ways.find_index({ w => same_way(w, way) }) ?? b))
         ways.push(way)
     }
     let points = [piece_of(p, numbers) for p in s.body.points]
     for c in s.body.creases {
         if numbers[c.joint] == numbers[c.parent] { continue }
         // In a movement this short the two ends tell which points it presses.
-        for i in c.pressed(from, before) { points[i] = BENDS }
-        for i in c.pressed(to, after) { points[i] = BENDS }
+        for i in c.pressed(from.frames, before) { points[i] = BENDS }
+        for i in c.pressed(to.frames, after) { points[i] = BENDS }
     }
     let faces: Vec<u64> = []
     for i in 0..s.body.corners.len() / 3 {
@@ -56,9 +72,21 @@ priv fn piece_of(p: SkinPoint, numbers: [u64]) -> u64 {
 /// Far below anything that moves the skin.
 priv const SAME: f64 = 0.000000001
 
-priv fn Frame.same_way(a: Frame, b: Frame) -> bool {
-    let (p, q) = (a.turn, b.turn)
-    a.at.minus(b.at).length() < SAME && (p.x - q.x).abs() + (p.y - q.y).abs() + (p.z - q.z).abs() + (p.w - q.w).abs() < SAME
+/// Where a bone takes the middle of the world and the ends of its three axes. That says all of a way that moves, turns and
+/// stretches evenly.
+priv fn way_of(from: Stance, to: Stance, bone: u64) -> [Vec3; 4] {
+    let (g, h) = (from.bones[bone].growth, to.bones[bone].growth)
+    let more = v3(h.x / g.x, h.y / g.y, h.z / g.z)
+    let (start, end) = (from.frames[bone], to.frames[bone])
+    let back = start.turn.back()
+    let ends: [Vec3; 4] = [v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)]
+    for i in 0..ends.len() { ends[i] = end.point(back.turn(ends[i].minus(start.at)).stretched(more)) }
+    ends
+}
+
+priv fn same_way(a: [Vec3; 4], b: [Vec3; 4]) -> bool {
+    for i in 0..a.len() { if a[i].minus(b[i]).length() >= SAME { return false } }
+    true
 }
 
 priv fn Tree.sorted(t: Tree, move faces: Vec<u64>) -> Pieces {
@@ -76,9 +104,9 @@ priv fn Tree.sorted(t: Tree, move faces: Vec<u64>) -> Pieces {
 
 /// Finds a place where the skin passes through itself.
 pub fn Skin.crossing(mut s: Skin, points: [Vec3]) -> Option<Meeting> {
-    let soft = Pieces { faces: Vec.filled(s.body.corners.len() / 3, BENDS), boxes: Vec.filled(s.tree.boxes.len(), BENDS) }
     s.tree.fit(s.body.corners, points, points)
-    s.first_meeting(soft, points, points, 0.0)
+    let all_bend = Pieces { faces: Vec.filled(s.body.corners.len() / 3, BENDS), boxes: Vec.filled(s.tree.boxes.len(), BENDS) }
+    s.first_meeting(all_bend, points, points, 0.0)
 }
 
 /// How much of the way two triangles can go before they come nearer than `keep`, looking no further than `far`.

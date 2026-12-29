@@ -1,6 +1,6 @@
 namespace limb
 
-/// A changed length goes on in steps this long, a turn in steps of one degree.
+/// While a measurement changes no point goes farther than this in a step; a turn goes on in steps of one degree.
 priv const STEP_METRES: f64 = 0.005
 
 /// Makes `to` the open project, as far as that is allowed. Every change an artist makes goes through here, so nothing that
@@ -31,7 +31,39 @@ pub fn Editor.wear(mut e: Editor, kind: u64, move body: Body) { e.skins[kind] = 
 pub fn Editor.can_show(e: Editor, kind: u64) -> bool { e.skins[kind].is_some() || e.skins.all({ s => s.is_none() }) }
 
 /// Where every point of the open body is.
-pub fn Editor.surface(e: Editor) -> Option<Vec<Vec3>> { if e.skins[e.doc.kind] is .Some(s) { .Some(s.body.posed(e.frames())) } else { .None } }
+pub fn Editor.surface(mut e: Editor) -> Option<Vec<Vec3>> {
+    let kind = e.doc.kind
+    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
+    let points = skin.posed(e.doc.stance(e.motions))
+    e.skins[kind] = .Some(move skin)
+    .Some(points)
+}
+
+/// From the crown to the lower sole in neutral. None without a surface.
+pub fn Editor.height(mut e: Editor) -> Option<f64> {
+    let kind = e.doc.kind
+    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
+    let bones = bones(kind, e.doc.shape)
+    let around = NOWHERE
+    for p in skin.posed(Stance { bones: bones.clone(), frames: world_frames(bones, [], []) }) { around = around.with(p) }
+    e.skins[kind] = .Some(move skin)
+    .Some(around.high.y - around.low.y)
+}
+
+/// Moves the whole character up or down until the lower sole is on the floor, as an undo step of its own. Nothing else ever
+/// does. False when it stands there already, or has no surface.
+pub fn Editor.place_on_floor(mut e: Editor) -> bool {
+    let points = e.surface() ?? return false
+    let .Some(skin) = e.skins[e.doc.kind] else { return false }
+    let bones = template(e.doc.kind)
+    let soles = [b.joint.starts_with("Ankle") || b.joint.contains("Toe") for b in bones]
+    let lowest = std.f64.INFINITY
+    for i in 0..points.len() { if soles[skin.body.points[i].main_bone()] { lowest = lesser(lowest, points[i].y) } }
+    if !lowest.is_finite() || lowest.abs() < TOUCH_METRES { return false }
+    let to = e.doc.clone()
+    to.lift -= lowest
+    e.go(move to) == .Free
+}
 
 /// Goes from `from` toward the open project until two parts would meet, and leaves the project there. Gives the bones that
 /// carry the two parts, or None when it arrived.
@@ -40,7 +72,7 @@ priv fn Editor.arrive(mut e: Editor, from: Doc) -> Option<(u64, u64)> {
     let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
     let to = e.doc.clone()
     let motions = e.motions.clone()
-    let meeting = skin.follow(steps_between(motions, from, to), { share => from.toward(to, share).frames(motions) })
+    let meeting = skin.follow(steps_between(motions, from, to), { share => from.toward(to, share).stance(motions) })
     let touching: Option<(u64, u64)> = .None
     if meeting is .Some(m) {
         e.doc = from.toward(to, m.share)
@@ -55,22 +87,28 @@ pub fn Editor.clash(mut e: Editor) -> Option<(u64, u64)> {
     let kind = e.doc.kind
     let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
     let touching: Option<(u64, u64)> = .None
-    if skin.crossing(skin.body.posed(e.frames())) is .Some(m) { touching = .Some(skin.bones_of(m)) }
+    if skin.crossing(skin.posed(e.doc.stance(e.motions))) is .Some(m) { touching = .Some(skin.bones_of(m)) }
     e.skins[kind] = .Some(move skin)
     touching
 }
 
-pub fn Doc.frames(d: Doc, motions: [Motion]) -> Vec<Frame> { world_frames(bones(d.kind, d.shape), motions, d.angles) }
+pub fn Doc.stance(d: Doc, motions: [Motion]) -> Stance {
+    let bones = bones(d.kind, d.shape)
+    let frames = [Frame { at: f.at.plus(v3(0.0, d.lift, 0.0)), turn: f.turn } for f in world_frames(bones, motions, d.angles)]
+    Stance { bones, frames }
+}
 
 /// The project a share of the way from `a` to `b`, for the same body.
 pub fn Doc.toward(a: Doc, b: Doc, share: f64) -> Doc {
     let between = b.clone()
     for i in 0..between.angles.len() { between.angles[i] = a.angles[i] + (b.angles[i] - a.angles[i]) * share }
+    between.lift = a.lift + (b.lift - a.lift) * share
     for i in 0..between.shape.len() { between.shape[i] = a.shape[i] + (b.shape[i] - a.shape[i]) * share }
     between
 }
 
-/// Enough steps that no bone turns more than one degree in any of them, all the joints it hangs from added up.
+/// Enough steps that no bone turns more than one degree in any of them, all the joints it hangs from added up, and no
+/// changed length moves a point by more than STEP_METRES. The size moves no part against another.
 priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
     let turned: Vec<f64> = []
     let most: f64 = 1.0
@@ -80,15 +118,18 @@ priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
         turned.push(degrees)
         most = greater(most, degrees)
     }
-    for i in 0..a.shape.len() { most = greater(most, (b.shape[i] - a.shape[i]).abs() / STEP_METRES) }
-    most.ceil().to_u64()
+    let controls = shape_controls(a.kind)
+    let metres: f64 = 0.0
+    for i in 0..controls.len() { if controls[i].id != SIZE { metres += (b.shape[i] - a.shape[i]).abs() } }
+    greater(most, metres / STEP_METRES).ceil().to_u64()
 }
 
 priv fn Skin.bones_of(s: Skin, m: Meeting) -> (u64, u64) { (s.bone_under(m.one), s.bone_under(m.other)) }
 
 /// The bone that carries most of a triangle's first corner.
-priv fn Skin.bone_under(s: Skin, triangle: u64) -> u64 {
-    let p = s.body.points[corners_of(s.body.corners, triangle)[0]]
+priv fn Skin.bone_under(s: Skin, triangle: u64) -> u64 { s.body.points[corners_of(s.body.corners, triangle)[0]].main_bone() }
+
+priv fn SkinPoint.main_bone(p: SkinPoint) -> u64 {
     let best: u64 = 0
     for k in 1..p.shares.len() { if p.shares[k] > p.shares[best] { best = k } }
     p.bones[best]

@@ -59,6 +59,8 @@ button:disabled, input:disabled { opacity: 0.42; cursor: default; }
 dialog h2 { margin: 0; font-size: 18px; }
 #panel h2 { margin: 0 0 6px; font-size: 16px; }
 #panel p { margin: 4px 0; }
+#panel .link { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+#panel .link[hidden] { display: none; }
 .movement { padding: 4px 8px; margin: 0 -8px; border-left: 3px solid transparent; }
 .movement.marked { border-left-color: #ffcf82; }
 .row { display: flex; align-items: center; gap: 8px; }

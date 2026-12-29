@@ -1,11 +1,12 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
 import { jointName } from './names'
-import { ADULT_LIMITS, LOCKED, NEEDS_EXTENDED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
+import { ADULT_LIMITS, hasSides, heightText, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
 const GAP_PIXELS = 16
+const UNITS: Record<string, string> = { '°': 'degrees', ' cm': 'centimetres', '%': 'percent' }
 
 const round = (value: number) => Number(value.toFixed(DECIMALS))
 
@@ -21,6 +22,9 @@ export function makePanel(panel: HTMLElement, session: Session) {
   const notice = make('p', { className: 'hint' }, UNVERIFIED)
   const locked = make('p', { className: 'hint' }, NEEDS_EXTENDED)
   const adults = make('p', { className: 'hint' }, ADULT_LIMITS)
+  const tall = make('p', { className: 'hint' })
+  const link = make('input', { type: 'checkbox' })
+  const linking = make('label', { className: 'link', title: LINK_HINT }, link, LINK_SIDES)
   /** After Escape the pointer may still hold the slider; its moves are ignored until the next press. */
   let ignoring = false
   /** The body as it was when the stop notice came up. Any other body, after Undo or an edit from elsewhere, ends the notice. */
@@ -28,7 +32,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
   const snapshot = () => JSON.stringify([editor.values(), editor.extended(), editor.body()])
 
   function ask(row: Row, shown: number, via: 'set' | 'edit') {
-    const applied = session[via](row.kind, row.index, shown / row.scale)
+    const applied = session[via](row.kind, row.index, shown / row.scale, link.checked)
     const value = applied && round(applied.value * row.scale)
     stoppedAt = snapshot()
     say(applied && value !== null ? stopText(row, applied, value) : '')
@@ -42,7 +46,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
   function makeRow(row: Row, use: (row: Row) => void) {
     const label = rowLabel(row)
     const slider = make('input', { type: 'range', step: String(STEP), ariaLabel: `${label} slider` })
-    const number = make('input', { type: 'number', step: String(STEP), ariaLabel: `${label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
+    const number = make('input', { type: 'number', step: String(STEP), ariaLabel: `${label} in ${UNITS[row.unit]}` })
     const reset = make('button', { type: 'button', ariaLabel: `Reset ${label.toLowerCase()}` }, 'Reset')
 
     slider.addEventListener('pointerdown', () => { ignoring = false })
@@ -82,7 +86,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
   function show(joint: string, rows: Row[], use: (row: Row) => void) {
     say('')
     inputs = rows.map(row => makeRow(row, use))
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, stop)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, stop)
     refresh()
   }
 
@@ -92,6 +96,9 @@ export function makePanel(panel: HTMLElement, session: Session) {
     adults.hidden = !editor.bodies[editor.body()]!.child || !inputs.some(({ row }) => row.kind === 'motion' && editor.motions[row.index]!.basis === 'Nasa')
     if (stop.textContent && stoppedAt !== snapshot()) say('')
     const extended = editor.extended()
+    linking.hidden = !inputs.some(({ row }) => hasSides(row))
+    tall.hidden = !inputs.some(({ row }) => row.id === 'size')
+    if (!tall.hidden) tall.textContent = heightText(editor.height())
     locked.hidden = extended || !inputs.some(({ row }) => row.badge)
     for (const { row, slider, number, reset, details } of inputs) {
       slider.disabled = number.disabled = reset.disabled = Boolean(row.badge) && !extended
@@ -118,7 +125,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
     /** What the panel says besides its numbers. */
     notes: () => [...panel.querySelectorAll<HTMLElement>('p.hint:not([hidden]), p.stop')].map(note => note.textContent).filter(Boolean),
     /** Marks the movement whose handle shows in the view. */
-    mark(row: Row) {
+    mark(row?: Row) {
       for (const input of inputs) input.group.classList.toggle('marked', input.row === row)
     },
     /** Puts the panel beside a joint, on the side away from its limb and the body when there is room, inside the stage. */

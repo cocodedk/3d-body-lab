@@ -50,11 +50,13 @@ test "a sound body is read, and a damaged one is refused with the place that is 
 test "an unposed body keeps its points, and a longer forearm stretches them evenly" {
     let body = read_body(NEUTRAL, good_body())?
     let e = Editor.new()
-    let still = body.posed(e.frames())
+    e.wear(NEUTRAL, body.clone())
+    let still = e.surface() ?? []
+    assert still.len() == body.points.len()
     for i in 0..still.len() { assert near(still[i], body.points[i].at) }
-    let _ = e.reshape(0, forearm_metres(NEUTRAL) * 1.1)
-    let long = body.posed(e.frames())
-    let down: Vec<f64> = [0.0, 0.015, 0.03, 0.015 + 0.015 * 127.0 / 255.0]
+    let _ = e.reshape(0, 0.33, false)
+    let long = e.surface() ?? []
+    let down: Vec<f64> = [0.0, 0.015, 0.03, 0.0225]
     for i in 0..long.len() { assert near(long[i], body.points[i].at.minus(v3(0.0, down[i], 0.0))) }
 }
 

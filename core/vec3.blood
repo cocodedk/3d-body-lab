@@ -9,6 +9,8 @@ pub fn v3(x: f64, y: f64, z: f64) -> Vec3 { Vec3 { x, y, z } }
 pub fn Vec3.plus(a: Vec3, b: Vec3) -> Vec3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
 pub fn Vec3.minus(a: Vec3, b: Vec3) -> Vec3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
 pub fn Vec3.times(a: Vec3, k: f64) -> Vec3 { v3(a.x * k, a.y * k, a.z * k) }
+/// Multiplied by its own number along each axis.
+pub fn Vec3.stretched(a: Vec3, by: Vec3) -> Vec3 { v3(a.x * by.x, a.y * by.y, a.z * by.z) }
 pub fn Vec3.dot(a: Vec3, b: Vec3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
 pub fn Vec3.length(a: Vec3) -> f64 { a.dot(a).sqrt() }
 /// The point a share of the way from `a` to `b`.

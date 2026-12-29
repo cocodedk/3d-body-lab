@@ -5,31 +5,18 @@ namespace limb
 /// A bone takes the turns of the joint it follows, normally its own. A helper bone spreads a twist along a limb: it takes
 /// only the first turn of another joint, whole or halved, and so adds no movement of its own.
 @derive(Eq, Show)
-pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3, pub follows: str, pub turns: u64, pub halved: bool }
+pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3, pub follows: str, pub turns: u64, pub halved: bool, pub growth: Vec3 }
+
+/// What a bone and its skin are multiplied by along each axis in neutral.
+pub const UNGROWN: Vec3 = Vec3 { x: 1.0, y: 1.0, z: 1.0 }
 
 /// A bone that takes every turn of its own joint.
 pub fn own_bone(joint: str, parent: Option<u64>, offset: Vec3) -> Bone {
-    Bone { joint: joint.clone(), parent, offset, follows: joint.clone(), turns: ALL_TURNS, halved: false }
+    Bone { joint: joint.clone(), parent, offset, follows: joint.clone(), turns: ALL_TURNS, halved: false, growth: UNGROWN }
 }
 
 pub const ALL_TURNS: u64 = 3
 pub const FIRST_TURN: u64 = 1
-
-/// The bones of one body for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
-pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
-    let all = template(kind)
-    for i in 0..SIDES.len() {
-        let side = SIDES[i]
-        stretch(mut all, "Wrist$side", shape[i])
-        stretch(mut all, "ForearmEnd$side", shape[i])
-        stretch(mut all, "ForearmMiddle$side", shape[i] * 0.5)
-    }
-    all
-}
-
-priv fn stretch(mut all: Vec<Bone>, joint: str, metres: f64) {
-    if bone_number(all, joint) is .Some(at) { all[at].offset = v3(0.0, 0.0 - metres, 0.0) }
-}
 
 /// Where a joint sits in the list.
 pub fn bone_number(bones: [Bone], joint: str) -> Option<u64> { bones.find_index({ b => b.joint == joint }) }

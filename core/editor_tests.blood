@@ -31,7 +31,7 @@ test "cancel restores the start and keeps redo; a new edit clears it" {
 test "a saved project opens the same" {
     let e = Editor.new()
     drag(mut e, [73.0])
-    let _longer = e.reshape(0, 0.33)
+    let _longer = e.reshape(0, 0.33, false)
     assert e.commit()
     let opened = Editor.new()
     opened.load(e.save())?
@@ -45,7 +45,7 @@ test "values at the end of a range survive saving" {
         let e = Editor.new()
         let elbow = e.movement("elbow-bend.R") ?? e.motions.len()
         let _bent = e.bend(elbow, degrees)
-        let _longer = e.reshape(0, metres)
+        let _longer = e.reshape(0, metres, false)
         assert e.doc.angles[elbow] == degrees && e.doc.shape[0] == metres
         let opened = Editor.new()
         opened.load(e.save())?
