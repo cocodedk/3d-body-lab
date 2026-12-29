@@ -42,3 +42,22 @@ test "a crease presses its own limb and the trunk it hangs from, not the finger 
     let .Some(c) = all.find_index({ c => c.joint == index }) else { assert false; return }
     assert all[c].squeezed.len() == 1 && all[c].squeezed[0].point == 0
 }
+
+priv fn on_one_bone(at: Vec3, bone: u64) -> SkinPoint { SkinPoint { at, bones: [bone, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0] } }
+
+test "a raised arm carries the armpit by half its turn and leaves the side of the chest where it is" {
+    let bones = template(NEUTRAL)
+    let rest = world_frames(bones, [], [])
+    let (chest, arm, middle) = (bone_number(bones, "Chest") ?? 0, bone_number(bones, "Shoulder.L") ?? 0, bone_number(bones, "ShoulderMiddle.L") ?? 0)
+    let shoulder = rest[arm].at
+    // The first point of each kind only gives the crease its reach.
+    let across = SkinPoint { at: shoulder.plus(v3(0.0, -0.08, 0.0)), bones: [chest, arm, 0, 0], shares: [0.5, 0.5, 0.0, 0.0] }
+    let points: Vec<SkinPoint> = [across, on_one_bone(shoulder.plus(v3(-0.05, -0.08, 0.0)), chest), on_one_bone(shoulder.plus(v3(0.0, -0.06, 0.0)), middle)]
+    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points) }
+    let e = Editor.new()
+    turn(mut e, "shoulder-side.L", -130.0)
+    let posed = body.posed(e.frames())
+    assert near(posed[1], points[1].at)
+    let turned = degrees_between(posed[2].minus(shoulder), v3(0.0, -1.0, 0.0), v3(0.0, 0.0, -1.0)).abs()
+    assert (turned - 65.0).abs() < 1.0 && (posed[2].minus(shoulder).length() - 0.06).abs() < 0.006
+}

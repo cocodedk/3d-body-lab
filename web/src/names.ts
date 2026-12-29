@@ -31,7 +31,7 @@ export function jointName(joint: string) {
 
 const PARTS: Record<string, string> = {
   Pelvis: 'hips', Spine: 'waist', Chest: 'chest', Neck: 'neck', Head: 'head', Eye: 'eye', Hip: 'thigh', Knee: 'lower leg', Ankle: 'foot',
-  Shoulder: 'upper arm', Elbow: 'forearm', ForearmMiddle: 'forearm', ForearmEnd: 'forearm', Wrist: 'hand', Thumb: 'thumb', BigToe: 'big toe',
+  Shoulder: 'upper arm', ShoulderMiddle: 'shoulder', Elbow: 'forearm', ForearmMiddle: 'forearm', ForearmEnd: 'forearm', Wrist: 'hand', Thumb: 'thumb', BigToe: 'big toe',
 }
 
 /** The part of the body that hangs from a bone, for use in a sentence. */

@@ -7,9 +7,9 @@ namespace limb
 @derive(Eq, Show)
 pub struct Crease { pub joint: u64, pub parent: u64, pub along: Vec3, pub reach: f64, pub squeezed: Vec<Squeezed> }
 
-/// One point near a crease: on which side it lies in neutral, how strongly it takes part, and its shares there.
+/// One point near a crease: on which side it lies in neutral, how strongly it takes part, and what it follows there.
 @derive(Eq, Show)
-pub struct Squeezed { pub point: u64, pub side: f64, pub amount: f64, pub own: [f64; 4] }
+pub struct Squeezed { pub point: u64, pub side: f64, pub amount: f64, pub bones: [u64; 4], pub own: [f64; 4] }
 
 priv const TRUNK: [str; 3] = ["Pelvis", "Spine", "Chest"]
 /// How far past the middle of the body the skin still takes part in the crease of a shoulder: one arm does not press the
@@ -56,13 +56,12 @@ priv fn crease(bones: [Bone], rest: [Frame], points: [SkinPoint], joint: u64) ->
     let taking_part = [beyond[b] || (from_trunk && (bones[b].in_trunk() || bones[b].parent == .Some(parent))) || bones[b].helps(parent) for b in 0..bones.len()]
     let up: Option<u64> = .Some(parent)
     while up is .Some(b) && !bones[b].in_trunk() { taking_part[b] = true; up = bones[b].parent }
+    // The helper bone in the joint belongs to both sides, half each.
+    let halfway = [b != joint && bones[b].turns == ALL_TURNS && bones[b].follows == bones[joint].joint && bones[b].parent == .Some(parent) for b in 0..bones.len()]
     let at = rest[joint].at
     let along = middle_child(bones, joint).unit()
-    let mixed: Vec<f64> = []
-    for p in points {
-        let share = share_of(p, beyond)
-        if share > MIXED_SHARE && share < 1.0 - MIXED_SHARE { mixed.push(p.at.minus(at).length()) }
-    }
+    let limb_shares = [share_of(p, beyond) + share_of(p, halfway) / 2.0 for p in points]
+    let mixed = [points[i].at.minus(at).length() for i in 0..points.len() if limb_shares[i] > MIXED_SHARE && limb_shares[i] < 1.0 - MIXED_SHARE]
     let farthest = if mixed.is_empty() { 0.0 } else { ascending(mixed)[((mixed.len() - 1).to_f64() * MOST_MIXED).to_u64()] }
     let reach = farthest * REACH
     let shoulder = bones[joint].joint.starts_with("Shoulder")
@@ -71,15 +70,21 @@ priv fn crease(bones: [Bone], rest: [Frame], points: [SkinPoint], joint: u64) ->
         let p = points[i]
         let away = p.at.minus(at)
         if away.length() >= reach * FADE { continue }
-        let outward = if !shoulder { 1.0 } else { smoothstep(if at.x > 0.0 { p.at.x } else { 0.0 - p.at.x }, 0.0 - MIDDLE_METRES, MIDDLE_METRES) }
-        let amount = outward * share_of(p, taking_part) * (1.0 - smoothstep(away.length(), reach, reach * FADE))
-        if amount == 0.0 { continue }
         let beyond_plane = away.dot(along) > 0.0
+        let amount = share_of(p, taking_part) * (1.0 - smoothstep(away.length(), reach, reach * FADE))
+        if shoulder {
+            amount *= smoothstep(if at.x > 0.0 { p.at.x } else { 0.0 - p.at.x }, 0.0 - MIDDLE_METRES, MIDDLE_METRES)
+            // The side of the chest hangs beside the arm, and takes part only as far as it follows the arm.
+            if beyond_plane { amount *= smoothstep(limb_shares[i], 0.0, 1.0) }
+        }
+        if amount == 0.0 { continue }
+        let own_bones = p.bones
+        for k in 0..own_bones.len() { if halfway[p.bones[k]] { own_bones[k] = if beyond_plane { joint } else { parent } } }
         let own: [f64; 4] = [0.0; 4]
         let sum = 0.0
-        for k in 0..own.len() { if beyond[p.bones[k]] == beyond_plane { sum += p.shares[k] } }
-        for k in 0..own.len() { if sum > 0.0 && beyond[p.bones[k]] == beyond_plane { own[k] = p.shares[k] / sum } }
-        squeezed.push(Squeezed { point: i, side: if beyond_plane { 1.0 } else { -1.0 }, amount, own })
+        for k in 0..own.len() { if beyond[own_bones[k]] == beyond_plane { sum += p.shares[k] } }
+        for k in 0..own.len() { if sum > 0.0 && beyond[own_bones[k]] == beyond_plane { own[k] = p.shares[k] / sum } }
+        squeezed.push(Squeezed { point: i, side: if beyond_plane { 1.0 } else { -1.0 }, amount, bones: own_bones, own })
     }
     Crease { joint, parent, along, reach, squeezed }
 }
@@ -124,7 +129,7 @@ pub fn Crease.squeeze(c: Crease, points: [SkinPoint], pose: [Frame], moves: [Fra
         let p = points[s.point]
         let at = posed[s.point]
         let inside = s.amount * bend * smoothstep(at.minus(middle).dot(inward), 0.0, c.reach * INSIDE)
-        if inside > 0.0 && s.own.any({ share => share > 0.0 }) { at = at.plus(carried(p, s.own, moves).minus(at).times(inside)) }
+        if inside > 0.0 && s.own.any({ share => share > 0.0 }) { at = at.plus(carried(p.at, s.bones, s.own, moves).minus(at).times(inside)) }
         let away = at.minus(middle).dot(normal) * s.side
         if away < soft {
             let kept = left + (soft - left) * std.f64.exp((away - soft) / (soft - left))
@@ -135,8 +140,8 @@ pub fn Crease.squeeze(c: Crease, points: [SkinPoint], pose: [Frame], moves: [Fra
 }
 
 /// Where a point goes when it follows its bones in these shares.
-pub fn carried(p: SkinPoint, shares: [f64; 4], moves: [Frame]) -> Vec3 {
+pub fn carried(point: Vec3, bones: [u64; 4], shares: [f64; 4], moves: [Frame]) -> Vec3 {
     let at = v3(0.0, 0.0, 0.0)
-    for k in 0..shares.len() { if shares[k] > 0.0 { at = at.plus(moves[p.bones[k]].point(p.at).times(shares[k])) } }
+    for k in 0..shares.len() { if shares[k] > 0.0 { at = at.plus(moves[bones[k]].point(point).times(shares[k])) } }
     at
 }

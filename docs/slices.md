@@ -112,7 +112,7 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ L12 | L05 A08 | Replay a dense synthetic fingertip sweep | Measure the [early contact workload](verification.md#continuous-interaction-checks) and record bottlenecks before mesh integration |
 | ☑ L06 | L12 E03 | Refit bounds and test the complete posed mesh | Compare with exhaustive small-mesh checks. Every finger, toe and moving region is included |
 | ☑ L07 | L06 | Gate rendering and history on verified motion | A delayed or failed check cannot publish a stale frame, undo entry or save |
-| ☐ L08 | L07 E15 | Compare the corrected render surface with collision geometry | Shape extremes and corrective peaks pass the surface cases in [contact tests](verification.md#contact-tests) |
+| ☑ L08 | L07 E15 | Compare the corrected render surface with collision geometry | Shape extremes and corrective peaks pass the surface cases in [contact tests](verification.md#contact-tests) |
 | ☐ L09 | L08 F08 | Check target drags, pins and shape changes together | Stop at the first obstruction. No alternate route, unrequested joint edit or silent release |
 | ☐ L10 | L09 G09 | Gate project load, recovery and migration | An intersecting saved pose cannot replace an open project |
 | ☐ L11 | L10 H16 H11 | Inspect decoded rigged and baked outputs | A safe source whose exported surface penetrates cannot be downloaded as a character |
@@ -139,8 +139,8 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ E11 | E10 | Add muscle and head shape controls | Neutral settings recover original surface |
 | ☑ E12 | E11 | Rebuild binds and reapply pose on edits | Bent elbows keep their angles while reshaping |
 | ☑ E19 | E12 | Calibrate each shape control | Step 4 of the base body workflow passes with recorded defaults, bounds and blocked combinations |
-| ☐ E14 | E19 | Review shoulder, elbow, hip and knee deformation | Extreme pose images identify folding and volume loss |
-| ☐ E15 | E14 | Add corrections for remaining failures or record a clean E14 review | Record approval of corrected views or the clean review |
+| ☑ E14 | E19 | Review shoulder, elbow, hip and knee deformation | Extreme pose images identify folding and volume loss |
+| ☑ E15 | E14 | Add corrections for remaining failures or record a clean E14 review | Record approval of corrected views or the clean review |
 
 ## F Posing workflow
 

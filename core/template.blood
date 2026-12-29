@@ -57,6 +57,9 @@ pub fn template(kind: u64) -> Vec<Bone> {
         bones.push(bone)
     }
     for side in SIDES {
+        // It lies in the shoulder joint and carries the skin between chest and upper arm.
+        let shoulder = numbers.get("Shoulder$side") ?? 0
+        bones.push(Bone { joint: "ShoulderMiddle$side", halved: true, ..bones[shoulder].clone() })
         let parent: Option<u64> = .Some(numbers.get("Elbow$side") ?? 0)
         for (name, halved) in [("ForearmMiddle", true), ("ForearmEnd", false)] {
             let offset = (places.get("Wrist$side") ?? v3(std.f64.NAN, 0.0, 0.0)).times(if halved { 0.5 } else { 1.0 })
