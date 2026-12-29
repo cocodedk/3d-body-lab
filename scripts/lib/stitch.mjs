@@ -1,0 +1,41 @@
+// Closes the gap between two pieces of skin with a band of triangles, so they become one closed surface.
+export const distance = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]))
+
+/** Every edge of every face as [start, end], in the direction its face goes around. */
+export const edgesOf = faces => faces.flatMap(face => face.map((start, i) => [start, face[(i + 1) % face.length]]))
+
+/** The points around each opening, in the order of its faces: the edges that only one face uses. */
+export function openings(faces) {
+  const edges = edgesOf(faces)
+  const known = new Set(edges.map(String))
+  const next = new Map(edges.filter(([start, end]) => !known.has(String([end, start]))))
+  const found = []
+  while (next.size) {
+    const ring = []
+    for (let at = next.keys().next().value; next.has(at);) {
+      ring.push(at)
+      const to = next.get(at)
+      next.delete(at)
+      at = to
+    }
+    found.push(ring)
+  }
+  return found
+}
+
+/** The band from one opening to the one across from it. Seen from outside they run opposite ways. */
+export function stitch(one, across, placeOf) {
+  const gap = (a, b) => distance(placeOf(a), placeOf(b))
+  const first = one[0]
+  const start = across.reduce((best, point, i) => (gap(first, point) < gap(first, across[best]) ? i : best), 0)
+  const other = across.map((_, i) => across[(start - i + across.length) % across.length])
+  const band = []
+  let [i, j] = [0, 0]
+  while (i < one.length || j < other.length) {
+    const [a, b] = [one[i % one.length], other[j % other.length]]
+    const [nextA, nextB] = [one[(i + 1) % one.length], other[(j + 1) % other.length]]
+    if (j === other.length || (i < one.length && gap(nextA, b) <= gap(a, nextB))) { band.push([nextA, a, b]); i++ }
+    else { band.push([b, nextB, a]); j++ }
+  }
+  return band
+}

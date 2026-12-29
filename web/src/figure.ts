@@ -3,7 +3,15 @@ import * as THREE from 'three'
 import { BODY_ROW, type Bodies } from './body'
 import type { Editor } from './editor'
 
-const COLOURS = { skin: 0xd8c3b0, eye: 0xf4f2ec, suit: 0x4d6b78, bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
+const COLOURS = { bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
+// In the order of the parts of a body: skin, white, iris, pupil, suit.
+const PARTS = [
+  { color: 0xd8c3b0, roughness: 0.75 },
+  { color: 0xf4f2ec, roughness: 0.3 },
+  { color: 0x5b7f95, roughness: 0.3 },
+  { color: 0x0c0f12, roughness: 0.2 },
+  { color: 0x4d6b78, roughness: 0.85 },
+]
 const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
@@ -14,8 +22,7 @@ const matrixOf = (frame: number[], to = new THREE.Matrix4()) =>
 
 export function makeFigure(editor: Editor, bodies: Bodies) {
   const group = new THREE.Group()
-  // In the order of the parts of a body: skin, eyes, suit.
-  const materials = ([[COLOURS.skin, 0.75], [COLOURS.eye, 0.3], [COLOURS.suit, 0.85]] as const).map(([color, roughness]) => new THREE.MeshStandardMaterial({ color, roughness }))
+  const materials = PARTS.map(look => new THREE.MeshStandardMaterial(look))
   const bones = editor.frames().map(() => {
     const bone = new THREE.Bone()
     // The core gives world frames, so three.js must not work them out again.

@@ -80,3 +80,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | E01 | assets/body-source.json: MakeHuman hm08, CC0, read from its own license file and header on 2026-12-29, checksum compared; closed, mirrored, one piece |
 | E16 | web/public/bodies/neutral.bin, made by scripts/build-body.mjs from the mesh and the weights in assets/body-source.json: 13,380 skin points and two eyes; separate fingers and toes, eyelids and sockets, seen close up in Chrome |
 | E17 | docs/body.md says how each joint is carried over. The core refuses a body whose joints are more than 2 micrometres from the skeleton. Crown at 1.76 m, soles at 0, no hand or arm point inside hips or thighs |
+| M03 | scripts/lib/audit-body.mjs runs in npm run body: in all five bodies both eyeballs stay at least 0.3 mm clear of lids and sockets, with the centres fixed; a ball keeps that at every angle. Seen close up in Chrome at rest and at the ends of the range |
+| E18 | The audit finds no hole, no flat and no crossing triangle in any body; assets/body-order.json freezes the order by SHA-256 and the build refuses another; views in docs/views/neutral.webp. Two exceptions are named in docs/body.md |
+| E02 | core/skin_tests.blood: an unposed body keeps its points |
+| E03 | The core refuses a body when the four shares of a point do not add up to exactly 255; all five files read back with at most four joints a point |

@@ -4,7 +4,7 @@ import type { Wasm } from './wasm'
 
 /** Numbers in a row of `points`: place, four bones, their four shares. */
 export const BODY_ROW = 11
-const SIZES = 4
+const SIZES = 6
 
 function openBody({ core, lend, read }: Wasm, kind: number, file: Uint8Array) {
   let handle = 0n
@@ -17,7 +17,7 @@ function openBody({ core, lend, read }: Wasm, kind: number, file: Uint8Array) {
     points: lend(Float32Array, points * BODY_ROW, at => { core.studio_body_points(handle, at, points * BODY_ROW) }),
     /** Three for each triangle, one part after the other. */
     corners: lend(Uint32Array, corners, at => { core.studio_body_corners(handle, at, corners) }),
-    /** How many corners the skin, the eyes and the suit have. */
+    /** How many corners the skin, the white, the iris and the pupil of the eyes, and the suit have. */
     parts,
   }
   core.studio_close_body(handle)
