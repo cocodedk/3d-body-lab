@@ -20,6 +20,8 @@ export type Touching = [string, string]
  * bones of two parts that touch: a drag stops there, and any other change is blocked and changes nothing. */
 export interface Stop { stop: 'low' | 'free' | 'high' | 'pose' | 'locked' | 'touch' | 'blocked'; rule?: string; touching?: Touching }
 export interface Applied extends Stop { value: number }
+/** `short` is how far a hand or a foot stays from where it was asked to go, in metres. */
+export interface Led extends Stop { short: number }
 export interface Mirrored extends Stop { shortened: number[] }
 
 const FRAME_VALUES = 7
@@ -52,6 +54,14 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     lend(Uint8Array, bytes.length, address => { answer = ask(address, bytes.length) }, bytes)
     return answer
   }
+  /** Lends lists of numbers to the core and reads the numbers it answers with; null when it refuses. */
+  function ask(lists: number[][], count: number, use: (addresses: number[], out: number, count: number) => number, lent: number[] = []): number[] | null {
+    const [list, ...rest] = lists
+    if (!list) return read(count, (out, room) => use(lent, out, room))
+    let answer: number[] | null = null
+    lend(Float64Array, list.length, address => { answer = ask(rest, count, use, [...lent, address]) }, list)
+    return answer
+  }
   const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
 
   return {
@@ -77,6 +87,15 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     extended: () => core.studio_extended(handle) === OK,
     /** Opens or locks them. Locking takes every movement that uses one back to zero. */
     chooseRanges: (extended: boolean) => stopped(read(STOP_VALUES, (out, count) => core.studio_choose_ranges(handle, Number(extended), out, count))!, catalogue),
+    /** Takes the wrist or the ankle to a place in the world; the limb follows. */
+    lead(joint: string, target: number[]): Led | null {
+      const bone = catalogue.bones.findIndex(known => known.joint === joint)
+      const numbers = ask([target], STOP_VALUES + 1, ([at = 0], out, count) => core.studio_lead(handle, bone, at, PLACE_VALUES, out, count))
+      return numbers && { ...stopped(numbers, catalogue), short: numbers[STOP_VALUES]! }
+    },
+    /** Where a pointer takes the point it drags. */
+    dragPoint: (ray: number[], through: number[]) =>
+      ask([ray, through], PLACE_VALUES, ([from = 0, held = 0], out, count) => core.studio_drag_point(from, RAY_VALUES, held, PLACE_VALUES, out, count)),
     /** Gives each side the pose of the other. `shortened` are the movements that go less far to the other side. */
     mirror() {
       const [code = 0, first = 0, second = 0, count = 0, ...motions] = read(STOP_VALUES + 1 + catalogue.motions.length, (out, room) => core.studio_mirror(handle, out, room))!
@@ -123,22 +142,12 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     surface: (points: number) => lend(Float32Array, points * PLACE_VALUES, at => { core.studio_surface(handle, at, points * PLACE_VALUES) }),
     /** The joints whose skin shows along lines of sight, six numbers each; what the first line meets comes first. */
     pick(lines: number[]) {
-      let found: number[] | null = null
-      lend(Float64Array, lines.length, address => {
-        found = read(1 + lines.length / RAY_VALUES, (out, count) => core.studio_pick(handle, address, lines.length, out, count))
-      }, lines)
-      const [count = 0, ...bones] = (found as number[] | null) ?? []
+      const [count = 0, ...bones] = ask([lines], 1 + lines.length / RAY_VALUES, ([at = 0], out, room) => core.studio_pick(handle, at, lines.length, out, room)) ?? []
       return bones.slice(0, count).map(bone => catalogue.bones[bone]!.joint)
     },
     /** The degrees a pointer ray asks for, or null when it runs along the plane the joint turns in. */
-    point(motion: number, eye: number[], toward: number[], previous: number) {
-      let degrees: number[] | null = null
-      const ray = [...eye, ...toward]
-      lend(Float64Array, ray.length, address => {
-        degrees = read(1, (out, count) => core.studio_point(handle, motion, address, ray.length, previous, out, count))
-      }, ray)
-      return (degrees as number[] | null)?.[0] ?? null
-    },
+    point: (motion: number, eye: number[], toward: number[], previous: number) =>
+      ask([[...eye, ...toward]], 1, ([at = 0], out, count) => core.studio_point(handle, motion, at, RAY_VALUES, previous, out, count))?.[0] ?? null,
     /** Points along the allowed range of a movement, then the point for its current angle. */
     arc(motion: number, radius: number, steps: number) {
       return read((steps + 2) * PLACE_VALUES, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []

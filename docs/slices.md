@@ -151,10 +151,10 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ F13 | F10 | Add the [selected-part controls](studio.md#controls-within-reach) and overlap chooser | On the Extended fixture find a hidden fingertip by name and bend it without settings or camera movement |
 | ☑ F02 | F13 | Add keyboard stepping and reset | All enabled axes are usable without a pointer and locked axes explain why |
 | ☑ F03 | F02 | Add pose mirror | Double mirror restores a pose within shared bounds and reports asymmetric clipping outside them |
-| ☐ F04 | F03 | Offer Move target for one arm | Show affected joints before the first drag. Reach a clear wrist target within 5 mm |
-| ☐ F05 | F04 | Add elbow pole and singularity handling | Straightening produces no sudden flip |
-| ☐ F06 | F05 | Constrain each solver iteration | Unreachable goal shows residual and keeps valid angles |
-| ☐ F07 | F06 | Extend to second arm and both legs | Four targets move independently by keyboard and pointer |
+| ☑ F04 | F03 | Offer Move target for one arm | Show affected joints before the first drag. Reach a clear wrist target within 5 mm |
+| ☑ F05 | F04 | Add elbow pole and singularity handling | Straightening produces no sudden flip |
+| ☑ F06 | F05 | Constrain each solver iteration | Unreachable goal shows residual and keeps valid angles |
+| ☑ F07 | F06 | Extend to second arm and both legs | Four targets move independently by keyboard and pointer |
 | ☐ F08 | F07 | Pin hands and feet during reshape | Reachable pins hold. Stop before a pinned target would be missed by over 5 mm |
 | ☐ F14 | F08 | Resolve manual edits on [pinned chains](studio.md#pinned-limbs) | Release and apply affects only named pins. Cancel and invalid edits preserve every pin |
 | ☐ F09 | L09 F14 | Explain a stop beside the active control | Name both touching parts, distinguish limits from pins and contact, and offer a hint without changing the pose |

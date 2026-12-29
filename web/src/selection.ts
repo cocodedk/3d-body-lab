@@ -1,6 +1,7 @@
 // Which joint the panel belongs to, and which of its movements the arc and the handle show. Choosing one never changes the body or the camera.
 import { NO_MOVEMENT, type Figure } from './figure'
 import type { Panel } from './panel'
+import type { Place } from './place'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
 import { jointName, regionOf } from './names'
@@ -11,7 +12,7 @@ const WHOLE_BODY = 'Pelvis'
 
 interface Parts { list: HTMLSelectElement; find: HTMLInputElement; nothing: HTMLElement }
 
-export function makeSelection({ list, find, nothing }: Parts, rows: Row[], session: Session, figure: Figure, panel: Panel, redraw: () => void) {
+export function makeSelection({ list, find, nothing }: Parts, rows: Row[], session: Session, figure: Figure, panel: Panel, place: Place, redraw: () => void) {
   const movements = rows.filter(row => row.kind === 'motion')
   const joints = [...new Set([WHOLE_BODY, ...rows.map(row => row.joint)])]
   let selected = FIRST_JOINT
@@ -46,8 +47,9 @@ export function makeSelection({ list, find, nothing }: Parts, rows: Row[], sessi
     // A turn of the upper arm swings the bent forearm, so an artist looks for it at the elbow too.
     const swing = joint.replace('Elbow', 'shoulder-turn')
     selected = joint
+    place.show(joint)
     list.value = joint
-    panel.show(joint, rows.filter(row => row.joint === joint || row.id === swing), alsoHere([joint, ...others]), use)
+    panel.show(joint, rows.filter(row => row.joint === joint || row.id === swing), [alsoHere([joint, ...others]), place.element], use)
     give(movements.find(row => row.joint === joint))
   }
 

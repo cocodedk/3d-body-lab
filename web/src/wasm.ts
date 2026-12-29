@@ -17,6 +17,8 @@ export interface Exports extends WebAssembly.Exports {
   studio_can_redo(handle: bigint): number
   studio_extended(handle: bigint): number
   studio_choose_ranges(handle: bigint, extended: number, out: number, count: number): number
+  studio_lead(handle: bigint, bone: number, target: number, targetCount: number, out: number, count: number): number
+  studio_drag_point(ray: number, rayCount: number, through: number, throughCount: number, out: number, count: number): number
   studio_mirror(handle: bigint, out: number, count: number): number
   studio_needs_extended(handle: bigint, motion: number): number
   studio_body(handle: bigint): number

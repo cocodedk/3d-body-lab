@@ -12,6 +12,7 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `describe_body`: lists every movement and measurement with its value, range and unit, and the height of the body.
 - `set_value`: bends a joint or changes a measurement as one undoable edit. When two parts of the body would touch on the way, nothing changes and the answer names them. Send `linked` as true to change both sides by the same amount; the eyes are left out.
 - `place_on_floor`: moves the whole body up or down until its lower foot stands on the floor, as one undoable edit.
+- `move_to`: moves a hand or a foot to a place in centimetres, and the limb follows, as one undoable edit.
 - `mirror_pose`: gives each side of the body the pose of the other side, as one undoable edit.
 - `undo`, `redo`: take back or repeat the last edit.
 - `set_view`: turns the camera to the front, side or back.
