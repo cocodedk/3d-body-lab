@@ -15,7 +15,7 @@ export const NEEDS_EXTENDED = 'Locked, because NASA gives no range for this. To 
 export const UNVERIFIED = 'Each of these limits is checked on its own. How far they go together is not verified.'
 /** What a joint cannot do yet, and why. */
 export const LOCKED: Record<string, string> = {
-  Neck: 'Forward and back is locked, because the source gives two ranges that contradict each other.',
+  Neck: "Forward and back is locked, because NASA's table gives two ranges that contradict each other.",
 }
 const CENTIMETRES = 100
 
