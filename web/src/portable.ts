@@ -4,16 +4,22 @@ import { OK, type Wasm } from './wasm.ts'
 /** Why the core refuses a project file: it answers -1, -2 or -3. */
 export const FILE_PROBLEMS = ['other', 'large', 'damaged'] as const
 export type FileProblem = (typeof FILE_PROBLEMS)[number]
-/** One moment of a GLB file on the open body. `off` are the joints that are not quite where the file has them; `problem` says
+/** One moment of a GLB file on the open body. `names` are the joints of the file, and `pairs` say which of them are ours. `off` are the joints that are not quite where the file has them; `problem` says
  * why it has no pose for this body; some name the joint or the extension that is about. */
 export interface PoseSeen {
   clips: { name: string; seconds: number }[]
+  names: string[]
+  pairs: { joint: string; to: number | null }[]
+  /** True for a file of this studio: then there is nothing to check about the joints. */
+  ours: boolean
   off: { joint: string; degrees: number }[]
   problem: PoseProblem | Partial<Record<PoseProblem, { about: string }>> | null
 }
-export type PoseProblem = 'NotGlb' | 'TooLarge' | 'Damaged' | 'NotAlone' | 'NeedsMore' | 'NoSkeleton' | 'MissingJoint' | 'OtherRest' | 'ChooseClip' | 'NoSuchClip' | 'BadTime'
-/** What the core takes for no clip. */
-export const NO_CLIP = -1
+export type PoseProblem = 'NotGlb' | 'TooLarge' | 'Damaged' | 'NotAlone' | 'NeedsMore' | 'NoSkeleton' | 'MissingJoint' | 'ChooseClip' | 'NoSuchClip' | 'BadTime'
+/** Which moment of a file is meant. `clip` is null while none is chosen; without `fingers` ours stay as they are. */
+export interface Moment { clip: number | null; seconds: number; fingers: boolean }
+/** What the core takes for no clip and for no joint. */
+export const NONE = -1
 /** What `load` answers when the project is open. */
 export const LOADED = 'opened'
 /** What the core answers when a saved body passes through itself. */
@@ -35,10 +41,12 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
       if (!opened) throw Error('No room for that file')
       return opened
     },
+    /** Gives one of `pairs` another joint of the file, or none. */
+    pairJoint: (file: bigint, pair: number, to: number | null) => core.studio_pair_joint(file, pair, to ?? NONE) === OK,
     closePoseFile: core.studio_close_pose_file,
-    /** Shows one moment of it and changes nothing. `clip` is null while none is chosen. */
-    seePose: (file: bigint, clip: number | null, seconds: number): PoseSeen =>
-      JSON.parse(readText((out, bytes) => core.studio_see_pose(handle, file, clip ?? NO_CLIP, seconds, out, bytes))),
+    /** Shows one moment of it and changes nothing. */
+    seePose: (file: bigint, { clip, seconds, fingers }: Moment = { clip: null, seconds: 0, fingers: true }): PoseSeen =>
+      JSON.parse(readText((out, bytes) => core.studio_see_pose(handle, file, clip ?? NONE, seconds, Number(fingers), out, bytes))),
     /** What is in a project file, or why it is refused. Nothing is opened. */
     unpack(file: Uint8Array): { text: string; surface: Uint8Array } | { problem: FileProblem } {
       const [text, surface] = send(file, (at, length) => [0, 1].map(which => readBytes((out, bytes) => core.studio_unpack(at, length, which, out, bytes))))

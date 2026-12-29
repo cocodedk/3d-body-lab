@@ -1,5 +1,7 @@
 namespace limb
 
+priv fn at(clip: Option<u64>, seconds: f64) -> Moment { Moment { clip, seconds, fingers: true } }
+
 /// What a file says about a pose of ours.
 priv fn turns_of(e: Editor, angles: [f64]) -> Vec<(str, Quat)> {
     let bones = template(NEUTRAL)
@@ -58,41 +60,29 @@ test "a pose from a file is one undo step, and nothing changes when parts would 
     assert e.take_pose(angles) is .Blocked { .. } && e.doc == before
 }
 
-test "a file of another body is ours, one with other names or another rest is not" {
-    let e = dressed()
-    let file = read_glb(e.rigged_glb() ?? [])?
-    for kind in 0..BODIES.len() { file.check_ours(template(kind))? }
-    let node = node_called(file, "Elbow.L")
-    let elbow = file.joints.find_index({ j => j.node == node }) ?? 0
-    file.joints[elbow].at = file.joints[elbow].at.plus(v3(0.3, 0.3, 0.0))
-    assert (try file.check_ours(template(NEUTRAL))).err() == .Some(.OtherRest { about: "Elbow.L" })
-    file.nodes[node].name = "elbow_l"
-    assert (try file.check_ours(template(NEUTRAL))).err() == .Some(.MissingJoint { about: "Elbow.L" })
-}
-
 test "a pose of our own file opens as it was, and a file without one changes nothing" {
     let e = dressed()
     turn(mut e, "elbow-bend.L", 30.0)
     turn(mut e, "neck-turn", 40.0)
     let (file, other) = (try read_glb(e.rigged_glb() ?? []), Editor.new())
-    assert other.open_pose(file, .None, 0.0) == .Some(.Free) && other.doc.angles == e.doc.angles
+    assert other.open_pose(file, at(.None, 0.0)) == .Some(.Free) && other.doc.angles == e.doc.angles
     let before = other.doc.clone()
-    assert other.open_pose(try read_glb(std.bytes.of_str("a letter")), .None, 0.0) == .None && other.doc == before
+    assert other.open_pose(try read_glb(std.bytes.of_str("a letter")), at(.None, 0.0)) == .None && other.doc == before
 }
 
 test "a clip is chosen when there are several, and a time outside it is refused" {
     let e = dressed()
     let file = read_glb(e.rigged_glb() ?? [])?
-    for seconds in [-0.01f64, 0.04, 0.0 / 0.0] { assert (try e.pose_at(file, .None, seconds)).err() == .Some(.BadTime) }
-    assert (try e.pose_at(file, .None, 1.0 / 30.0)).is_ok()
-    assert (try e.pose_at(file, .Some(1), 0.0)).err() == .Some(.NoSuchClip)
+    for seconds in [-0.01f64, 0.04, 0.0 / 0.0] { assert (try e.pose_at(file, at(.None, seconds))).err() == .Some(.BadTime) }
+    assert (try e.pose_at(file, at(.None, 1.0 / 30.0))).is_ok()
+    assert (try e.pose_at(file, at(.Some(1), 0.0))).err() == .Some(.NoSuchClip)
     file.clips.push(ClipIn { name: "LimbPose", seconds: 2.0, tracks: [] })
-    assert (try e.pose_at(file, .None, 0.0)).err() == .Some(.ChooseClip)
-    assert (try e.pose_at(file, .Some(1), 1.5)).is_ok()
+    assert (try e.pose_at(file, at(.None, 0.0))).err() == .Some(.ChooseClip)
+    assert (try e.pose_at(file, at(.Some(1), 1.5))).is_ok()
     file.clips = []
-    assert (try e.pose_at(file, .None, 0.0)).is_ok()
+    assert (try e.pose_at(file, at(.None, 0.0))).is_ok()
     file.joints = []
-    assert (try e.pose_at(file, .None, 0.0)).err() == .Some(.NoSkeleton)
+    assert (try e.pose_at(file, at(.None, 0.0))).err() == .Some(.NoSkeleton)
 }
 
 test "left and right stay apart when the file lists its nodes the other way round" {
@@ -105,7 +95,7 @@ test "left and right stay apart when the file lists its nodes the other way roun
         let n = file.nodes[last - i]
         nodes.push(NodeIn { name: n.name.clone(), parent: if n.parent is .Some(p) { .Some(last - p) } else { .None }, turn: n.turn })
     }
-    let other = PoseFile { nodes, joints: [JointIn { node: last - j.node, back: j.back, at: j.at } for j in file.joints], clips: [] }
+    let other = PoseFile { nodes, joints: [JointIn { node: last - j.node, back: j.back, at: j.at } for j in file.joints], clips: [], pairs: file.pairs, ours: file.ours }
     for clip in file.clips { other.clips.push(ClipIn { name: clip.name.clone(), seconds: clip.seconds, tracks: [Track { node: last - t.node, between: t.between, seconds: t.seconds.clone(), turns: t.turns.clone() } for t in clip.tracks] }) }
     assert e.fit(other.turns_at(template(NEUTRAL), .Some(0), 0.0)).angles == e.doc.angles
 }
@@ -125,4 +115,14 @@ test "a joint the studio cannot turn is named, and a joint of another program be
     let fitted = e.fit(file.turns_at(template(NEUTRAL), .None, 0.0))
     assert (fitted.angles[e.movement("elbow-bend.L") ?? 0] - 40.0).abs() < 0.01
     assert fitted.off.len() == 1 && fitted.off[0].joint == "Pelvis" && (fitted.off[0].degrees - 20.0).abs() < 0.001
+}
+
+test "without the fingers ours stay as they are, and the rest comes from the file" {
+    let (e, other) = (dressed(), extended())
+    turn(mut e, "index-base-bend.L", 40.0)
+    turn(mut e, "neck-turn", 30.0)
+    turn(mut other, "index-middle-bend.L", 20.0)
+    let fitted = other.pose_at(read_glb(e.rigged_glb() ?? [])?, Moment { clip: .None, seconds: 0.0, fingers: false })?
+    let angle = [fitted.angles[other.movement(id) ?? 0] for id in ["index-base-bend.L", "index-middle-bend.L", "neck-turn"]]
+    assert angle[0] == 0.0 && angle[1] == 20.0 && (angle[2] - 30.0).abs() < 0.01
 }

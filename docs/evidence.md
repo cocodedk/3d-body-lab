@@ -145,3 +145,6 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | H17 | On the page: 0.5 s is frame 15 at 30 and frame 30 at 60, the rate never moves the time, and the last key is reached |
 | H18 | core/exchange/glb_in_tests.blood: straight, step and curve tracks at the numbers of docs/verification.md; Blender's 0 to 100° bend gives 50° at half |
 | H06 | core/exchange/fit_tests.blood: a file with its nodes in reverse order gives the same left and right; Blender's own order too |
+| H07 | core/exchange/align_tests.blood: Mixamo names, arms resting straight out and the character lying down give back a known pose within 0.01°; two real Mixamo characters match three.js (#86) |
+| H08 | The dialog names each joint and the degrees it misses before Take: 150° at the elbow stops at 130°, 20° named (#84) |
+| H19 | core/exchange/fit_tests.blood: a touching pose changes nothing; on the page one Undo takes a pose back and Cancel changes nothing (#84) |

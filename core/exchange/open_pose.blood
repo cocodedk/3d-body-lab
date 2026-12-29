@@ -1,43 +1,58 @@
 namespace limb
 
-/// What the page shows about a pose in a file before an artist takes it: the clips, the joints that are not quite where the
-/// file has them, and why there is no pose when there is none.
+/// What the page shows about a pose in a file before an artist takes it: the clips, the names of its joints, which of them are
+/// ours and whether the file itself is, the joints that are not quite where the file has them, and why there is no pose when there is none.
 @derive(std.Json)
-pub struct PoseSeen { clips: Vec<ClipSeen>, off: Vec<JointOff>, problem: Option<BadPose> }
+pub struct PoseSeen { clips: Vec<ClipSeen>, names: Vec<str>, pairs: Vec<Link>, ours: bool, off: Vec<JointOff>, problem: Option<BadPose> }
+
+/// Which moment of a file is meant. Without `fingers` ours stay as they are.
+@derive(Copy, Eq, Show)
+pub struct Moment { pub clip: Option<u64>, pub seconds: f64, pub fingers: bool }
 
 @derive(std.Json)
 priv struct ClipSeen { name: str, seconds: f64 }
 
 /// One moment of a file on the open body. A file with several clips needs one chosen, and without any clip it is the pose the
 /// file shows by itself. A time outside the clip is refused, never moved.
-pub fn Editor.pose_at(e: Editor, read: PoseFile, clip: Option<u64>, seconds: f64) -> Fitted fails { BadPose } {
+pub fn Editor.pose_at(e: Editor, read: PoseFile, moment: Moment) -> Fitted fails { BadPose } {
+    let Moment { clip, seconds, fingers } = moment
     let bones = template(e.doc.kind)
-    read.check_ours(bones)?
+    if read.joints.is_empty() { fail .NoSkeleton }
+    for main in main_joints() { if read.partner(main).is_none() { fail .MissingJoint { about: main.clone() } } }
     if clip.is_none() && read.clips.len() > 1 { fail .ChooseClip }
     let chosen: Option<u64> = if clip.is_none() && !read.clips.is_empty() { .Some(0) } else { clip }
     if chosen is .Some(c) {
         if c >= read.clips.len() { fail .NoSuchClip }
         if !(seconds >= 0.0 && seconds <= read.clips[c].seconds) { fail .BadTime }
     }
-    e.fit(read.turns_at(bones, chosen, seconds))
+    let fitted = e.fit(read.turns_at(bones, chosen, seconds))
+    if !fingers {
+        for i in 0..e.motions.len() { if is_finger(e.motions[i].joint) { fitted.angles[i] = e.doc.angles[i] } }
+        fitted.off = [off.clone() for off in fitted.off if !is_finger(off.joint)]
+    }
+    fitted
 }
 
 /// Shows one moment of a file, or why it could not be read, on the open body. Nothing changes.
-pub fn Editor.see_pose(e: Editor, file: Result<PoseFile, BadPose>, clip: Option<u64>, seconds: f64) -> PoseSeen {
+pub fn Editor.see_pose(e: Editor, file: Result<PoseFile, BadPose>, moment: Moment) -> PoseSeen {
     let read = match file {
         .Ok(f) => f
-        .Err(why) => return PoseSeen { clips: [], off: [], problem: .Some(why.clone()) }
+        .Err(why) => return PoseSeen { clips: [], names: [], pairs: [], ours: false, off: [], problem: .Some(why.clone()) }
     }
     let clips = [ClipSeen { name: c.name.clone(), seconds: c.seconds } for c in read.clips]
-    match try e.pose_at(read, clip, seconds) {
-        .Ok(fitted) => PoseSeen { clips, off: fitted.off, problem: .None }
-        .Err(why) => PoseSeen { clips, off: [], problem: .Some(why) }
+    let names = [read.nodes[j.node].name.clone() for j in read.joints]
+    let pairs = [Link { joint: joint.clone(), to: read.partner(joint) } for joint in asked_joints()]
+    let seen = PoseSeen { clips, names, pairs, ours: read.ours, off: [], problem: .None }
+    match try e.pose_at(read, moment) {
+        .Ok(fitted) => seen.off = fitted.off
+        .Err(why) => seen.problem = .Some(why)
     }
+    seen
 }
 
 /// Puts the open body in the pose of that moment, and says what stopped it. None when the file has no pose for it.
-pub fn Editor.open_pose(mut e: Editor, file: Result<PoseFile, BadPose>, clip: Option<u64>, seconds: f64) -> Option<Stop> {
+pub fn Editor.open_pose(mut e: Editor, file: Result<PoseFile, BadPose>, moment: Moment) -> Option<Stop> {
     let .Ok(read) = file else { return .None }
-    let fitted = (try e.pose_at(read, clip, seconds)).ok() ?? return .None
+    let fitted = (try e.pose_at(read, moment)).ok() ?? return .None
     .Some(e.take_pose(fitted.angles))
 }

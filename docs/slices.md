@@ -212,9 +212,9 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ H17 | H12 | Add seconds, frame number and rate for [pose extraction](files.md#extract-a-pose-from-a-clip) | Changing rate preserves time and Last Key reaches fractional endpoints |
 | ☑ H18 | H17 | Evaluate every channel at the selected time off screen | [Clip tests](verification.md#clip-tests) pass for different key times, interpolation and unanimated properties |
 | ☑ H06 | H18 | Map known rig by IDs | Left and right survive shuffled node order |
-| ☐ H07 | H06 | Add manual mapping and rest alignment | Renamed rig transfers a known bend |
-| ☐ H08 | H07 | Route incoming poses through limits | Artist sees every correction before applying |
-| ☐ H19 | H08 L09 F14 | Validate one sample and transfer its pose | Intersecting frames stay off screen. Transfer is one undoable edit and Cancel changes nothing |
+| ☑ H07 | H06 | Add manual mapping and rest alignment | Renamed rig transfers a known bend |
+| ☑ H08 | H07 | Route incoming poses through limits | Artist sees every correction before applying |
+| ☑ H19 | H08 L09 F14 | Validate one sample and transfer its pose | Intersecting frames stay off screen. Transfer is one undoable edit and Cancel changes nothing |
 | ☐ H09 | H19 | Support static reference imports | Unrigged mesh opens with editing limitations shown |
 | ☐ H15 | H19 L10 | Persist an imported rig with its source geometry | Reopen without the original GLB and compare rest frames, bind matrices, mesh and weights |
 | ☐ H16 | H15 | Export a pose through the inverse joint mapping | An edited foreign rig keeps its hierarchy and untouched helper transforms |

@@ -1,0 +1,104 @@
+namespace limb
+
+// Another program's character can face another way and rest in another pose, arms straight out for example. Here that is taken
+// into account, from nothing but the places of its joints at rest.
+
+/// The next joint along a limb, which says where the limb points.
+priv const ALONG: [(str, str); 15] = [
+    ("Shoulder", "Elbow"), ("Elbow", "Wrist"), ("Wrist", "Middle1"), ("Hip", "Knee"), ("Knee", "Ankle")
+    ("Thumb1", "Thumb2"), ("Thumb2", "Thumb3"), ("Index1", "Index2"), ("Index2", "Index3"), ("Middle1", "Middle2"), ("Middle2", "Middle3")
+    ("Ring1", "Ring2"), ("Ring2", "Ring3"), ("Little1", "Little2"), ("Little2", "Little3")
+]
+/// Our own five bodies rest a little differently, by less than this, and a joint angle means the same in all of them.
+priv const SAME_REST_DEGREES: f64 = 5.0
+
+/// The joint of the file for each of ours that has one. Where the legs meet is the pelvis and where the arms meet the chest,
+/// whatever they are called.
+pub fn PoseFile.links(f: PoseFile) -> Map<str, u64> {
+    let links: Map<str, u64> = Map.new()
+    for pair in f.pairs { if pair.to is .Some(j) { let _ = links.insert(pair.joint.clone(), j) } }
+    let pelvis = f.meeting(links, "Hip")
+    let chest = f.meeting(links, "Shoulder")
+    if pelvis is .Some(p) {
+        let _ = links.insert("Pelvis", p)
+        if chest is .Some(c) {
+            // From the chest down, the last joint before the pelvis is the lowest of the spine.
+            let line = f.up_from(c)
+            let end = line.find_index({ j => j == p }) ?? 0
+            if end > 0 { let _ = links.insert("Spine", line[end - 1]) }
+            if end > 1 { let _ = links.insert("Chest", c) }
+        }
+    }
+    links
+}
+
+/// A joint and all it hangs from, the nearest first.
+priv fn PoseFile.up_from(f: PoseFile, joint: u64) -> Vec<u64> {
+    let all: Vec<u64> = []
+    let node: Option<u64> = .Some(f.joints[joint].node)
+    while node is .Some(n) {
+        if f.joints.find_index({ j => j.node == n }) is .Some(j) { all.push(j) }
+        node = f.nodes[n].parent
+    }
+    all
+}
+
+/// The lowest joint that a limb hangs from on both sides.
+priv fn PoseFile.meeting(f: PoseFile, links: Map<str, u64>, limb: str) -> Option<u64> {
+    let a = f.up_from(links.get("$limb.L") ?? return .None)
+    let b = f.up_from(links.get("$limb.R") ?? return .None)
+    if a.find_index({ j => b.any({ k => k == j }) }) is .Some(i) { .Some(a[i]) } else { .None }
+}
+
+/// The turn that takes the file's character upright and facing us, as ours stands. Characters are made along the axes, so it is
+/// the nearest turn that ends on them.
+pub fn PoseFile.facing(f: PoseFile, links: Map<str, u64>) -> Quat {
+    let at = [f.joints[links.get(name) ?? return NO_TURN].at for name in ["Hip.L", "Hip.R", "Shoulder.L", "Shoulder.R"]]
+    let left = main_way(at[0].minus(at[1]))
+    let up = main_way(at[2].plus(at[3]).minus(at[0].plus(at[1])))
+    let front = left.cross(up)
+    turn_of([left.x, up.x, front.x, 0.0, left.y, up.y, front.y, 0.0, left.z, up.z, front.z]) ?? NO_TURN
+}
+
+/// The axis a line runs along most.
+priv fn main_way(v: Vec3) -> Vec3 {
+    let (x, y, z) = (v.x.abs(), v.y.abs(), v.z.abs())
+    if x >= y && x >= z { v3(sign_of(v.x), 0.0, 0.0) } else if y >= z { v3(0.0, sign_of(v.y), 0.0) } else { v3(0.0, 0.0, sign_of(v.z)) }
+}
+priv fn sign_of(a: f64) -> f64 { if a < 0.0 { -1.0 } else { 1.0 } }
+
+/// For every bone of ours the turn from its rest to the rest of the file. A limb that points another way there takes the
+/// shortest way over; the rest goes along with what it hangs from.
+pub fn PoseFile.rests(f: PoseFile, bones: [Bone], links: Map<str, u64>, facing: Quat) -> Vec<Quat> {
+    let all: Vec<Quat> = []
+    for b in bones {
+        let rest = if b.parent is .Some(p) { all[p] } else { NO_TURN }
+        if f.way_along(bones, b.joint, links) is .Some((ours, theirs)) {
+            let over = shortest(rest.turn(ours), facing.turn(theirs))
+            if !f.ours || apart(over, NO_TURN) > SAME_REST_DEGREES { rest = over.times(rest) }
+        }
+        all.push(rest)
+    }
+    all
+}
+
+/// Where a limb points at rest, in our body and in the file.
+priv fn PoseFile.way_along(f: PoseFile, bones: [Bone], joint: str, links: Map<str, u64>) -> Option<(Vec3, Vec3)> {
+    let side = name_in(joint).side
+    for (from, to) in ALONG {
+        if !joint.starts_with(from) || joint != "$from$side" { continue }
+        let next = "$to$side"
+        let way = f.joints[links.get(next) ?? return .None].at.minus(f.joints[links.get(joint) ?? return .None].at)
+        if way.length() == 0.0 { return .None }
+        return .Some((bones[bone_number(bones, next) ?? return .None].offset, way))
+    }
+    .None
+}
+
+/// The smallest turn that takes one direction to the other.
+priv fn shortest(from: Vec3, to: Vec3) -> Quat {
+    let (a, b) = (from.unit(), to.unit())
+    let c = a.cross(b)
+    // Straight back there is no shortest way; a limb then goes over the side of the body.
+    Quat.checked(c.x, c.y, c.z, 1.0 + a.dot(b)) ?? Quat { x: 0.0, y: 0.0, z: 1.0, w: 0.0 }
+}

@@ -1,0 +1,92 @@
+namespace limb
+
+priv const MIXAMO: [(str, str); 14] = [
+    ("Shoulder", "Arm"), ("Elbow", "ForeArm"), ("Wrist", "Hand"), ("Hip", "UpLeg"), ("Knee", "Leg"), ("Ankle", "Foot"), ("Pelvis", "Hips"), ("Chest", "Spine2")
+    ("Index1", "HandIndex1"), ("Index2", "HandIndex2"), ("Index3", "HandIndex3"), ("Middle1", "HandMiddle1"), ("Middle2", "HandMiddle2"), ("Middle3", "HandMiddle3")
+]
+
+/// Our own file as another program would have made it: other names, arms resting straight out, and a character made lying down.
+priv fn stranger(mut e: Editor) -> PoseFile fails { BadPose } {
+    let file = read_glb(e.rigged_glb() ?? [])?
+    let bones = template(NEUTRAL)
+    let frames = world_frames(bones, e.motions, [0.0 for _m in e.motions])
+    let lying = Quat.about(v3(1.0, 0.0, 0.0), 90.0) ?? NO_TURN
+    for j in 0..file.joints.len() {
+        let node = file.joints[j].node
+        let name = file.nodes[node].name.clone()
+        let (arm, shoulder) = arm_of(bones, name)
+        let out = if arm == 0.0 { NO_TURN } else { Quat.about(v3(0.0, 0.0, 1.0), 90.0 * arm) ?? NO_TURN }
+        let at = frames[bone_number(bones, name) ?? 0].at
+        file.joints[j].at = lying.turn(if arm == 0.0 { at } else { frames[shoulder].at.plus(out.turn(at.minus(frames[shoulder].at))) })
+        file.joints[j].back = out.back().times(lying.back())
+        for (side, word) in [(".L", "Left"), (".R", "Right"), ("", "")] {
+            for (ours, theirs) in MIXAMO { if name == "$ours$side" { file.nodes[node].name = "mixamorig:$word$theirs" } }
+        }
+    }
+    let names = [file.nodes[j.node].name.clone() for j in file.joints]
+    file.pairs = paired(names)
+    file.ours = has_our_names(names)
+    file
+}
+
+/// 1 for a part of the left arm, -1 for the right and 0 for the rest, with the number of its shoulder.
+priv fn arm_of(bones: [Bone], name: str) -> (f64, u64) {
+    let up = bone_number(bones, name)
+    while up is .Some(b) {
+        if bones[b].joint == "Shoulder.L" { return (1.0, b) }
+        if bones[b].joint == "Shoulder.R" { return (-1.0, b) }
+        up = bones[b].parent
+    }
+    (0.0, 0)
+}
+
+test "a skeleton with other names, another rest and another way up gives back the pose" {
+    let e = dressed()
+    for (id, degrees) in [("elbow-bend.L", 60.0f64), ("shoulder-lift.L", 40.0), ("shoulder-side.R", -50.0), ("knee-bend.R", -30.0), ("index-base-bend.L", 25.0), ("neck-turn", 20.0)] { turn(mut e, id, degrees) }
+    let file = stranger(mut e)?
+    let fitted = e.pose_at(file, at(.None, 0.0))?
+    assert fitted.off.is_empty()
+    for i in 0..e.motions.len() { assert (fitted.angles[i] - e.doc.angles[i]).abs() < 0.01 }
+}
+
+test "a file whose arms rest straight out shows them straight out, not hanging" {
+    let e = dressed()
+    let file = stranger(mut e)?
+    // Every joint now stands as it rests.
+    for j in file.joints { file.nodes[j.node].turn = NO_TURN }
+    for (arm, out) in [("mixamorig:LeftArm", 90.0f64), ("mixamorig:RightArm", -90.0)] {
+        file.nodes[node_called(file, arm)].turn = Quat.about(v3(0.0, 0.0, 1.0), out) ?? NO_TURN
+    }
+    file.clips = []
+    let angles = extended().pose_at(file, at(.None, 0.0))?.angles
+    let arm = limb_way("Shoulder.L", e.motions, angles)
+    assert arm.x > 0.999
+}
+
+/// The names of the limbs in our order, upper arm to foot on the left, then the right.
+priv fn finds(names: [str], first: u64) -> bool {
+    let pairs = paired(names)
+    let mains = main_joints()
+    for i in 0..mains.len() { if !pairs.any({ p => p.joint == mains[i] && p.to == .Some(first + i) }) { return false } }
+    true
+}
+
+test "the limbs are found by the names of four programs, past collarbones, toes and twist bones" {
+    assert finds(["mixamorig:Hips", "mixamorig:LeftShoulder", "mixamorig:LeftArm", "mixamorig:LeftForeArm", "mixamorig:LeftHand", "mixamorig:LeftUpLeg", "mixamorig:LeftLeg", "mixamorig:LeftFoot", "mixamorig:RightArm", "mixamorig:RightForeArm", "mixamorig:RightHand", "mixamorig:RightUpLeg", "mixamorig:RightLeg", "mixamorig:RightFoot", "mixamorig:RightShoulder", "mixamorig:LeftToeBase", "mixamorig:LeftHandIndex1"], 2)
+    assert finds(["J_Bip_L_Shoulder", "J_Bip_L_UpperArm", "J_Bip_L_LowerArm", "J_Bip_L_Hand", "J_Bip_L_UpperLeg", "J_Bip_L_LowerLeg", "J_Bip_L_Foot", "J_Bip_R_UpperArm", "J_Bip_R_LowerArm", "J_Bip_R_Hand", "J_Bip_R_UpperLeg", "J_Bip_R_LowerLeg", "J_Bip_R_Foot", "J_Bip_L_ToeBase"], 1)
+    assert finds(["pelvis", "upperarm_l", "lowerarm_l", "hand_l", "thigh_l", "calf_l", "foot_l", "upperarm_r", "lowerarm_r", "hand_r", "thigh_r", "calf_r", "foot_r", "clavicle_l", "upperarm_twist_01_l", "ball_l"], 1)
+    assert finds(["DEF-shoulder.L", "DEF-upper_arm.L", "DEF-forearm.L", "DEF-hand.L", "DEF-thigh.L", "DEF-shin.L", "DEF-foot.L", "DEF-upper_arm.R", "DEF-forearm.R", "DEF-hand.R", "DEF-thigh.R", "DEF-shin.R", "DEF-foot.R", "DEF-upper_arm.L.001", "DEF-forearm.L.001"], 1)
+}
+
+test "fingers are found with their numbers, and a joint without a partner is named" {
+    let names = ["LeftHandIndex2", "index_02_r", "f_ring.01.L", "leftThumbIntermediate", "J_Bip_R_Little3"]
+    let pairs = paired(names)
+    for (joint, to) in [("Index2.L", 0u64), ("Index2.R", 1), ("Ring1.L", 2), ("Thumb2.L", 3), ("Little3.R", 4)] { assert pairs.any({ p => p.joint == joint && p.to == .Some(to) }) }
+    let e = dressed()
+    let file = stranger(mut e)?
+    let knee = asked_joints().find_index({ j => j == "Knee.L" }) ?? 99
+    let before = file.partner("Knee.L")
+    assert file.pair(knee, .None) && (try e.pose_at(file, at(.None, 0.0))).err() == .Some(.MissingJoint { about: "Knee.L" })
+    assert file.pair(knee, before) && (try e.pose_at(file, at(.None, 0.0))).is_ok()
+    assert !file.pair(99, before) && !file.pair(knee, .Some(file.joints.len()))
+}

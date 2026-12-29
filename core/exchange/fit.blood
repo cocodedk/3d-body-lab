@@ -9,28 +9,12 @@ pub struct JointOff { pub joint: str, pub degrees: f64 }
 
 /// A joint that is less than this from where the file has it counts as there.
 priv const OFF_DEGREES: f64 = 0.1
+/// Two turns closer than this look the same, so then the simpler one is taken.
+priv const SAME_DEGREES: f64 = 0.01
 /// Files store short numbers, so an angle comes back with a little noise.
 priv const STEPS_PER_DEGREE: f64 = 1000.0
-/// How far the bones of a file may point another way than ours at rest. Our own bodies differ by up to 17, at the eyes.
-priv const REST_DEGREES: f64 = 25.0
 priv const MOST_ROUNDS: u64 = 500
 priv const DONE_DEGREES: f64 = 0.0000001
-
-/// True when the file has our joints by name, resting as ours do.
-pub fn PoseFile.check_ours(f: PoseFile, bones: [Bone]) fails { BadPose } {
-    if f.joints.is_empty() { fail .NoSkeleton }
-    let places: Map<str, Vec3> = Map.new()
-    for j in f.joints { let _ = places.insert(f.nodes[j.node].name.clone(), j.at) }
-    for b in bones {
-        if b.follows != b.joint { continue }
-        let at = places.get(b.joint) ?? fail .MissingJoint { about: b.joint.clone() }
-        let .Some(p) = b.parent else { continue }
-        let from = places.get(bones[p].joint) ?? fail .MissingJoint { about: bones[p].joint.clone() }
-        let way = at.minus(from)
-        if b.offset.length() == 0.0 { continue }
-        if way.length() == 0.0 || arc_degrees(way.cross(b.offset).length(), way.dot(b.offset)) > REST_DEGREES { fail .OtherRest { about: b.joint.clone() } }
-    }
-}
 
 /// Finds the angles for the turns of a file, inside the ranges that are open.
 pub fn Editor.fit(e: Editor, turns: [(str, Quat)]) -> Fitted {
@@ -71,6 +55,13 @@ priv fn Editor.fit_with(e: Editor, wanted: Map<str, Quat>, still: [bool]) -> Fit
 /// The angles about `axes`, the first outermost, whose turn is nearest to `goal`. One angle at a time takes its best place
 /// while the others wait. That can end in a corner, so it starts from several places and the best end wins.
 priv fn closest(axes: [Vec3], limits: [(f64, f64)], goal: Quat) -> Vec<f64> {
+    if axes.len() > 1 {
+        // Straight out to the side an arm can twist by its first turn or by its last. The last one then stays at zero.
+        let fewer = limits.to_vec()
+        fewer[axes.len() - 1] = (0.0, 0.0)
+        let plain = settled(axes, fewer, goal, [0.0 for _a in axes])
+        if apart(made_by(axes, plain), goal) < SAME_DEGREES { return plain }
+    }
     let best = settled(axes, limits, goal, [0.0 for _a in axes])
     for k in 0..axes.len() {
         for end in [limits[k].0, limits[k].1] {

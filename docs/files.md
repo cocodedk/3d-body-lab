@@ -96,6 +96,8 @@ Run on 29 December 2026 with the arms in `fixtures/`. Repeat with `scripts/probe
 
 Recognized rigs map by stable IDs and hierarchy. For unfamiliar rigs suggest names, ask the artist to confirm left/right landmarks, align the rest pose, then retarget local rotations through calibrated frames. Show missing bones, scale, unsupported extensions, lost materials, unapplied morphs and any clipped angles. Offer read-only reference mode for unrigged meshes or incomplete mappings only after the visible surface passes the static contact check. Reject malformed files without changing the open character. Record a per-feature result of preserved, converted, dropped or blocked for each direction.
 
+How the studio reads another skeleton: names of Mixamo, VRM, Unreal and Rigify are known, the pelvis is where the legs meet and the chest where the arms meet. Its own hips and shoulders say which way the character stands. A limb that points another way at rest takes the shortest way over. **A limb that rests twisted about its own length stays twisted**, because the places of the joints do not show it. The turn of the whole body is named and not taken over. An artist can leave the fingers out.
+
 ## Returning an imported rig
 
 H15 and H16 distinguish two choices after mapping. **Transfer pose** keeps the current body and copies compatible rotations only. **Edit imported rig** retains the incoming mesh, joint hierarchy, bind transforms, weights, materials, source identifiers and the reversible mapping between source and anatomical frames. Show which shape controls have compatible morph data. Disable unsupported controls with a reason.
