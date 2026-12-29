@@ -2,7 +2,7 @@ namespace limb
 
 priv fn drag(mut e: Editor, stops: [f64]) {
     e.begin()
-    for degrees in stops { let _applied = e.bend(0, degrees) }
+    for degrees in stops { let _applied = e.bend(0, degrees, false) }
 }
 
 test "one drag is one step back and one step forward" {
@@ -44,7 +44,7 @@ test "values at the end of a range survive saving" {
     for (degrees, metres) in cases {
         let e = Editor.new()
         let elbow = e.movement("elbow-bend.R") ?? e.motions.len()
-        let _bent = e.bend(elbow, degrees)
+        let _bent = e.bend(elbow, degrees, false)
         let _longer = e.reshape(0, metres, false)
         assert e.doc.angles[elbow] == degrees && e.doc.shape[0] == metres
         let opened = Editor.new()
@@ -66,4 +66,22 @@ test "a bad file is refused and the open project stays" {
     assert refusal(r#"{"schema":2,"angles":[],"shape":[]}"#) == .Some(.OtherSchema { schema: 2 })
     assert refusal(r#"{"schema":1,"angles":[{"id":"tail.R","value":1.0}],"shape":[]}"#) == .Some(.UnknownId { id: "tail.R" })
     assert refusal(r#"{"schema":1,"angles":[{"id":"elbow-bend.R","value":131.0}],"shape":[]}"#) == .Some(.OutOfRange { id: "elbow-bend.R" })
+}
+
+test "a linked bend turns both sides, keeps their difference and stops together, but leaves the other eye alone" {
+    let e = Editor.new()
+    let (left, right) = (e.movement("knee-bend.L") ?? 0, e.movement("knee-bend.R") ?? 0)
+    let _ = e.bend(left, -20.0, false)
+    let _ = e.bend(right, -30.0, true)
+    assert e.doc.angles[left] == -50.0 && e.doc.angles[right] == -30.0
+    let low = e.motions[left].low.degrees
+    let stopped = e.bend(right, -500.0, true) ?? Applied { requested: 0.0, value: 0.0, stop: .Free }
+    assert stopped.stop == .Low && stopped.value == low + 20.0 && e.doc.angles[left] == low
+    assert e.undo() && e.doc.angles[left] == -50.0 && e.doc.angles[right] == -30.0
+    let neck = e.movement("neck-turn") ?? 0
+    assert (e.bend(neck, 10.0, true) ?? stopped).stop == .Free && e.doc.angles[neck] == 10.0
+    assert e.choose_ranges(true) == .Free
+    let (eye, other_eye) = (e.movement("eye-side.L") ?? 0, e.movement("eye-side.R") ?? 0)
+    let _ = e.bend(eye, 10.0, true)
+    assert e.doc.angles[eye] == 10.0 && e.doc.angles[other_eye] == 0.0
 }

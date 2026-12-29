@@ -73,9 +73,10 @@ priv fn write_stop(stop: limb.Stop, mut out: [f64]) -> bool {
     true
 }
 
+/// `linked` is 1 when the other side takes the same change.
 @export("studio_bend")
-pub fn bend(handle: u64, motion: u32, degrees: f64, mut out: [f64]) -> i32 {
-    let applied = std.hot.try_with_box_mut<limb.Editor, Option<limb.Applied>>(handle) { mut e => e.bend(motion.to_u64(), degrees) }
+pub fn bend(handle: u64, motion: u32, degrees: f64, linked: u32, mut out: [f64]) -> i32 {
+    let applied = std.hot.try_with_box_mut<limb.Editor, Option<limb.Applied>>(handle) { mut e => e.bend(motion.to_u64(), degrees, linked != 0) }
     let .Some(a) = applied else { return NO_PROJECT }
     done(.Some(write_applied(a, mut out)))
 }

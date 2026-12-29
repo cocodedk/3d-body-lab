@@ -34,10 +34,10 @@ test "an eye cannot reach two ends at once, and a file cannot make it" {
     let lift = e.movement("eye-lift.L") ?? 0
     turn(mut e, "eye-side.L", 28.0)
     // 28 of 35 is four fifths, which leaves three fifths of 22 upward and of 35 downward.
-    assert (e.bend(lift, 13.2) ?? hold_none()).stop == .Free
-    assert (e.bend(lift, 13.3) ?? hold_none()).value == 13.2
-    assert (e.bend(lift, -21.0) ?? hold_none()).stop == .Free
-    assert (e.bend(lift, -21.1) ?? hold_none()).value == -21.0
+    assert (e.bend(lift, 13.2, false) ?? hold_none()).stop == .Free
+    assert (e.bend(lift, 13.3, false) ?? hold_none()).value == 13.2
+    assert (e.bend(lift, -21.0, false) ?? hold_none()).stop == .Free
+    assert (e.bend(lift, -21.1, false) ?? hold_none()).value == -21.0
     let far = r#"{"schema":1,"extended":true,"angles":[{"id":"eye-side.L","value":30.0},{"id":"eye-lift.L","value":20.0}],"shape":[]}"#
     assert (try e.load(far)).err() == .Some(.BrokenRule { id: "eye-oval.L" })
 }
