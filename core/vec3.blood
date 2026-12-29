@@ -11,6 +11,8 @@ pub fn Vec3.minus(a: Vec3, b: Vec3) -> Vec3 { v3(a.x - b.x, a.y - b.y, a.z - b.z
 pub fn Vec3.times(a: Vec3, k: f64) -> Vec3 { v3(a.x * k, a.y * k, a.z * k) }
 pub fn Vec3.dot(a: Vec3, b: Vec3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
 pub fn Vec3.length(a: Vec3) -> f64 { a.dot(a).sqrt() }
+/// The same direction at length one.
+pub fn Vec3.unit(a: Vec3) -> Vec3 { a.times(1.0 / a.length()) }
 pub fn Vec3.cross(a: Vec3, b: Vec3) -> Vec3 {
     v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
 }

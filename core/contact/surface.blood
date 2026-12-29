@@ -74,7 +74,7 @@ priv const SAME_WAY_COSINE: f64 = 0.999
 
 /// Keeps one of each direction, as a length of one.
 priv fn add_way(mut ways: Vec<Vec3>, way: Vec3) {
-    let unit = way.times(1.0 / way.length())
+    let unit = way.unit()
     if !ways.any({ w => w.dot(unit) > SAME_WAY_COSINE }) { ways.push(unit) }
 }
 

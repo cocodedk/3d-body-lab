@@ -9,7 +9,7 @@ priv fn Editor.hinge(e: Editor, motion: u64) -> Option<Hinge> {
     let bones = bones(e.doc.kind, e.doc.shape)
     let at = bone_number(bones, e.motions[motion].joint) ?? return .None
     let m = e.motions[motion]
-    let axis = m.axis.times(1.0 / m.axis.length())
+    let axis = m.axis.unit()
     let before = joint_turn(m.joint, e.motions, e.doc.angles, m.order)
     let place = Frame { at: bones[at].offset, turn: before }
     let joint = if bones[at].parent is .Some(p) { e.frames()[p].child(place) } else { place }

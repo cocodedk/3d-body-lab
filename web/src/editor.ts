@@ -1,4 +1,5 @@
 // The open project. Every rule (limits, history, saving) is in the Blood core.
+import type { Body } from './body.ts'
 import { OK, type Wasm } from './wasm.ts'
 
 export interface Motion {
@@ -18,6 +19,7 @@ export interface BodyFacts { id: string; child: boolean; controls: Control[] }
 export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose' | 'locked'; rule?: string }
 
 const FRAME_VALUES = 7
+export const PLACE_VALUES = 3
 const APPLIED_VALUES = 3
 const POSE_STOP = 2
 const LOCKED_STOP = 3
@@ -70,6 +72,9 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
       if (!all) throw Error('No bones')
       return Array.from({ length: boneCount }, (_, i) => all.slice(i * FRAME_VALUES, (i + 1) * FRAME_VALUES))
     },
+    /** Where every point of the body is in this pose, three numbers each. */
+    surface: ({ handle: body, points }: Body) =>
+      lend(Float32Array, points * PLACE_VALUES, at => { core.studio_surface(handle, body, at, points * PLACE_VALUES) }),
     /** The degrees a pointer ray asks for, or null when it runs along the plane the joint turns in. */
     point(motion: number, eye: number[], toward: number[], previous: number) {
       let degrees: number[] | null = null
@@ -81,7 +86,7 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     },
     /** Points along the allowed range of a movement, then the point for its current angle. */
     arc(motion: number, radius: number, steps: number) {
-      return read((steps + 2) * 3, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []
+      return read((steps + 2) * PLACE_VALUES, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []
     },
     save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
     /** False when the text is not a project this version can open; the open project then stays. */

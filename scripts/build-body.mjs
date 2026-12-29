@@ -5,11 +5,12 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { meshOf, readWeights } from './lib/body-source.mjs'
 import { audit } from './lib/audit-body.mjs'
 import { makeBody } from './lib/make-body.mjs'
+import { lining, shrinkMouth } from './lib/mouth.mjs'
 import { bodies, restingJoints } from './lib/resting-joints.mjs'
 
 const OUT = 'web/public/bodies'
 const FROZEN = 'assets/body-order.json'
-const PATTERN = 'girl' // The body the children's suit is cut on.
+const PATTERNS = { adult: 'neutral', child: 'girl' } // The bodies the triangles of the others are cut on.
 const MAGIC = 0x59444f42 // BODY
 const MICRONS_PER_METRE = 1e6
 const HEADER_BYTES = 32
@@ -41,11 +42,15 @@ function checkOrder(id, { points, parts }) {
 
 const frozen = JSON.parse(readFileSync(FROZEN, 'utf8'))
 const weights = await readWeights()
-const pattern = await meshOf(PATTERN)
+const adult = await meshOf(PATTERNS.adult)
+const suit = await meshOf(PATTERNS.child)
+const mouth = lining(adult)
 mkdirSync(OUT, { recursive: true })
 for (const [kind, { id, child }] of bodies.entries()) {
   const joints = restingJoints(kind)
-  const body = makeBody({ mesh: await meshOf(id), weights, joints, pattern: child && pattern })
+  const mesh = await meshOf(id)
+  shrinkMouth(mesh, mouth)
+  const body = makeBody({ mesh, weights, joints, suited: child, pattern: child ? suit : adult })
   audit(id, body)
   checkOrder(id, body)
   const bytes = packed({ joints, ...body })

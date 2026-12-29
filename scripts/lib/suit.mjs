@@ -1,12 +1,17 @@
-// Dresses a body in the suit that comes with the MakeHuman mesh. It runs from the neck to the wrists and over the feet.
+// Dresses a body in the suit that comes with the MakeHuman mesh. It runs from the neck to the wrists and the ankles.
 import * as THREE from 'three'
 import { markers } from './body-names.mjs'
 import { from } from './fit-body.mjs'
 import { SKIN, vector } from './stand-body.mjs'
-import { openings } from './stitch.mjs'
+import { openings, pieces } from './stitch.mjs'
 
 const SUIT = 'helper-tights'
-const SEAM = 0.05 // How far beyond the collar and the cuffs the skin starts, in the mesh's own units of a decimetre.
+// In the mesh's own units of a decimetre: how far beyond an edge the skin starts, and how far above the ankle
+// joints the suit is cut off.
+const SEAM = 0.05
+const ANKLE_HEM = 0.35
+const OPENINGS = 5
+const INNER = ['Pelvis', 'Knee.L', 'Knee.R']
 const MIDDLE_METRES = 0.005 // How far from the middle a point still counts as on it.
 const SLICE_METRES = 0.03 // Points this close in height are measured together for the width.
 const EVENED_METRES = 0.12 // The middle line is evened out over this much height up and down.
@@ -15,8 +20,6 @@ const SMOOTHINGS = 3
 const TRUNK = /^(Pelvis|Spine|Chest)/
 const TRUNK_AND_THIGHS = /^(Pelvis|Spine|Chest|Hip)/
 const ABOVE_WAIST = /^(Spine|Chest)/
-const ARM = /^(Shoulder|Elbow|Forearm|Wrist|Thumb|Index|Middle|Ring|Little)/
-const HAND = /^(Forearm|Wrist|Thumb|Index|Middle|Ring|Little)/
 
 const mean = (list, axis) => list.reduce((sum, point) => sum + point[axis], 0) / list.length
 const near = (list, height, reach) => list.filter(([, other]) => Math.abs(other - height) < reach)
@@ -54,43 +57,46 @@ export function plain(faces, placeOf, followed) {
   }
 }
 
-/** A plane through an opening of the suit, facing `toward`, moved out until the whole edge lies behind it. */
-function edgePlane(places, toward) {
-  const middle = vector(middleOf(places))
-  const facing = places.reduce((sum, place, i) => sum.add(vector(place).sub(middle).cross(vector(places[(i + 1) % places.length]).sub(middle))), new THREE.Vector3()).normalize()
-  const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(facing.multiplyScalar(Math.sign(facing.dot(toward))), middle)
-  plane.constant -= Math.max(...places.map(place => plane.distanceToPoint(vector(place)))) + SEAM
-  return plane
+/** The middle of an opening of the suit, and a plane across it that faces away from the suit, with the whole edge behind it. */
+function hemOf(edge, placeOf) {
+  const places = edge.map(i => vector(placeOf(i)))
+  const middle = vector(middleOf(edge.map(placeOf)))
+  const spokes = places.map(place => from(middle, place))
+  // The edge runs around the opening as seen from inside.
+  const away = spokes.reduce((sum, spoke, i) => sum.sub(spoke.clone().cross(spokes[(i + 1) % spokes.length])), new THREE.Vector3()).normalize()
+  const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(away, middle)
+  plane.constant -= Math.max(...places.map(place => plane.distanceToPoint(place))) + SEAM
+  return { middle, plane }
 }
 
-/** The faces that hang together with the lowest one. The floor of the mouth is below a collar too, but is no part of the trunk. */
+/** The piece that holds the lowest face. The floor of the mouth is below a collar too, but is no part of the trunk. */
 function trunkOf(faces, placeOf) {
-  const around = Map.groupBy(faces.flatMap(face => face.map(point => ({ point, face }))), ({ point }) => point)
-  const waiting = [faces.reduce((low, face) => (placeOf(face[0])[1] < placeOf(low[0])[1] ? face : low))]
-  const found = new Set(waiting)
-  while (waiting.length) for (const point of waiting.pop()) for (const { face } of around.get(point)) if (!found.has(face)) {
-    found.add(face)
-    waiting.push(face)
-  }
-  return found
+  const height = i => placeOf(faces[i][0])[1]
+  const lowest = [...faces.keys()].reduce((low, i) => (height(i) < height(low) ? i : low))
+  return new Set(pieces(faces).find(piece => piece.includes(lowest)).map(i => faces[i]))
 }
 
-const fromRight = placeOf => (a, b) => mean(a.map(placeOf), 0) - mean(b.map(placeOf), 0)
+const nearest = (list, place) => list.reduce((best, one) => (one.middle.distanceTo(place) < best.middle.distanceTo(place) ? one : best))
 
 /**
- * The faces of the suit and the skin of the head and hands, and the seams between them as pairs of openings that lie
- * across from each other. `followed` gives the joints a point follows.
+ * The faces of the suit and the skin of the head, hands and feet, and the seams between them as pairs of openings that lie
+ * across from each other. The suit of the mesh covers the feet too; it is cut off above them.
  */
-export function dress({ points, groups, middle }, followed) {
+export function dress({ points, groups, middle }) {
   const placeOf = i => points[i]
-  const edges = openings(groups[SUIT]).toSorted(fromRight(placeOf))
-  const arm = side => from(...['Elbow', 'Wrist'].map(name => vector(middle(markers[`${name}.${side}`]))))
-  const [right, collar, left] = [arm('R'), new THREE.Vector3(0, 1, 0), arm('L')].map((toward, i) => edgePlane(edges[i].map(placeOf), toward))
-  const past = (plane, i) => plane.distanceToPoint(vector(points[i])) > 0
-  const bare = i => (mostly(followed(i), ARM) ? mostly(followed(i), HAND) && [left, right].some(cuff => past(cuff, i)) : past(collar, i))
+  const bottom = middle(markers['Ankle.L'])[1] + ANKLE_HEM
+  const suit = groups[SUIT].filter(face => face.every(i => points[i][1] > bottom))
+  const hems = openings(suit).map(edge => ({ edge, ...hemOf(edge, placeOf) }))
+  // Each point of the skin belongs to the nearest opening, and is bare when it lies beyond it. What is nearer to a part in
+  // the middle of the suit is covered.
+  const inner = INNER.map(name => ({ middle: vector(middle(markers[name])) }))
+  const bare = i => {
+    const place = vector(points[i])
+    return nearest([...hems, ...inner], place).plane?.distanceToPoint(place) > 0
+  }
   const covered = trunkOf(groups[SKIN].filter(face => !face.every(bare)), placeOf)
   const skin = groups[SKIN].filter(face => !covered.has(face))
-  const cuts = openings(skin).toSorted(fromRight(placeOf))
-  if (edges.length !== 3 || cuts.length !== 3) throw Error(`A suit has a collar and two cuffs, not ${edges.length} openings to ${cuts.length} of the skin`)
-  return { skin, suit: groups[SUIT], seams: edges.map((edge, i) => [edge, cuts[i]]) }
+  const cuts = openings(skin).map(edge => ({ edge, middle: vector(middleOf(edge.map(placeOf))) }))
+  if (hems.length !== OPENINGS || cuts.length !== OPENINGS) throw Error(`A suit has a collar, two cuffs and two hems, not ${hems.length} openings to ${cuts.length} of the skin`)
+  return { skin, suit, seams: hems.map(hem => [hem.edge, nearest(cuts, hem.middle).edge]) }
 }

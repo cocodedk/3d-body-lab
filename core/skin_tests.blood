@@ -47,25 +47,13 @@ test "a sound body is read, and a damaged one is refused with the place that is 
     for (bytes, reason) in bad { assert (try read_body(NEUTRAL, bytes)).err() == .Some(reason) }
 }
 
-/// Where every point is with the bones in `pose`: the sum the renderer does on the graphics card.
-priv fn posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
-    let rest = world_frames(template(NEUTRAL), [], [])
-    let out: Vec<Vec3> = []
-    for p in body.points {
-        let at = v3(0.0, 0.0, 0.0)
-        for i in 0..p.bones.len() { at = at.plus(pose[p.bones[i]].point(p.at.minus(rest[p.bones[i]].at)).times(p.shares[i])) }
-        out.push(at)
-    }
-    out
-}
-
 test "an unposed body keeps its points, and a longer forearm stretches them evenly" {
     let body = read_body(NEUTRAL, good_body())?
     let e = Editor.new()
-    let still = posed(body, e.frames())
+    let still = body.posed(e.frames())
     for i in 0..still.len() { assert near(still[i], body.points[i].at) }
     let _ = e.reshape(0, forearm_metres(NEUTRAL) * 1.1)
-    let long = posed(body, e.frames())
+    let long = body.posed(e.frames())
     let down: Vec<f64> = [0.0, 0.015, 0.03, 0.015 + 0.015 * 127.0 / 255.0]
     for i in 0..long.len() { assert near(long[i], body.points[i].at.minus(v3(0.0, down[i], 0.0))) }
 }
@@ -74,7 +62,7 @@ test "the forearm twists evenly from elbow to wrist" {
     let body = read_body(NEUTRAL, good_body())?
     let e = Editor.new()
     turn(mut e, "forearm-turn.L", 80.0)
-    let turned = posed(body, e.frames())
+    let turned = body.posed(e.frames())
     let angles: Vec<f64> = [0.0, 40.0, 80.0]
     for i in 0..angles.len() {
         let axis = v3(0.19, body.points[i].at.y, 0.0)
