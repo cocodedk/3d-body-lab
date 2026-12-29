@@ -264,7 +264,7 @@ Repeat the [transform checks](verification.md#transform-checks) and run the [thr
 | ☐ K08 | G07 M08 | Repeat the same benchmark on the minimum tier | Report a separate measured result. A fast reference run cannot substitute |
 | ☐ K09 | M10 | Run whole-body [contact tests](verification.md#contact-tests) | Zero penetrating previews, accepted poses, reopened projects or exported surfaces |
 | ☐ K10 | G12 M06 M08 | Observe first-time artists using the studio | [Control checks](verification.md#control-checks) pass without coaching |
-| ☐ K02 | G12 | Exercise graphics context loss | Restore without losing committed edits |
+| ☑ K02 | G12 | Exercise graphics context loss | Restore without losing committed edits |
 | ☐ K03 | H14 | Run malformed input and recovery suite | No project loss or external fetch |
 | ☐ K04 | H14 | Run full motion and shape matrix | Required visuals pass and unresolved axis coverage remains explicit |
 | ☐ K05 | M10 I07? I08? I09? I10? J02? J09? J10? J11? J12? | Audit both exchange suites | Reconcile every fixture and direction against the [cycle table](verification.md#exchange-cycles) and record unresolved blockers |

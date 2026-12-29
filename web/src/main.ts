@@ -26,6 +26,7 @@ import { allRows, mirrorText, ON_FLOOR, resetText, STATUS } from './words'
 
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
+const NO_PICTURE = 'The browser has lost the 3D picture for a moment. Your changes are still here. If the picture does not come back, please reload this page once the top bar says “Saved in this browser”.'
 const NOT_STARTED = 'Limb Studio could not start. Please reload the page to try again.'
 const KEPT = 'Your last project could not be opened, so this is a new one. The old one is still under Projects.'
 const KEPT_TOUCHING = 'In your last project, parts of the body pass through each other. That is no longer possible, so this is a new project. The old one is still under Projects.'
@@ -82,6 +83,10 @@ async function start() {
   viewport.onMoved(() => {
     editor.setCamera(viewport.standing())
     session.save()
+  })
+  viewport.onLost(lost => {
+    say(NO_PICTURE)
+    element('#message').hidden = !lost
   })
   const stage = element('#stage')
   const panel = makePanel(element('#panel'), session)
