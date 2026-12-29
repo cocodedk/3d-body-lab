@@ -100,6 +100,12 @@ pub fn choose_ranges(handle: u64, extended: u32, mut out: [f64]) -> i32 {
     done(.Some(write_stop(stop, mut out)))
 }
 
+/// OK for a movement that goes back to zero with NASA's ranges alone.
+@export("studio_needs_extended")
+pub fn needs_extended(handle: u64, motion: u32) -> i32 {
+    done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => motion.to_u64() < e.motions.len() && e.needs_extended(motion.to_u64()) })
+}
+
 /// The place of the open project's body in the catalogue, -1 when the handle is unknown.
 @export("studio_body")
 pub fn body(handle: u64) -> i32 { std.hot.try_with_box<limb.Editor, i32>(handle) { e => e.doc.kind.to_i32() } ?? -1 }

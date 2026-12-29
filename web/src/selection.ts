@@ -28,9 +28,11 @@ export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Ses
 
   function select(joint: string) {
     session.finish()
+    // A turn of the upper arm swings the bent forearm, so an artist looks for it at the elbow too.
+    const swing = joint.replace('Elbow', 'shoulder-turn')
     selected = joint
     list.value = joint
-    panel.show(joint, rows.filter(row => row.joint === joint), use)
+    panel.show(joint, rows.filter(row => row.joint === joint || row.id === swing), use)
     give(movements.find(row => row.joint === joint))
   }
 

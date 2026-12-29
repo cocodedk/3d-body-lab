@@ -12,7 +12,7 @@ priv const STEP_ROUNDING: f64 = 0.000001
 /// changes outside a drag is an undo step of its own.
 pub fn Editor.go(mut e: Editor, move to: Doc) -> Stop {
     if to == e.doc { return .Free }
-    if broken_rule(e.rules, e.motions, to.angles) is .Some(rule) { return .Pose { rule } }
+    if broken_rule(e.rules, e.motions, to.angles, to.extended) is .Some(rule) { return .Pose { rule } }
     let from = std.mem.replace(mut e.doc, move to)
     let same_body = from.kind == e.doc.kind
     let meeting = if same_body { e.arrive(from) } else { e.clash() }

@@ -15,7 +15,7 @@ export const LINK_HINT = 'While this is on, the left and the right side change b
 export const ON_FLOOR = 'The body already stands on the floor.'
 const RULES: Record<string, string> = {
   'level-arm': 'A level arm cannot swing that far, so it stays where it was.',
-  'arm-turn': 'The upper arm can turn only while it points straight forward. Set Forward to 90° before you turn it. Set the turn back to 0° before you move the arm away.',
+  'arm-turn': 'NASA measured the forearm swing only while the upper arm points straight forward, so nothing has changed. To swing the forearm in any position, please choose Extended under Ranges. With NASA only, set Forward to 90° before the swing, and set the swing back to 0° before you move the arm away.',
   'eye-oval': 'The eye cannot turn that far to the side and up or down at once, so it stays where it was.',
   'level-thigh': 'A level thigh cannot swing that far, so it stays where it was.',
 }

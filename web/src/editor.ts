@@ -75,6 +75,8 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     extended: () => core.studio_extended(handle) === OK,
     /** Opens or locks them. Locking takes every movement that uses one back to zero. */
     chooseRanges: (extended: boolean) => stopped(read(STOP_VALUES, (out, count) => core.studio_choose_ranges(handle, Number(extended), out, count))!, catalogue),
+    /** True for a movement that goes back to zero when they are locked. */
+    needsExtended: (motion: number) => core.studio_needs_extended(handle, motion) === OK,
     /** The chosen body, by its place in `bodies`. */
     body: () => core.studio_body(handle),
     /** Gives the core the surface of a body and returns its triangles. The core refuses a file that does not fit its bones. */
