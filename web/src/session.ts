@@ -98,6 +98,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     chooseRanges: (extended: boolean) => alone(() => editor.chooseRanges(extended)),
     /** The body must be loaded. */
     chooseBody: (kind: number) => alone(() => editor.chooseBody(kind)),
+    keep: (joint: string, on: boolean) => alone(() => editor.keep(joint, on)),
     mirror: () => alone(editor.mirror),
     placeOnFloor: () => alone(editor.placeOnFloor),
     undo: () => ended(editor.undo()),

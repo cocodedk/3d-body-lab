@@ -17,8 +17,9 @@ export interface Control { id: string; joint: string; unit: 'Metres' | 'Share'; 
 export interface BodyFacts { id: string; child: boolean; controls: Control[] }
 export type Touching = [string, string]
 /** What held a request back. `rule` names what refused a whole pose; the joint then stays where it was. `touching` has the
- * bones of two parts that touch: a drag stops there, and any other change is blocked and changes nothing. */
-export interface Stop { stop: 'low' | 'free' | 'high' | 'pose' | 'locked' | 'touch' | 'blocked'; rule?: string; touching?: Touching }
+ * bones of two parts that touch: a drag stops there, and any other change is blocked and changes nothing. `kept` has the ends
+ * that are kept in place and would have to move. */
+export interface Stop { stop: 'low' | 'free' | 'high' | 'pose' | 'locked' | 'touch' | 'blocked' | 'kept'; rule?: string; touching?: Touching; kept?: string[] }
 export interface Applied extends Stop { value: number }
 /** `short` is how far a hand or a foot stays from where it was asked to go, in metres. */
 export interface Led extends Stop { short: number }
@@ -30,7 +31,9 @@ export const PLACE_VALUES = 3
 const STOP_VALUES = 3
 const APPLIED_VALUES = 1 + STOP_VALUES
 /** The numbers the core gives for them, from -1 on. */
-const STOPS = ['low', 'free', 'high', 'pose', 'locked', 'touch', 'blocked'] as const
+const STOPS = ['low', 'free', 'high', 'pose', 'locked', 'touch', 'blocked', 'kept'] as const
+/** The joints a limb can be led by and kept at, in the core's order. */
+export const ENDS = ['Wrist.L', 'Wrist.R', 'Ankle.L', 'Ankle.R']
 /** What the core answers when a saved body passes through itself. */
 const TOUCHING = 3
 const BODY_SIZES = 6
@@ -39,6 +42,7 @@ function stopped([code = 0, first = 0, second = 0]: number[], { rules, bones }: 
   const stop = STOPS[code + 1]!
   if (stop === 'pose') return { stop, rule: rules[first] }
   if (stop === 'touch' || stop === 'blocked') return { stop, touching: [bones[first]!.joint, bones[second]!.joint] }
+  if (stop === 'kept') return { stop, kept: ENDS.filter((_, i) => first & (1 << i)) }
   return { stop }
 }
 
@@ -93,6 +97,9 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
       const numbers = ask([target], STOP_VALUES + 1, ([at = 0], out, count) => core.studio_lead(handle, bone, at, PLACE_VALUES, out, count))
       return numbers && { ...stopped(numbers, catalogue), short: numbers[STOP_VALUES]! }
     },
+    /** Keeps the wrist or the ankle where it is, or lets go of it. */
+    keep: (joint: string, on: boolean) => stopped(read(STOP_VALUES, (out, count) => core.studio_keep(handle, ENDS.indexOf(joint), Number(on), out, count))!, catalogue),
+    kept: () => ENDS.filter((_, i) => core.studio_kept(handle, i) === OK),
     /** Where a pointer takes the point it drags. */
     dragPoint: (ray: number[], through: number[]) =>
       ask([ray, through], PLACE_VALUES, ([from = 0, held = 0], out, count) => core.studio_drag_point(from, RAY_VALUES, held, PLACE_VALUES, out, count)),

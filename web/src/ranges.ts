@@ -21,9 +21,9 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
 
   /** Says what is in the way when a movement cannot go back to zero; empty when all went well. */
   function choose(extended: boolean) {
-    const { touching } = session.chooseRanges(extended)
-    if (!touching) return ''
-    const problem = rangesText(touching)
+    const done = session.chooseRanges(extended)
+    if (done.stop === 'free') return ''
+    const problem = rangesText(done)
     say(problem)
     return problem
   }

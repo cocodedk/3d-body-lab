@@ -22,9 +22,9 @@ export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session:
       return NO_BODY
     }
     if (wanted !== kind) return ''
-    const { touching } = session.chooseBody(kind)
-    if (!touching) return ''
-    const problem = bodyText(touching)
+    const done = session.chooseBody(kind)
+    if (done.stop === 'free') return ''
+    const problem = bodyText(done)
     say(problem)
     return problem
   }

@@ -82,7 +82,7 @@ Direct rotation is the default. Solve a chain only when the artist uses **Move t
 | Move the root or torso, change proportions or adjust a pole | Preserve world targets and solve from the new geometry. Keep the requested root fixed during solving |
 | Reset the whole pose | Clear all pins and restore neutral angles as one edit |
 
-Validate the requested motion and [body contact](contact.md) before releasing any pins. If a retained pin would miss its target by more than 5 mm, hold the last reachable value and explain which target limits the edit. The artist may explicitly release it and try again. A rejected or cancelled request leaves pose, targets, poles, history and saved state unchanged. Undo and redo restore complete snapshots. On reload restore saved angles and targets and recompute residuals without running a new solve.
+Validate the requested motion and [body contact](contact.md) before releasing any pins. If a retained pin would miss its target by more than 5 mm, hold the last reachable value and explain which target limits the edit. The artist may explicitly release it and try again. A rejected or cancelled request leaves pose, targets, poles, history and saved state unchanged. Undo and redo restore complete snapshots. A kept end is always within 5 mm of its place, so the project saves only which ends are kept. On reload restore the saved angles and take each place from them, without running a new solve.
 
 ## Reshape preview
 

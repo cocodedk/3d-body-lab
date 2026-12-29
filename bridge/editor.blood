@@ -62,12 +62,12 @@ priv fn write_applied(applied: Option<limb.Applied>, mut out: [f64]) -> bool {
     write_stop(a.stop, mut out[1..])
 }
 
-/// Writes -1, 0, 1, 2, 3, 4 or 5 for the low end, no stop, the high end, a rule, a locked range, a touch or a change blocked
-/// by one, then which rule or the bones of the two parts that touch.
+/// Writes -1, 0, 1, 2, 3, 4, 5 or 6 for the low end, no stop, the high end, a rule, a locked range, a touch, a change blocked
+/// by one or an end kept in place, then which rule, the bones of the two parts that touch, or the ends as a sum of 1, 2, 4, 8.
 priv fn write_stop(stop: limb.Stop, mut out: [f64]) -> bool {
     if out.len() != STOP_VALUES { return false }
-    out[0] = match stop { .Low => -1.0, .Free => 0.0, .High => 1.0, .Pose { .. } => 2.0, .Locked => 3.0, .Touch { .. } => 4.0, .Blocked { .. } => 5.0 }
-    let (one, other): (u64, u64) = match stop { .Pose { rule } => (rule, 0), .Touch { one, other } => (one, other), .Blocked { one, other } => (one, other), _ => (0, 0) }
+    out[0] = match stop { .Low => -1.0, .Free => 0.0, .High => 1.0, .Pose { .. } => 2.0, .Locked => 3.0, .Touch { .. } => 4.0, .Blocked { .. } => 5.0, .Kept { .. } => 6.0 }
+    let (one, other): (u64, u64) = match stop { .Pose { rule } => (rule, 0), .Kept { ends } => (ends, 0), .Touch { one, other } => (one, other), .Blocked { one, other } => (one, other), _ => (0, 0) }
     out[1] = one.to_f64()
     out[2] = other.to_f64()
     true

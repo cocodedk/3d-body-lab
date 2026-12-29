@@ -1,0 +1,96 @@
+namespace limb
+
+priv fn keeping(ends: [str]) -> Editor {
+    let e = extended()
+    turn(mut e, "elbow-bend.L", 70.0)
+    turn(mut e, "elbow-bend.R", 70.0)
+    turn(mut e, "hip-lift.L", 40.0)
+    turn(mut e, "knee-bend.L", 60.0)
+    for end in ends { assert e.keep(end, true) == .Some(.Free) }
+    e
+}
+
+test "a kept hand and foot stay in place while the torso turns, lengths change and another body is chosen" {
+    let e = keeping(["Wrist.L", "Wrist.R", "Ankle.L"])
+    let places = [place(e, end).at for end in ["Wrist.L", "Wrist.R", "Ankle.L"]]
+    let free = place(e, "Ankle.R").at
+    turn(mut e, "torso-turn", 15.0)
+    turn(mut e, "torso-bend", -10.0)
+    for (id, metres) in [("upper-arm-length.L", 0.32f64), ("torso-length", 0.5), ("shin-length.L", 0.43)] {
+        let c = e.control(id) ?? 99
+        let wanted = lesser(e.controls()[c].high, greater(e.controls()[c].low, metres))
+        let .Some(a) = e.reshape(c, wanted, false) else { assert false; return }
+        assert a.stop == .Free && a.value == wanted
+    }
+    assert e.choose_body(1) == .Some(.Free)
+    let bones = template(e.doc.kind)
+    for (end, was) in [("Wrist.L", places[0]), ("Wrist.R", places[1]), ("Ankle.L", places[2])] {
+        assert e.frames()[bone_number(bones, end) ?? 0].at.minus(was).length() <= IN_PLACE_METRES
+    }
+    // Nothing holds the other foot.
+    assert e.frames()[bone_number(bones, "Ankle.R") ?? 0].at.minus(free).length() > IN_PLACE_METRES
+}
+
+test "a drag stops where a kept hand would leave its place, and the same change at once does nothing" {
+    let e = extended()
+    turn(mut e, "elbow-bend.L", 10.0)
+    assert e.keep("Wrist.L", true) == .Some(.Free)
+    let was = place(e, "Wrist.L").at
+    let before = e.doc.clone()
+    // The arm is almost straight, so it cannot make up for a much shorter upper arm.
+    let length = e.control("upper-arm-length.L") ?? 0
+    let low = e.controls()[length].low
+    let .Some(typed) = e.reshape(length, low, false) else { assert false; return }
+    assert typed == Applied { requested: low, value: before.shape[length], stop: .Kept { ends: 1 } } && e.doc == before
+    e.begin()
+    let .Some(dragged) = e.reshape(length, low, false) else { assert false; return }
+    assert dragged.stop == .Kept { ends: 1 } && dragged.value < before.shape[length] && dragged.value > low
+    // The arm goes straight, and the hand holds within its 5 mm.
+    assert e.doc.angles[e.movement("elbow-bend.L") ?? 0] < 1.0 && place(e, "Wrist.L").at.minus(was).length() <= IN_PLACE_METRES
+    e.cancel()
+    assert e.doc == before
+}
+
+test "bending a kept limb itself is refused, its hand and fingers and the other limbs stay free" {
+    let e = keeping(["Wrist.L", "Ankle.L"])
+    let before = e.doc.clone()
+    let .Some(elbow) = e.bend(e.movement("elbow-bend.L") ?? 0, 20.0, false) else { assert false; return }
+    assert elbow.stop == .Kept { ends: 1 } && elbow.value == 70.0 && e.doc == before
+    // The other arm is not kept, but linked both would move, so neither does.
+    let .Some(linked) = e.bend(e.movement("elbow-bend.R") ?? 0, 20.0, true) else { assert false; return }
+    assert linked.stop == .Kept { ends: 1 } && e.doc == before
+    // The arms are alike, so mirroring would only take the foot along.
+    assert e.mirror().stop == .Kept { ends: 4 } && e.doc == before
+    for (id, degrees) in [("wrist-bend.L", 20.0f64), ("elbow-bend.R", 20.0)] {
+        turn(mut e, id, degrees)
+        assert e.doc.angles[e.movement(id) ?? 0] == degrees
+    }
+    assert e.keep("Wrist.L", false) == .Some(.Free)
+    turn(mut e, "elbow-bend.L", 20.0)
+    assert e.doc.angles[e.movement("elbow-bend.L") ?? 0] == 20.0
+}
+
+test "moving a kept hand moves its place, and standing on the floor takes the places along" {
+    let e = keeping(["Wrist.L"])
+    let to = place(e, "Wrist.L").at.plus(v3(0.05, 0.05, 0.02))
+    assert led(mut e, "Wrist.L", to).short < FIVE_MM
+    let .Some(kept) = e.doc.kept[0] else { assert false; return }
+    assert kept.minus(to).length() < FIVE_MM
+    turn(mut e, "torso-turn", 5.0)
+    assert place(e, "Wrist.L").at.minus(to).length() < IN_PLACE_METRES + TENTH_MM
+    // Asking for the place it has is no change and no undo step.
+    let same = e.doc.clone()
+    let _ = e.keep("Wrist.L", true)
+    assert e.doc == same && e.keep("Head", true).is_none()
+}
+
+test "undo, redo and saving include what is kept" {
+    let e = keeping(["Wrist.L"])
+    let kept = e.doc.clone()
+    let text = e.save()
+    assert e.undo() && e.doc.kept[0].is_none() && e.redo() && e.doc == kept
+    let other = Editor.new()
+    other.load(text)?
+    assert other.doc.kept[0].is_some() && other.doc.kept[1].is_none()
+    assert other.bend(other.movement("elbow-bend.L") ?? 0, 20.0, false) is .Some(a) && a.stop == .Kept { ends: 1 }
+}

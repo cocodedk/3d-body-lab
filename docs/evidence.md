@@ -110,3 +110,4 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | F05 | core/reach_tests.blood: straightened and back in steps of 5 mm no angle jumps by 16 degrees or more. The turn of the upper arm takes the place of the pole: it stays as set until the hand cannot get there otherwise |
 | F06 | core/reach_tests.blood: out of reach the arm is straight and the distance left is reported; behind the back every angle stays in its range |
 | F07 | On the page on 2026-12-29: both hands and both feet by typed place, arrow key and pointer, each moving only its own limb, in all five bodies |
+| F08 | core/keep_tests.blood: kept hands and a foot hold within 5 mm through torso turns, changed lengths and another body; a drag stops with the arm straight. On the page on 2026-12-29 in all five bodies |

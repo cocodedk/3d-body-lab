@@ -155,7 +155,7 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ F05 | F04 | Add elbow pole and singularity handling | Straightening produces no sudden flip |
 | ☑ F06 | F05 | Constrain each solver iteration | Unreachable goal shows residual and keeps valid angles |
 | ☑ F07 | F06 | Extend to second arm and both legs | Four targets move independently by keyboard and pointer |
-| ☐ F08 | F07 | Pin hands and feet during reshape | Reachable pins hold. Stop before a pinned target would be missed by over 5 mm |
+| ☑ F08 | F07 | Pin hands and feet during reshape | Reachable pins hold. Stop before a pinned target would be missed by over 5 mm |
 | ☐ F14 | F08 | Resolve manual edits on [pinned chains](studio.md#pinned-limbs) | Release and apply affects only named pins. Cancel and invalid edits preserve every pin |
 | ☐ F09 | L09 F14 | Explain a stop beside the active control | Name both touching parts, distinguish limits from pins and contact, and offer a hint without changing the pose |
 | ☐ F15 | F09 | Test reachability of controls at desktop widths and zoom | [Control checks](verification.md#control-checks) pass for keyboard, pointer, focus and visibility |
