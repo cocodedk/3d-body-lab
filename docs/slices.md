@@ -191,9 +191,9 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ G13 | G05 | Serialize overlapping saves per project | A delayed 73° save cannot mark a later 95° edit clean or overwrite a newer revision |
 | ☑ G14 | G13 | Isolate pending saves across project switches | A late result for project A leaves project B and its dirty state untouched |
 | ☑ G06 | G14 | Handle conflicting tabs and quota | No silent overwrite and download remains available |
-| ☐ G07 | G06 | Add project picker and recovery copy | Recovery keeps original revision accessible |
-| ☐ G11 | G07 | Guard replacement of unsaved projects | Cancelling New or Open leaves edits and history intact |
-| ☐ G12 | G11 | Expose Save and Download separately | Pending, committed and failed saves show distinct states and download works independently |
+| ☑ G07 | G06 | Add project picker and recovery copy | Recovery keeps original revision accessible |
+| ☑ G11 | G07 | Guard replacement of unsaved projects | Cancelling New or Open leaves edits and history intact |
+| ☑ G12 | G11 | Expose Save and Download separately | Pending, committed and failed saves show distinct states and download works independently |
 | ☐ G08 | G12 | Run export size preflight | At-limit file reopens and over-limit failure preserves the revision |
 | ☐ G09 | G08 | Verify profile provenance | Altered limits lose verified status and cannot replace trusted rules |
 | ☐ G10 | L10 | Test a second machine with independent browser storage | Portable project restores while asset network requests are blocked |

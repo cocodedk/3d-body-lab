@@ -12,11 +12,13 @@ import { makeGaze } from './gaze'
 import { clickBody } from './pick'
 import { makePlace } from './place'
 import type { Point } from './place-fields'
-import { makeProjectFile } from './project-file'
+import { FIRST_NAME } from './file-words'
+import { LOADED } from './portable'
+import { makeProjects } from './projects'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
-import { openStore, type Store } from './store'
+import { openStore, type Saved, type Store } from './store'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
@@ -25,8 +27,8 @@ import { allRows, mirrorText, ON_FLOOR, resetText, STATUS } from './words'
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
 const NOT_STARTED = 'Limb Studio could not start. Please reload the page to try again.'
-const KEPT = 'Your last project could not be opened, so this is a new one. A copy of the old one is kept in this browser.'
-const KEPT_TOUCHING = 'In your last project, parts of the body pass through each other. That is no longer possible, so this is a new project. A copy of the old one is kept in this browser.'
+const KEPT = 'Your last project could not be opened, so this is a new one. The old one is still under Projects.'
+const KEPT_TOUCHING = 'In your last project, parts of the body pass through each other. That is no longer possible, so this is a new project. The old one is still under Projects.'
 const SELECTED_RADIUS_METRES = 0.5
 
 const element = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
@@ -39,19 +41,25 @@ function say(text: string) {
 /** Opens the saved project. Without working storage the studio still runs, and never writes over what it could not read. */
 async function openSaved(editor: Editor, bodies: Bodies) {
   let store: Store
-  let saved: string | undefined
+  let saved: Saved | undefined
   try {
     store = await openStore()
-    saved = await store.read()
+    saved = (await store.list())[0]
   } catch (error) {
     console.error(error)
     return { store: null }
   }
-  if (saved === undefined) return { store }
-  await bodies.load(editor.savedBody(saved))
-  const result = editor.load(saved)
-  if (result === 'opened') return { store }
-  await store.keep(saved)
+  if (!saved) {
+    store.begin(FIRST_NAME)
+    return { store }
+  }
+  await bodies.load(editor.savedBody(saved.text))
+  const result = editor.load(saved.text)
+  if (result === LOADED) {
+    store.open(saved)
+    return { store }
+  }
+  // It stays in the list as it is.
   return { store, problem: result === 'touching' ? KEPT_TOUCHING : KEPT }
 }
 
@@ -61,6 +69,7 @@ async function start() {
   const editor = openEditor(wasm)
   const core = makeCore(wasm)
   const bodies = makeBodies(editor)
+  const blank = editor.save()
   const { store, problem } = await openSaved(editor, bodies)
   await bodies.load(editor.body())
 
@@ -90,7 +99,10 @@ async function start() {
   }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
-  const files = makeProjectFile({ download: element('#download'), open: element('#open'), choose: element('#file'), dialog: element('#open-dialog') }, bodies, session, viewport, note)
+  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), choose: element('#file') }, blank, bodies, session, viewport, store)
+  if (problem) store.begin(await projects.nextName())
+  element('#projects').addEventListener('click', projects.open)
+  element('#download').addEventListener('click', projects.save)
   element('#panel').hidden = false
   grab(stage, viewport, session, [handleGrip(session, panel, selection.movement, () => figure.handle.position.toArray()), pointGrip(session, point)])
   const picking = clickBody(element('#view'), viewport, editor, selection.select)
@@ -149,7 +161,7 @@ async function start() {
       annotations: { readOnlyHint: true },
       execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
-    ...files.tools,
+    ...projects.tools,
     choice.tool,
     selection.tool,
     picking,

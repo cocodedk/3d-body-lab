@@ -1,8 +1,12 @@
-// Keeps the project text in this browser (IndexedDB).
+// Keeps the projects in this browser (IndexedDB), and which of them this tab has open.
 const DATABASE = 'limb-studio'
 const STORE = 'projects'
-const CURRENT = 'current'
-const UNREADABLE = 'unreadable'
+/** Where one project lived before there was a list, and one that could not be opened. */
+const FORMER = { current: 'Project 1', unreadable: 'Project that could not be opened' }
+/** The key in the tab's own storage, so a reload shows the same project. */
+const TAB = 'limb-project'
+
+export interface Saved { id: string; name: string; text: string; saved: number }
 
 function settle<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
@@ -11,44 +15,76 @@ function settle<T>(request: IDBRequest<T>) {
   })
 }
 
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2)
+
 export async function openStore() {
   const opening = indexedDB.open(DATABASE, 1)
   opening.addEventListener('upgradeneeded', () => opening.result.createObjectStore(STORE))
   const database = await settle(opening)
 
-  /** What this tab last read or wrote. Anything else in its place comes from another tab. */
-  let known: string | undefined
-
-  /** Resolves once the text is on disk, not when it is queued. With `over`, only when that is what it replaces; false when not. */
-  const put = (key: string, text: string, over?: () => string | undefined) =>
-    new Promise<boolean>((resolve, reject) => {
-      const change = database.transaction(STORE, 'readwrite', { durability: 'strict' })
-      const store = change.objectStore(STORE)
-      let written = true
-      if (over) {
-        const there = store.get(key)
-        there.addEventListener('success', () => {
-          written = there.result === over()
-          if (written) store.put(text, key)
-        })
-      } else store.put(text, key)
-      change.addEventListener('complete', () => resolve(written))
-      change.addEventListener('abort', () => reject(change.error))
+  /** Makes changes together. Resolves once they are on disk, not when they are queued. */
+  const change = (make: (projects: IDBObjectStore) => void) =>
+    new Promise<void>((resolve, reject) => {
+      const all = database.transaction(STORE, 'readwrite', { durability: 'strict' })
+      make(all.objectStore(STORE))
+      all.addEventListener('complete', () => resolve())
+      all.addEventListener('abort', () => reject(all.error))
     })
 
+  await change(projects => {
+    for (const [key, name] of Object.entries(FORMER)) {
+      const there = projects.get(key)
+      there.addEventListener('success', () => {
+        if (typeof there.result !== 'string') return
+        const id = newId()
+        projects.put({ id, name, text: there.result, saved: Date.now() } satisfies Saved, id)
+        projects.delete(key)
+      })
+    }
+  })
+
+  /** The project of this tab. `text` is what the tab last read or wrote; anything else in its place comes from another tab. */
+  let mine: { id: string; name: string; text?: string } = { id: newId(), name: FORMER.current }
+
+  function take(project: typeof mine) {
+    mine = project
+    sessionStorage.setItem(TAB, project.id)
+  }
+
   return {
-    async read() {
-      known = await settle<string | undefined>(database.transaction(STORE).objectStore(STORE).get(CURRENT))
-      return known
+    /** The one this tab had open comes first, then the one saved last. */
+    async list() {
+      const all = await settle<Saved[]>(database.transaction(STORE).objectStore(STORE).getAll())
+      const tab = sessionStorage.getItem(TAB)
+      return all.sort((a, b) => Number(b.id === tab) - Number(a.id === tab) || b.saved - a.saved)
     },
-    /** False when another tab has saved since; nothing is written then. */
+    open: ({ id, name, text }: Saved) => take({ id, name, text }),
+    /** A project of its own, kept from its first save on. */
+    begin: (name: string) => take({ id: newId(), name }),
+    id: () => mine.id,
+    name: () => mine.name,
+    async rename(name: string) {
+      mine.name = name
+      const { id } = mine
+      await change(projects => {
+        const there = projects.get(id)
+        there.addEventListener('success', () => { if (there.result) projects.put({ ...there.result, name }, id) })
+      })
+    },
+    /** False when another tab has saved this project since; nothing is written then. */
     async write(text: string) {
-      const written = await put(CURRENT, text, () => known)
-      if (written) known = text
+      const project = mine
+      let written = true
+      await change(projects => {
+        const there = projects.get(project.id)
+        there.addEventListener('success', () => {
+          written = there.result?.text === project.text
+          if (written) projects.put({ id: project.id, name: there.result?.name ?? project.name, text, saved: Date.now() } satisfies Saved, project.id)
+        })
+      })
+      if (written) project.text = text
       return written
     },
-    /** Sets aside a project this version cannot open, so the next save does not replace it. */
-    keep: (text: string) => put(UNREADABLE, text),
   }
 }
 

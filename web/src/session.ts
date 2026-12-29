@@ -1,6 +1,7 @@
 // One open project on screen: gestures in, drawing, saving and status out.
 import type { Applied, Editor, Led, Stop } from './editor'
 import type { Figure } from './figure'
+import { LOADED } from './portable'
 import type { Store } from './store'
 
 export type Kind = 'motion' | 'control'
@@ -11,7 +12,7 @@ const DONE: Stop['stop'][] = ['free', 'low', 'high']
 export function makeSession(editor: Editor, figure: Figure, store: Store | null, redraw: () => void) {
   let active = false
   let status: SaveStatus = store ? 'saved' : 'failed'
-  let writing = false
+  let writing: Promise<void> | null = null
   let written = editor.save()
   const listeners: (() => void)[] = []
 
@@ -25,10 +26,13 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
   }
 
   /** Writes the project when it differs from what was written last. A change made during a write is written right after it. */
-  async function save() {
+  function save() {
+    return (writing ??= write().finally(() => { writing = null }))
+  }
+
+  async function write() {
     // What another tab saved is never replaced.
-    if (!store || writing || status === 'elsewhere') return
-    writing = true
+    if (!store || status === 'elsewhere') return
     try {
       for (let text = editor.save(); text !== written && !active; text = editor.save()) {
         status = 'saving'
@@ -44,7 +48,6 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       console.error(error)
       status = 'failed'
     }
-    writing = false
     tell()
   }
 
@@ -67,8 +70,17 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
   const session = {
     editor,
     active: () => active,
-    /** Replaces the open project by a saved one. Its body must be loaded. */
-    open: (text: string) => alone(() => editor.load(text)),
+    /** Goes to another project, whose body must be loaded. `take` makes the store follow, once it is open. */
+    open: (text: string, take: () => void) =>
+      alone(() => {
+        const result = editor.load(text)
+        if (result === LOADED) {
+          take()
+          written = ''
+          if (store) status = 'saved'
+        }
+        return result
+      }),
     save,
     status: () => status,
     onChange: (listener: () => void) => { listeners.push(listener) },
