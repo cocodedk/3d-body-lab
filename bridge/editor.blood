@@ -88,6 +88,16 @@ pub fn choose_ranges(handle: u64, extended: u32) -> i32 {
     done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.choose_ranges(extended != 0) })
 }
 
+/// The place of the open project's body in the catalogue, -1 when the handle is unknown.
+@export("studio_body")
+pub fn body(handle: u64) -> i32 { std.hot.try_with_box<limb.Editor, i32>(handle) { e => e.doc.kind.to_i32() } ?? -1 }
+
+/// Puts another body in the same pose as one undo step. BAD_REQUEST when nothing changed.
+@export("studio_choose_body")
+pub fn choose_body(handle: u64, kind: u32) -> i32 {
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.choose_body(kind.to_u64()) })
+}
+
 /// OK when the joint a movement belongs to uses movements together that were only measured one at a time.
 @export("studio_unverified")
 pub fn unverified(handle: u64, motion: u32) -> i32 {
@@ -113,7 +123,7 @@ pub fn values(handle: u64, mut out: [f64]) -> i32 {
 @export("studio_frames")
 pub fn frames(handle: u64, resting: u32, mut out: [f64]) -> i32 {
     let .Some(all) = std.hot.try_with_box<limb.Editor, Vec<limb.Frame>>(handle) { e =>
-        if resting == 0 { e.frames() } else { limb.world_frames(limb.template(), [], []) }
+        if resting == 0 { e.frames() } else { limb.world_frames(limb.template(e.doc.kind), [], []) }
     } else { return NO_PROJECT }
     if all.len() * FRAME_VALUES != out.len() { return BAD_REQUEST }
     for i in 0..all.len() {

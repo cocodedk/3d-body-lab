@@ -15,9 +15,9 @@ pub fn own_bone(joint: str, parent: Option<u64>, offset: Vec3) -> Bone {
 pub const ALL_TURNS: u64 = 3
 pub const FIRST_TURN: u64 = 1
 
-/// The bones for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
-pub fn bones(shape: [f64]) -> Vec<Bone> {
-    let all = template()
+/// The bones of one body for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
+pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
+    let all = template(kind)
     for i in 0..SIDES.len() {
         let side = SIDES[i]
         stretch(mut all, "Wrist$side", shape[i])

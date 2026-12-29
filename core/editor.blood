@@ -1,14 +1,13 @@
 namespace limb
 
-/// What the artist authored: one angle per movement, one value per shape control, and whether ranges from outside NASA
-/// may be used.
+/// What the artist authored: which body, one angle per movement, one value per shape control, and whether ranges from
+/// outside NASA may be used.
 @derive(Eq, Show)
-pub struct Doc { pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool }
+pub struct Doc { pub kind: u64, pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool }
 
 /// The open project with its history. A drag is one gesture and becomes one undo step.
 pub struct Editor {
     pub motions: Vec<Motion>
-    pub controls: Vec<ShapeControl>
     pub rules: Vec<PostureRule>
     pub doc: Doc
     priv before: Option<Doc>
@@ -18,15 +17,17 @@ pub struct Editor {
 
 pub fn Editor.new() -> Editor {
     let motions = movements()
-    let controls = shape_controls()
-    let doc = Doc { angles: [0.0 for _m in motions], shape: [c.start for c in controls], extended: false }
-    Editor { motions, controls, rules: posture_rules(), doc, before: .None, undone: [], done: [] }
+    let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false }
+    Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [] }
 }
 
 /// Where a movement sits in the list.
 pub fn Editor.movement(e: Editor, id: str) -> Option<u64> { e.motions.find_index({ m => m.id == id }) }
 
-pub fn Editor.control(e: Editor, id: str) -> Option<u64> { e.controls.find_index({ c => c.id == id }) }
+/// The measurements of the chosen body, with its own ranges.
+pub fn Editor.controls(e: Editor) -> Vec<ShapeControl> { shape_controls(e.doc.kind) }
+
+pub fn Editor.control(e: Editor, id: str) -> Option<u64> { e.controls().find_index({ c => c.id == id }) }
 
 /// Starts a drag. A second start inside a drag keeps the first.
 pub fn Editor.begin(mut e: Editor) {
@@ -57,9 +58,21 @@ pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> bool {
     e.commit()
 }
 
+/// Puts another body in the same pose, as one undo step. A changed length keeps its share of the length it starts from.
+pub fn Editor.choose_body(mut e: Editor, kind: u64) -> bool {
+    if kind >= BODIES.len() || kind == e.doc.kind { return false }
+    e.begin()
+    let before = e.controls()
+    e.doc.kind = kind
+    let now = e.controls()
+    for i in 0..now.len() { let _ = e.reshape(i, e.doc.shape[i] / before[i].start * now[i].start) }
+    e.commit()
+}
+
 pub fn Editor.reshape(mut e: Editor, control: u64, metres: f64) -> Option<Applied> {
-    if control >= e.controls.len() { return .None }
-    let applied = hold(metres, e.controls[control].low, e.controls[control].high)
+    let controls = e.controls()
+    if control >= controls.len() { return .None }
+    let applied = hold(metres, controls[control].low, controls[control].high)
     if applied is .Some(a) { e.doc.shape[control] = a.value }
     applied
 }
@@ -105,4 +118,4 @@ pub fn Editor.open(mut e: Editor, move doc: Doc) {
     e.undone.clear()
 }
 
-pub fn Editor.frames(e: Editor) -> Vec<Frame> { world_frames(bones(e.doc.shape), e.motions, e.doc.angles) }
+pub fn Editor.frames(e: Editor) -> Vec<Frame> { world_frames(bones(e.doc.kind, e.doc.shape), e.motions, e.doc.angles) }

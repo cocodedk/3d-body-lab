@@ -30,9 +30,11 @@ test('the studio starts and answers', async ({ page }) => {
   expect(camera.eye[2]).toBeCloseTo(before.target[2])
 
   expect(await call(page, 'set_value', { id: 'elbow-bend.R', value: 73 })).toMatchObject({ value: 73, can_undo: true })
+  expect(await call(page, 'choose_body', { body: 'boy' })).toEqual({ ok: true, body: 'boy' })
   await expect(page.locator('#status')).toHaveText('Saved in this browser')
   await page.reload()
   const { values } = await call(page, 'describe_body')
   expect(values.find(({ id }) => id === 'elbow-bend.R').value).toBe(73)
+  expect((await call(page, 'describe')).body).toBe('boy')
   expect(errors).toEqual([])
 })

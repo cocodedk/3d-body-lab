@@ -16,3 +16,12 @@ export function readMesh(text) {
   }
   return { points, groups, middle }
 }
+
+/** Moves the points by the average of some shape files. A line of one is a point's number and how far it moves. */
+export function reshape({ points }, shapes) {
+  for (const text of shapes) for (const line of text.split('\n')) {
+    if (!line.trim() || line.startsWith('#')) continue
+    const [point, ...move] = line.trim().split(/\s+/).map(Number)
+    move.forEach((value, axis) => { points[point][axis] += value / shapes.length })
+  }
+}

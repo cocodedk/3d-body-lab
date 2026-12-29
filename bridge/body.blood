@@ -1,27 +1,31 @@
 namespace bridge
 
-priv const BODY_SIZES: u64 = 3
+priv const BODY_SIZES: u64 = 4
 
-/// Opens the body in web/public/body.bin and returns its handle, 0 when the core refuses the file or has no room.
+/// Opens the surface of one of the bodies and returns its handle, 0 when the core refuses the file or has no room.
 @export("studio_open_body")
-pub fn open_body(bytes: [u8]) -> u64 {
-    let .Some(body) = (try limb.read_body(bytes)).ok() else { return 0 }
+pub fn open_body(kind: u32, bytes: [u8]) -> u64 {
+    let .Some(body) = (try limb.read_body(kind.to_u64(), bytes)).ok() else { return 0 }
     match std.hot.try_box_new(body) {
         .Ok(handle) => handle,
         .Err(_) => 0,
     }
 }
 
-/// Writes how many points the body has, how many of its corners are skin, and how many corners there are.
+/// Gives back the room of a body the page has copied.
+@export("studio_close_body")
+pub fn close_body(body: u64) { let _ = std.hot.try_box_drop<limb.Body>(body) }
+
+/// Writes how many points the body has, then how many corners its skin, its eyes and its suit have.
 @export("studio_body_sizes")
 pub fn body_sizes(body: u64, mut out: [f64]) -> i32 {
     if out.len() != BODY_SIZES { return BAD_REQUEST }
-    let .Some(sizes) = std.hot.try_with_box<limb.Body, [u64; 3]>(body) { b => [b.points.len(), b.skin_corners, b.corners.len()] } else { return NO_PROJECT }
+    let .Some(sizes) = std.hot.try_with_box<limb.Body, [u64; 4]>(body) { b => [b.points.len(), b.parts[0], b.parts[1], b.parts[2]] } else { return NO_PROJECT }
     for i in 0..BODY_SIZES { out[i] = sizes[i].to_f64() }
     OK
 }
 
-/// Writes the triangle corners: those of the skin, then those of the eyes.
+/// Writes the triangle corners: those of the skin, the eyes, then the suit.
 @export("studio_body_corners")
 pub fn body_corners(body: u64, mut out: [u32]) -> i32 {
     let .Some(corners) = std.hot.try_with_box<limb.Body, Vec<u32>>(body) { b => b.corners.clone() } else { return NO_PROJECT }

@@ -57,7 +57,7 @@ P05 records whether to use native exchange, prototype an adapter or keep the aff
 
 ## Proposed scope
 
-One adult, human-proportioned character per project, including individual digits. Shape controls cover proportions, volume and head shape. Posing is interactive. An artist can [extract one pose](docs/files.md#extract-a-pose-from-a-clip) from a moving clip. Timeline editing, cloth simulation, unrestricted sculpting, cloud accounts and direct editing of proprietary project files are outside the first release. A rigged round trip through both tools remains a release goal. A static preview alone cannot close it.
+One human-proportioned character per project, including individual digits: the neutral body, a woman, a man, a girl or a boy. The two children wear a plain suit that is part of them. Shape controls cover proportions, volume and head shape. Posing is interactive. An artist can [extract one pose](docs/files.md#extract-a-pose-from-a-clip) from a moving clip. Timeline editing, cloth simulation, unrestricted sculpting, cloud accounts and direct editing of proprietary project files are outside the first release. A rigged round trip through both tools remains a release goal. A static preview alone cannot close it.
 
 ## License
 

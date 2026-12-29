@@ -62,25 +62,41 @@ Each eye turns about the centre in the table above. `EyeFront` lies 12 mm straig
 
 ## Where the surface comes from
 
-The body starts from the MakeHuman base mesh, version hm08, and its skin weights. Their owners released both as CC0, so they may be changed, shared and sold in any form without asking. The [manifest](../assets/body-source.json) records the exact files, their checksums, their owners and the terms.
+The bodies start from the MakeHuman base mesh, version hm08, its skin weights and its shapes for women, men, girls and boys. Their owners released both as CC0, so they may be changed, shared and sold in any form without asking. The [manifest](../assets/body-source.json) records the exact files, their checksums, their owners and the terms.
 
 - **Why this one.** It is a single closed skin, exactly mirrored, with separate fingers and toes, eyelids and eyes, and it marks where the joints sit. Contact checks need a closed skin.
 - **What is not used.** MakeHuman's program code has another license (AGPL). None of it is copied, read or run here.
 
 ## How the surface comes to stand on our joints
 
-`npm run body` makes `web/public/body.bin` from the two source files and the skeleton in the core. Run it after a change to the skeleton: the core refuses a body whose joints are not exactly where the skeleton has them.
+`npm run body` makes a file for each body in `web/public/bodies/` from the source files and the skeletons in the core. Run it after a change to a skeleton: the core refuses a body whose joints are not exactly where its skeleton has them.
 
-1. The mesh is scaled to 1.76 m, our neutral height, and set on the floor with its pelvis over the origin.
+1. The neutral mesh is scaled to 1.76 m, our neutral height. The other bodies keep that scale, and so their own height. Each is set on the floor with its pelvis over the origin.
 2. Each of our joints gets one transform. It takes the mesh's joint to ours, turns the bone to our direction and stretches it to our length. The arms come down from half raised, the legs come together, and the palms turn to the thighs.
 3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one.
 
 Some choices are ours:
 
-- The hips and thighs are made narrower, because our hip joints stand closer together. The hanging hands clear them.
+- The hips and thighs are made narrower, because our hip joints stand closer together. They reach out at most 77% as far as the shoulder joints, so the hanging hands clear them in every body.
 - The collarbones come down 35 mm at their outer ends. The mesh lifts its shoulders along with its arms.
 - The upper arm pulls only on skin near and beyond its joint, not as far in as the neck.
 - Hands and feet are as wide as their knuckles stand apart.
 - The eyes and the two outer toes of our skeleton moved to where this body has them.
+
+## The other bodies
+
+| Body | Height |
+|---|---|
+| Neutral | 1.76 m |
+| Woman | 1.68 m |
+| Man | 1.83 m |
+| Girl | 1.33 m |
+| Boy | 1.43 m |
+
+- **Shape.** Each is the average of the three shape files MakeHuman has for it. The points, triangles and skin weights are the same as in the neutral body.
+- **Skeleton.** Each bone keeps the direction it has in our neutral skeleton and takes the length it has in that body's mesh. `npm run body` writes the result to `core/sizes.blood`. Heights in the foot follow the ankle, so the soles stay on the floor.
+- **Children.** The girl and the boy are mannequins in a plain suit, from the neck to the wrists and over the feet. The suit replaces the skin, so there is no body under it in the file. Its front is one even curve.
+- **Changing body.** The pose stays. A changed forearm keeps its share of the new body's length. It is one undo step, and the project remembers it.
+- **Limits.** NASA measured adults. The same limits hold for the children, and the page says that they are only a guide there.
 
 Still open: fitting the eyelids around turning eyes (M03) and the audit that freezes the point order (E18).
