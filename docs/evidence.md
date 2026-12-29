@@ -62,7 +62,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | C15 | Ankle: the big toe follows both ends on both sides, worked out by hand |
 | C16 | Spine and chest take half each; the line from chest to neck ends at the source angle for all three movements |
 | C17 | Neck side and turn reach 35 right and 29 left, 73 right and 72 left, and survive saving; forward and back stays locked because the source contradicts itself |
-| C18 | core/combined_tests.blood and core/posture_tests.blood: same pose in either order, the ten degree edge inside and outside, a refused pose keeps every old value. Import follows at H14 |
+| C18 | core/combined_tests.blood and core/posture_tests.blood: same pose in either order, the ten degree edge inside and outside, and a test-only rule that allows two wrist movements alone but refuses the pair, with both old values kept. Import follows at H14 |
 | C19 | The panel shows the notice when one joint uses movements measured one at a time, seen in Chrome 159 for the torso and the neck; it does not claim the pose is possible |
 | D01 | docs/coverage.md lists 102 movements; the test in core/ranges_tests.blood counts 29 from NASA and 72 others, the last one is the locked neck row |
 | D02 | docs/coverage.md, Extended ranges: 70 from one published table, thumb opposition is an explicit gap filled by Limb Studio |

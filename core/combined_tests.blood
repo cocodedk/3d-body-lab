@@ -11,6 +11,22 @@ test "two movements of one joint give the same pose in either order" {
     assert place(one, "Wrist.R").turn != place(Editor.new(), "Wrist.R").turn
 }
 
+test "two movements that are fine alone but not together are refused, and both keep their values" {
+    // Only for this test: a wrist that is bent back level may not also lean toward the little finger.
+    let pair: Vec<(str, f64)> = [("wrist-bend.L", -85.0), ("wrist-side.L", -10.0)]
+    for first in 0..pair.len() {
+        let e = Editor.new()
+        e.rules.push(PostureRule { id: "test-pair", joint: "Wrist.L", condition: .Level { inward: 90.0, outward: 90.0 }, page: 0 })
+        let (one, one_degrees) = pair[first]
+        let (other, other_degrees) = pair[1 - first]
+        assert asked(mut e, other, other_degrees).stop == .Free
+        turn(mut e, other, 0.0)
+        assert asked(mut e, one, one_degrees).stop == .Free
+        let before = e.doc.clone()
+        assert refused(e, asked(mut e, other, other_degrees), "test-pair") && e.doc == before
+    }
+}
+
 test "a set pose counts up to ten degrees away and no further" {
     let edges: Vec<(f64, bool)> = [(80.01, true), (79.99, false), (99.99, true), (100.01, false)]
     for (lift, free) in edges {

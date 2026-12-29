@@ -39,6 +39,7 @@ test "every movement has a hand-worked case that names the same page and ends" {
     let motions = movements()
     assert cases.len() == motions.len()
     for c in cases {
+        assert [other.page for other in cases if other.id == c.id].len() == 1
         let m = motions[motions.find_index({ m => m.id == c.id }) ?? motions.len()]
         assert m.source.page == c.page && m.low.degrees == c.low && m.high.degrees == c.high
     }
