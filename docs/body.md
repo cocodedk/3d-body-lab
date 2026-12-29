@@ -119,6 +119,7 @@ These places still fold through themselves:
 
 - the throat, when the neck turns: from 11° in the girl, 41° in the boy, 47° in the neutral body; the woman and the man are clear
 - behind the knee, from about 102° to 113° of its 125°; the man is clear
+- the groin, when a thigh is lifted: from 46° in the man and the girl, 72° in the woman and the boy, 108° in the neutral body
 - between some toes of the woman, the girl and the boy
 - the armpit and the base of the thumb
 
