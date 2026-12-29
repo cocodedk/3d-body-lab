@@ -153,6 +153,8 @@ The core works out where every point is in a pose, and the page draws exactly th
 
 Skin that only follows its bones passes through itself on the inside of a deep bend. So each joint of the neck, limbs, fingers and toes, except the hips, has a crease: the plane that halves the bend. On the inside of the bend a point follows only the bones on its own side, and is squeezed toward the plane but never through it. In neutral a crease does nothing. The side of the chest hangs beside the arm, so the crease of a shoulder presses it only as far as it follows the arm.
 
+While an arm goes forward, the skin between it and the chest does not take the straight way between its bones. Each point turns about the shoulder by its own share of the arm's turn, so none overtakes the next, and the arm reaches 145° in all five bodies. The more the arm goes to the side, the more the crease takes over.
+
 The hips have no crease. There each point goes around the hip joint on a circle of its own: the skin of the thigh takes the whole swing, the trunk none, and in between the share changes so slowly that no point overtakes the next. Between the legs the skin stays with the pelvis at the middle.
 
 These places still fold early. The movement stops there:
@@ -161,7 +163,7 @@ These places still fold early. The movement stops there:
 - behind the knee, at 98° to 112° of its 125°; the man is clear
 - the groin, when a thigh is lifted: at 129° in the boy and 141° to 145° in the others, of 165°. Both thighs can be lifted that far together, so every body can sit
 - between some toes of the woman, the girl and the boy
-- the shoulder, when an arm is lifted straight forward: at 73° in the boy, 74° in the man, 85° in the woman, 103° in the girl, 107° in the neutral body
+- the shoulder, when an arm lifted 90° forward is turned inward: at 8° to 30° of 46°. Lifted halfway between forward and sideways it stops at 121° in the man and 130° in the woman, of 145°
 - the base of the thumb
 
 On 2026-12-29 pictures of deep bends of the shoulder, elbow, hip and knee were reviewed in all five bodies. The shoulder got thin and pulled a hard fold across the chest, which is corrected. The elbow, the hip and the knee keep their volume. That review was done by Claude, not by an artist.

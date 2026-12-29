@@ -16,7 +16,7 @@ test "skin inside a bent elbow is squeezed in order and never reaches the other 
     let bones = template(NEUTRAL)
     let rest = world_frames(bones, [], [])
     let points = front_of_elbow(bones)
-    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points), groins: [] }
+    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points), groins: [], shoulders: [] }
     let e = Editor.new()
     turn(mut e, "elbow-bend.L", 130.0)
     let posed = body.posed(e.frames())
@@ -53,7 +53,7 @@ test "a raised arm carries the armpit by half its turn and leaves the side of th
     // The first point of each kind only gives the crease its reach.
     let across = SkinPoint { at: shoulder.plus(v3(0.0, -0.08, 0.0)), bones: [chest, arm, 0, 0], shares: [0.5, 0.5, 0.0, 0.0] }
     let points: Vec<SkinPoint> = [across, on_one_bone(shoulder.plus(v3(-0.05, -0.08, 0.0)), chest), on_one_bone(shoulder.plus(v3(0.0, -0.06, 0.0)), middle)]
-    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points), groins: [] }
+    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points), groins: [], shoulders: [] }
     let e = Editor.new()
     turn(mut e, "shoulder-side.L", -130.0)
     let posed = body.posed(e.frames())

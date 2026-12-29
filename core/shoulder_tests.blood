@@ -1,0 +1,48 @@
+namespace limb
+
+/// Skin on a circle around the left shoulder, from the front of the arm up to the chest, and less and less the arm's.
+priv fn front_of_shoulder(at: Vec3) -> Vec<SkinPoint> {
+    let (chest, arm) = (number("Chest"), number("Shoulder.L"))
+    [on_circle(at, 15.0 + i.to_f64() * 5.0, chest, arm, 0.95 - i.to_f64() * 0.1) for i in 0..10]
+}
+
+priv fn on_circle(at: Vec3, degrees: f64, chest: u64, arm: u64, share: f64) -> SkinPoint {
+    let angle = degrees * RADIANS_PER_DEGREE
+    SkinPoint { at: at.plus(v3(0.0, 0.0 - std.f64.cos(angle), std.f64.sin(angle)).times(0.1)), bones: [arm, chest, 0, 0], shares: [share, 1.0 - share, 0.0, 0.0] }
+}
+
+priv fn body_with(move points: Vec<SkinPoint>, turning: bool) -> Body {
+    let arms = if turning { shoulders(template(NEUTRAL), points) } else { [] }
+    Body { points, shoulders: arms, ..bare_body() }
+}
+
+test "with the arm lifted forward each point turns by its own share and keeps its distance to the shoulder" {
+    let shoulder = place_of(Editor.new(), "Shoulder.L")
+    let points = front_of_shoulder(shoulder)
+    let e = Editor.new()
+    turn(mut e, "shoulder-lift.L", 145.0)
+    let posed = body_with(points.clone(), true).posed(e.frames())
+    for i in 0..posed.len() {
+        let away = posed[i].minus(shoulder)
+        assert (away.length() - 0.1).abs() < 0.000001
+        let turned = degrees_between(points[i].at.minus(shoulder), away, v3(-1.0, 0.0, 0.0))
+        assert (turned - 145.0 * points[i].shares[0]).abs() < 0.001
+    }
+}
+
+test "sideways, back and hanging down the skin keeps to its bones" {
+    let points = front_of_shoulder(place_of(Editor.new(), "Shoulder.L"))
+    for (movement, degrees) in [("shoulder-side.L", -120.0f64), ("shoulder-lift.L", -60.0), ("shoulder-lift.L", 0.0)] {
+        let e = Editor.new()
+        turn(mut e, movement, degrees)
+        assert body_with(points.clone(), true).posed(e.frames()) == body_with(points.clone(), false).posed(e.frames())
+    }
+}
+
+test "a part of a turn goes about the same line, the short way round" {
+    let axis = v3(1.0, 2.0, -1.0)
+    let whole = Quat.about(axis, 120.0) ?? NO_TURN
+    let third = Quat.about(axis, 40.0) ?? NO_TURN
+    let same = Quat { x: 0.0 - whole.x, y: 0.0 - whole.y, z: 0.0 - whole.z, w: 0.0 - whole.w }
+    assert whole.part(1.0 / 3.0).same_turn(third, 0.0000001) && same.part(1.0 / 3.0).same_turn(third, 0.0000001) && NO_TURN.part(0.5) == NO_TURN
+}

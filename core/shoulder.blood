@@ -1,0 +1,63 @@
+namespace limb
+
+/// The skin where an arm meets the chest, while the arm goes forward.
+///
+/// Every point turns about the shoulder by its own share of the arm's turn. The straight way between its bones cuts that
+/// corner, and in a long turn the points in the middle overtake the ones ahead. Sideways the skin keeps to its bones and
+/// its crease, or the armpit would hang down.
+@derive(Eq, Show)
+pub struct Shoulder { pub arm: u64, chest: u64, points: Vec<ShoulderPoint> }
+
+/// A point between both: its shares in the chest, the arm and the bone halfway, their sum, and how much of that is the arm's.
+@derive(Copy, Eq, Show)
+priv struct ShoulderPoint { point: u64, shares: [f64; 4], whole: f64, arm: f64 }
+
+/// The skin turns in full once the forward part of the arm's level direction is this large; 1 is straight forward.
+priv const FORWARD: f64 = 0.7
+/// And once the arm points this far away from straight down or up, where it has no level direction.
+priv const LEVEL: f64 = 0.35
+
+/// One for each arm.
+pub fn shoulders(bones: [Bone], points: [SkinPoint]) -> Vec<Shoulder> {
+    let all: Vec<Shoulder> = []
+    for side in SIDES {
+        let (arm, middle) = (bone_number(bones, "Shoulder$side") ?? 0, bone_number(bones, "ShoulderMiddle$side") ?? 0)
+        let chest = bones[arm].parent ?? 0
+        let near: Vec<ShoulderPoint> = []
+        for i in 0..points.len() {
+            let p = points[i]
+            let (shares, whole, turning) = (p.shares, 0.0f64, 0.0f64)
+            for k in 0..PULLS {
+                let pull: f64 = if p.bones[k] == arm { 1.0 } else if p.bones[k] == middle { 0.5 } else { 0.0 }
+                if pull == 0.0 && p.bones[k] != chest { shares[k] = 0.0 }
+                whole += shares[k]
+                turning += shares[k] * pull
+            }
+            if turning > 0.0 && turning < whole { near.push(ShoulderPoint { point: i, shares, whole, arm: turning / whole }) }
+        }
+        all.push(Shoulder { arm, chest, points: near })
+    }
+    all
+}
+
+/// How much of the skin turns with an arm that points along `way`: all of it forward, nothing sideways or back.
+priv fn forward_share(way: Vec3) -> f64 {
+    let level = v3(way.x, 0.0, way.z).length()
+    if level == 0.0 { 0.0 } else { smoothstep(way.z / level, 0.0, FORWARD) * smoothstep(level, 0.0, LEVEL) }
+}
+
+/// Lays the skin around one shoulder and says how much of it turned. `moves` takes each bone from
+/// `rest` to the pose.
+pub fn Shoulder.lay(s: Shoulder, points: [SkinPoint], rest: [Frame], pose: [Frame], moves: [Frame], mut posed: [Vec3]) -> f64 {
+    let turn = pose[s.chest].turn.back().times(pose[s.arm].turn)
+    let forward = forward_share(turn.turn(DOWN))
+    if forward == 0.0 { return 0.0 }
+    let at = rest[s.arm].at
+    for near in s.points {
+        let p = points[near.point]
+        let turned = moves[s.chest].point(at.plus(turn.part(near.arm).turn(p.at.minus(at))))
+        let straight = carried(p.at, p.bones, near.shares, moves)
+        posed[near.point] = posed[near.point].plus(turned.times(near.whole).minus(straight).times(forward))
+    }
+    forward
+}
