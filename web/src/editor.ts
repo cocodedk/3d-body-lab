@@ -20,6 +20,7 @@ export type Touching = [string, string]
  * bones of two parts that touch: a drag stops there, and any other change is blocked and changes nothing. */
 export interface Stop { stop: 'low' | 'free' | 'high' | 'pose' | 'locked' | 'touch' | 'blocked'; rule?: string; touching?: Touching }
 export interface Applied extends Stop { value: number }
+export interface Mirrored extends Stop { shortened: number[] }
 
 const FRAME_VALUES = 7
 const RAY_VALUES = 6
@@ -76,6 +77,11 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     extended: () => core.studio_extended(handle) === OK,
     /** Opens or locks them. Locking takes every movement that uses one back to zero. */
     chooseRanges: (extended: boolean) => stopped(read(STOP_VALUES, (out, count) => core.studio_choose_ranges(handle, Number(extended), out, count))!, catalogue),
+    /** Gives each side the pose of the other. `shortened` are the movements that go less far to the other side. */
+    mirror() {
+      const [code = 0, first = 0, second = 0, count = 0, ...motions] = read(STOP_VALUES + 1 + catalogue.motions.length, (out, room) => core.studio_mirror(handle, out, room))!
+      return { ...stopped([code, first, second], catalogue), shortened: motions.slice(0, count) }
+    },
     /** True for a movement that goes back to zero when they are locked. */
     needsExtended: (motion: number) => core.studio_needs_extended(handle, motion) === OK,
     /** The chosen body, by its place in `bodies`. */

@@ -11,13 +11,18 @@ priv const STEP_ROUNDING: f64 = 0.000001
 /// Inside a drag the body follows until two parts touch. Outside one, and for another body, it is all or nothing. What
 /// changes outside a drag is an undo step of its own.
 pub fn Editor.go(mut e: Editor, move to: Doc) -> Stop {
+    let same_body = to.kind == e.doc.kind
+    e.reach(move to, same_body)
+}
+
+/// `Editor.go`, where `on_the_way` says whether the way to the new pose has to be clear as well.
+pub fn Editor.reach(mut e: Editor, move to: Doc, on_the_way: bool) -> Stop {
     if to == e.doc { return .Free }
     if broken_rule(e.rules, e.motions, to.angles, to.extended) is .Some(rule) { return .Pose { rule } }
     let from = std.mem.replace(mut e.doc, move to)
-    let same_body = from.kind == e.doc.kind
-    let meeting = if same_body { e.arrive(from) } else { e.clash() }
+    let meeting = if on_the_way { e.arrive(from) } else { e.clash() }
     if meeting is .Some((one, other)) {
-        if same_body && e.before.is_some() { return .Touch { one, other } }
+        if on_the_way && e.before.is_some() { return .Touch { one, other } }
         e.doc = from
         return .Blocked { one, other }
     }

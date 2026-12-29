@@ -1,0 +1,36 @@
+namespace bridge
+
+/// Both ends of the range and the current angle.
+priv const LEAST_ARC: u64 = 3
+
+/// Writes points along the allowed range of a movement, then the point for its current angle.
+@export("studio_arc")
+pub fn arc(handle: u64, motion: u32, radius: f64, mut out: [f64]) -> i32 {
+    let count = out.len() / PLACE_VALUES
+    if count < LEAST_ARC || out.len() % PLACE_VALUES != 0 { return BAD_REQUEST }
+    let .Some(points) = std.hot.try_with_box<limb.Editor, Vec<limb.Vec3>>(handle) { e =>
+        e.arc(motion.to_u64(), radius, count - 2)
+    } else { return NO_PROJECT }
+    if points.len() != count { return BAD_REQUEST }
+    for i in 0..count {
+        out[i * PLACE_VALUES] = points[i].x
+        out[i * PLACE_VALUES + 1] = points[i].y
+        out[i * PLACE_VALUES + 2] = points[i].z
+    }
+    OK
+}
+
+/// Writes the angle a pointer ray asks of a movement, unwrapped to stay near `previous`.
+@export("studio_point")
+pub fn point(handle: u64, motion: u32, ray: [f64], previous: f64, mut out: [f64]) -> i32 {
+    if ray.len() != RAY_VALUES || out.len() != 1 { return BAD_REQUEST }
+    let eye = limb.v3(ray[0], ray[1], ray[2])
+    let toward = limb.v3(ray[3], ray[4], ray[5])
+    let asked = std.hot.try_with_box<limb.Editor, Option<f64>>(handle) { e => e.pointed(motion.to_u64(), eye, toward, previous) }
+    let .Some(answer) = asked else { return NO_PROJECT }
+    let .Some(degrees) = answer else { return BAD_REQUEST }
+    out[0] = degrees
+    OK
+}
+
+priv const RAY_VALUES: u64 = 6
