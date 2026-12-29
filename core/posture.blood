@@ -4,6 +4,8 @@ namespace limb
 priv const POSE_DEGREES: f64 = 10.0
 /// Keeps rounding from refusing the very end of a range.
 priv const SLACK_DEGREES: f64 = 0.000001
+/// A limb is swung by its first two turns; a later one only twists it.
+priv const SWINGS: u64 = 2
 priv const HANGING: Vec3 = Vec3 { x: 0.0, y: -1.0, z: 0.0 }
 
 @derive(Eq, Show)
@@ -56,14 +58,17 @@ priv fn is_level(limb: Vec3) -> bool { arc_degrees(limb.y, flat(limb.x, limb.z))
 
 /// True when a joint uses movements together that were only measured one at a time.
 ///
-/// A level limb was measured as such, and a movement tied to a set pose was measured in it, so neither counts.
+/// The two swings of a level limb were measured as one, and a movement tied to a set pose was measured in it.
 pub fn Editor.unverified(e: Editor, joint: str) -> bool {
+    let level = false
     for r in e.rules {
-        if r.joint == joint && r.condition is .Level { .. } && is_level(limb_way(joint, e.motions, e.doc.angles)) { return false }
+        if r.joint == joint && r.condition is .Level { .. } && is_level(limb_way(joint, e.motions, e.doc.angles)) { level = true }
     }
-    let used: u64 = 0
+    let used: u64 = if level { 1 } else { 0 }
     for i in 0..e.motions.len() {
-        if e.motions[i].joint == joint && e.motions[i].posture == ANY_POSTURE && e.doc.angles[i] != 0.0 { used = used + 1 }
+        let m = e.motions[i]
+        if m.joint != joint || m.posture != ANY_POSTURE || e.doc.angles[i] == 0.0 { continue }
+        if !level || m.order >= SWINGS { used = used + 1 }
     }
     used > 1
 }

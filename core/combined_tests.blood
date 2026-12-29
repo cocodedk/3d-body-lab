@@ -44,6 +44,9 @@ test "movements measured one at a time are called unverified together" {
     turn(mut e, "shoulder-lift.L", 90.0)
     turn(mut e, "shoulder-turn.L", 30.0)
     assert !e.unverified("Hip.L") && !e.unverified("Shoulder.L")
+    // The turn was only measured on a standing leg.
+    turn(mut e, "hip-turn.L", 20.0)
+    assert e.unverified("Hip.L")
 }
 
 test "uneven neck limits survive saving" {

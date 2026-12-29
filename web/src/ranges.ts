@@ -20,17 +20,24 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
   }
 
   function change() {
-    const lost = list.value === NASA_ONLY ? losses() : []
-    if (!lost.length) return session.chooseRanges(list.value === EXTENDED)
+    if (list.value === EXTENDED || !losses().length) return session.chooseRanges(list.value === EXTENDED)
     list.value = EXTENDED
-    dialog.querySelector('ul')!.replaceChildren(...lost.map(text => Object.assign(document.createElement('li'), { textContent: text })))
+    fill()
     dialog.returnValue = ''
     dialog.showModal()
   }
 
+  const fill = () => dialog.querySelector('ul')!.replaceChildren(...losses().map(text => Object.assign(document.createElement('li'), { textContent: text })))
+
   list.addEventListener('change', change)
   dialog.addEventListener('close', () => { if (dialog.returnValue === NASA_ONLY) session.chooseRanges(false) })
-  const show = () => { list.value = chosen() }
+  const show = () => {
+    list.value = chosen()
+    // Undo and outside edits still work behind the question, so its list has to follow, and a question about nothing goes away.
+    if (!dialog.open) return
+    if (losses().length) fill()
+    else dialog.close(EXTENDED)
+  }
   session.onChange(show)
   show()
 
