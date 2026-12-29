@@ -21,6 +21,11 @@ pub fn Editor.new() -> Editor {
     Editor { motions, controls, doc, before: .None, undone: [], done: [] }
 }
 
+/// Where a movement sits in the list.
+pub fn Editor.movement(e: Editor, id: str) -> Option<u64> { e.motions.find_index({ m => m.id == id }) }
+
+pub fn Editor.control(e: Editor, id: str) -> Option<u64> { e.controls.find_index({ c => c.id == id }) }
+
 /// Starts a drag. A second start inside a drag keeps the first.
 pub fn Editor.begin(mut e: Editor) {
     if e.before.is_none() { e.before = .Some(e.doc.clone()) }
@@ -82,6 +87,6 @@ pub fn Editor.open(mut e: Editor, move doc: Doc) {
     e.undone.clear()
 }
 
-pub fn Editor.skin(e: Editor) -> Skin { sleeve(bones(e.doc.shape)) }
+pub fn Editor.skin(e: Editor) -> Skin { sleeves(bones(e.doc.shape)) }
 
 pub fn Editor.frames(e: Editor) -> Vec<Frame> { world_frames(bones(e.doc.shape), e.motions, e.doc.angles) }

@@ -1,0 +1,75 @@
+namespace limb
+
+priv const HUNDREDTH_DEGREE: f64 = 0.01
+
+/// Both ends of one movement, worked out by hand from the printed diagram and not from the code.
+/// `marker` is a joint that the movement carries. At each end it must lie in this direction from the turning joint.
+priv struct EndCase { id: str, joint: str, marker: str, low: f64, low_way: Vec3, high: f64, high_way: Vec3 }
+
+/// For the left side. The right side is the mirror image: X negated.
+priv fn end_cases() -> Vec<EndCase> {
+    [
+        // Page 343: straight down at 0; at 130 the forearm has passed level and points forward and up.
+        EndCase {
+            id: "elbow-bend", joint: "Elbow", marker: "Wrist"
+            low: 0.0, low_way: v3(0.0, -1.0, 0.0), high: 130.0, high_way: v3(0.0, 0.642788, 0.766044)
+        },
+    ]
+}
+
+/// Asks for an angle and gives back what the editor kept, with the body that came out.
+priv fn asked(id: str, degrees: f64) -> (f64, Editor) {
+    let e = Editor.new()
+    turn(mut e, id, degrees)
+    let at = e.movement(id) ?? 0
+    (e.doc.angles[at], e)
+}
+
+priv fn way(e: Editor, joint: str, marker: str) -> Vec3 {
+    let limb = place(e, marker).at.minus(place(e, joint).at)
+    limb.times(1.0 / limb.length())
+}
+
+priv fn degrees_between(a: Vec3, b: Vec3) -> f64 { std.f64.atan2(a.cross(b).length(), a.dot(b)) / RADIANS_PER_DEGREE }
+
+test "every movement has a hand-worked case for both sides" {
+    let cases = end_cases()
+    for m in movements() {
+        assert cases.find_index({ c => "${c.id}.L" == m.id || "${c.id}.R" == m.id }).is_some()
+    }
+    assert cases.len() * SIDES.len() == movements().len()
+}
+
+test "each movement reaches both ends in the direction the source shows, and stops there" {
+    for c in end_cases() {
+        for side in SIDES {
+            let across = if side == ".R" { -1.0 } else { 1.0 }
+            let ends: Vec<(f64, f64, Vec3)> = [(c.low, -1.0, c.low_way), (c.high, 1.0, c.high_way)]
+            for (end, outward, printed) in ends {
+                let wanted = v3(printed.x * across, printed.y, printed.z)
+                for (request, kept) in [(end, end), (end + outward, end), (end - outward, end - outward)] {
+                    let (value, e) = asked("${c.id}$side", request)
+                    assert value == kept
+                    let off = degrees_between(way(e, "${c.joint}$side", "${c.marker}$side"), wanted)
+                    assert (off - (kept - end).abs()).abs() < HUNDREDTH_DEGREE
+                }
+            }
+        }
+    }
+}
+
+test "a movement leaves its joint and everything it does not carry where they were" {
+    let still = Editor.new().frames()
+    let bones = template()
+    for m in movements() {
+        let (_value, e) = asked(m.id, m.high.degrees)
+        let moved = e.frames()
+        let turning = bone_number(bones, m.joint) ?? 0
+        let carried: Vec<bool> = []
+        for i in 0..bones.len() {
+            carried.push(i == turning || (if bones[i].parent is .Some(p) { carried[p] } else { false }))
+            if !carried[i] { assert moved[i] == still[i] }
+        }
+        assert moved[turning].at == still[turning].at && moved[turning].turn != still[turning].turn
+    }
+}

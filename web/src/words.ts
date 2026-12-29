@@ -1,5 +1,5 @@
 // Every word an artist reads about a joint, a movement or a measurement.
-import type { Control, Motion } from './editor'
+import type { Control, Editor, Motion } from './editor'
 import type { Kind } from './session'
 
 const LABELS: Record<string, string> = { 'elbow-bend': 'Bend', 'forearm-length': 'Forearm length' }
@@ -17,6 +17,7 @@ export function jointName(joint: string) {
 
 export interface Row {
   id: string
+  joint: string
   kind: Kind
   index: number
   label: string
@@ -31,16 +32,19 @@ export interface Row {
 
 const label = (id: string) => LABELS[split(id)[0]] ?? id
 
-export const motionRow = ({ id, low, high, source }: Motion, index: number): Row => ({
-  id, kind: 'motion', index, label: label(id), unit: '°', scale: 1, low: low.degrees, high: high.degrees, start: 0,
+const motionRow = ({ id, joint, low, high, source }: Motion, index: number): Row => ({
+  id, joint, kind: 'motion', index, label: label(id), unit: '°', scale: 1, low: low.degrees, high: high.degrees, start: 0,
   details: `From ${low.degrees}° (${low.name}) to ${high.degrees}° (${high.name}). Source: ${source.document}, table ${source.table}, page ${source.page}.`,
 })
 
-export const controlRow = ({ id, low, high, start }: Control, index: number): Row => ({
-  id, kind: 'control', index, label: label(id), unit: ' cm', scale: CENTIMETRES,
+const controlRow = ({ id, joint, low, high, start }: Control, index: number): Row => ({
+  id, joint, kind: 'control', index, label: label(id), unit: ' cm', scale: CENTIMETRES,
   low: low * CENTIMETRES, high: high * CENTIMETRES, start: start * CENTIMETRES,
   details: `From ${Math.round(low * CENTIMETRES)} to ${Math.round(high * CENTIMETRES)} cm. Limb Studio chose this range. It is not a medical limit.`,
 })
+
+/** Everything an artist can change, joint by joint. */
+export const allRows = ({ motions, controls }: Editor) => [...motions.map(motionRow), ...controls.map(controlRow)]
 
 export const stopText = (row: Row, value: number) => `${row.label} stops at ${value}${row.unit}.`
 

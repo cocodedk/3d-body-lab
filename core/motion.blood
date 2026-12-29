@@ -28,6 +28,14 @@ pub struct Motion {
     pub review: Review
 }
 
+/// The same movement on one side of the body. The mirror flips the part of a turning axis that lies in the mirror plane,
+/// so the same positive degrees are the same anatomical direction on both sides.
+pub fn Motion.on(m: Motion, side: str) -> Motion {
+    let a = m.axis
+    let axis = if side == MIRRORED_SIDE { v3(a.x, 0.0 - a.y, 0.0 - a.z) } else { a }
+    Motion { id: "${m.id}$side", joint: "${m.joint}$side", axis, ..m.clone() }
+}
+
 @derive(Copy, Eq, Show)
 pub enum BadMotion { MissingSource, BadRange, BadAxis }
 

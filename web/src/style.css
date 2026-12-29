@@ -31,7 +31,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #message { position: absolute; inset: 30% 10% auto; text-align: center; font-size: 18px; }
 .split { width: 1px; height: 28px; background: var(--line); }
 .hint { color: var(--muted); font-size: 13px; }
-button {
+button, select {
   min-height: var(--target);
   padding: 8px 14px;
   color: inherit;
@@ -41,7 +41,7 @@ button {
   font: inherit;
   cursor: pointer;
 }
-button:hover { border-color: var(--light); }
+button:hover, select:hover { border-color: var(--light); }
 button[aria-pressed="true"] { border-color: var(--light); background: #2c4742; }
 button:disabled { opacity: 0.42; cursor: default; }
 :focus-visible { outline: 3px solid #ffcf82; outline-offset: 2px; }

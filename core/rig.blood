@@ -7,7 +7,10 @@ pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3 }
 /// The bones for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
 pub fn bones(shape: [f64]) -> Vec<Bone> {
     let all = template()
-    if bone_number(all, "Wrist.R") is .Some(wrist) { all[wrist].offset = v3(0.0, 0.0 - shape[0], 0.0) }
+    for i in 0..SIDES.len() {
+        let side = SIDES[i]
+        if bone_number(all, "Wrist$side") is .Some(wrist) { all[wrist].offset = v3(0.0, 0.0 - shape[i], 0.0) }
+    }
     all
 }
 

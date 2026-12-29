@@ -4,10 +4,16 @@ priv const TENTH_MM: f64 = 0.0001
 
 priv fn place(e: Editor, joint: str) -> Frame { e.frames()[bone_number(template(), joint) ?? 0] }
 
+/// Bends a movement by name. An unknown name must not pass as a body at rest.
+priv fn turn(mut e: Editor, id: str, degrees: f64) {
+    let applied = e.bend(e.movement(id) ?? e.motions.len(), degrees)
+    assert applied.is_some()
+}
+
 priv fn bent(degrees: f64) -> Editor {
     let e = Editor.new()
     e.begin()
-    let _applied = e.bend(0, degrees)
+    turn(mut e, "elbow-bend.R", degrees)
     let _changed = e.commit()
     e
 }
@@ -24,14 +30,11 @@ test "every movement in the catalogue is valid and turns a known joint" {
     }
 }
 
-test "the elbow stops at 0 and 130 degrees" {
-    let cases: Vec<(f64, f64)> = [(-1.0, 0.0), (0.0, 0.0), (130.0, 130.0), (131.0, 130.0)]
-    for (asked, given) in cases {
-        assert bent(asked).doc.angles[0] == given
-    }
+test "an angle that is not a number is refused and changes nothing" {
     let e = bent(73.0)
+    let before = e.doc.clone()
     assert e.bend(0, std.f64.INFINITY).is_none()
-    assert e.doc.angles[0] == 73.0
+    assert e.doc == before
 }
 
 // Wrist positions from "Movement checks" in docs/verification.md.
@@ -52,7 +55,7 @@ test "a longer forearm moves the wrist out and leaves the elbow" {
     let start = place(e, "Wrist.R").at
     for _round in 0..100 {
         e.begin()
-        let _longer = e.reshape(0, 0.33)
+        let _longer = e.reshape(e.control("forearm-length.R") ?? 9, 0.33)
         assert e.commit()
         assert (wrist_from_elbow(e).length() - 0.33).abs() < TENTH_MM
         assert place(e, "Elbow.R").at == elbow
@@ -63,7 +66,7 @@ test "a longer forearm moves the wrist out and leaves the elbow" {
 
 test "the arc spans the range and the handle sits at the current bend" {
     let e = bent(130.0)
-    let arc = e.arc(0, 0.2, 10)
+    let arc = e.arc(e.movement("elbow-bend.R") ?? 9, 0.2, 10)
     assert arc.len() == 12
     assert arc[0].minus(place(e, "Elbow.R").at).minus(v3(0.0, -0.2, 0.0)).length() < TENTH_MM
     assert arc[11].minus(arc[10]).length() < TENTH_MM

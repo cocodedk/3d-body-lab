@@ -6,8 +6,8 @@ One row for every movement an artist will be able to control, with its NASA page
 |---|---|
 | Requested | 102 |
 | With a NASA range | 30 |
-| Reviewed and in use | 1 |
-| With a NASA range, still locked | 29 |
+| Reviewed and in use | 2 |
+| With a NASA range, still locked | 28 |
 | Without a NASA range, locked in NASA only | 72 |
 
 **Reviewed** means the printed diagram was compared with the control and its direction was tested. **Pending: frame not calibrated** means the numbers are known but the control’s direction and starting pose are not tested yet. Both kinds of pending stay locked in both profiles.
@@ -57,7 +57,7 @@ The hip’s own turn on page 341 is a twist of a standing leg. It is a different
 | shoulder-lift.L | Shoulder forward / back | +145 / −70 | 342 | Pending: frame not calibrated |
 | shoulder-side.L | Shoulder out / in | −165 / +45 | 342 | Pending: frame not calibrated |
 | shoulder-turn.L | Upper arm turn out / in, 1979 | −46 / +91 | 342 | Pending: frame not calibrated |
-| elbow-bend.L | Elbow bend / straighten | +130 / 0 | 343 | Pending: frame not calibrated |
+| elbow-bend.L | Elbow bend / straighten | +130 / 0 | 343 | Reviewed |
 | forearm-turn.L | Palm up / down | −80 / +80 | 343 | Pending: frame not calibrated |
 | wrist-bend.L | Wrist back / forward | −90 / +60 | 343 | Pending: frame not calibrated |
 | wrist-side.L | Wrist to thumb / to little finger | +30 / −25 | 343 | Pending: frame not calibrated |

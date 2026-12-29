@@ -18,23 +18,29 @@ priv const WRIST_RADIUS: f64 = 0.028
 @derive(Copy)
 priv struct Fold { height: f64, upper: u64, lower: u64 }
 
-/// A test sleeve for one arm: two tubes that meet in a marked seam at the elbow, and a point at each end.
-pub fn sleeve(bones: [Bone]) -> Skin {
+/// A test sleeve for each arm, in the order of `SIDES`.
+pub fn sleeves(bones: [Bone]) -> Skin {
     let rest = world_frames(bones, [], [])
     let skin = Skin { points: [], triangles: [] }
-    let upper = bone_number(bones, "Shoulder.R") ?? return skin
-    let lower = bone_number(bones, "Elbow.R") ?? return skin
-    let hand = bone_number(bones, "Wrist.R") ?? return skin
+    for side in SIDES { add_sleeve(mut skin, bones, rest, side) }
+    skin
+}
+
+/// Two tubes that meet in a marked seam at the elbow, and a point at each end.
+priv fn add_sleeve(mut skin: Skin, bones: [Bone], rest: [Frame], side: str) {
+    let start = skin.points.len()
+    let upper = bone_number(bones, "Shoulder$side") ?? return
+    let lower = bone_number(bones, "Elbow$side") ?? return
+    let hand = bone_number(bones, "Wrist$side") ?? return
     let (shoulder, elbow, wrist) = (rest[upper].at, rest[lower].at, rest[hand].at)
     let fold = Fold { height: elbow.y, upper, lower }
     add_tube(mut skin, shoulder, elbow, fold, SHOULDER_RADIUS, ELBOW_RADIUS)
     add_tube(mut skin, elbow, wrist, fold, ELBOW_RADIUS, WRIST_RADIUS)
-    close_end(mut skin, shoulder, fold, 0, true)
-    close_end(mut skin, wrist, fold, 2 * (SLEEVE_STEPS + 1) * SLEEVE_SIDES - SLEEVE_SIDES, false)
-    skin
+    close_end(mut skin, shoulder, fold, start, true)
+    close_end(mut skin, wrist, fold, start + 2 * (SLEEVE_STEPS + 1) * SLEEVE_SIDES - SLEEVE_SIDES, false)
 }
 
-/// Where the first point of the seam sits in each tube.
+/// Where the first point of the seam sits in each tube of a sleeve.
 pub fn seam_starts() -> (u64, u64) { (SLEEVE_STEPS * SLEEVE_SIDES, (SLEEVE_STEPS + 1) * SLEEVE_SIDES) }
 
 priv fn skin_point(at: Vec3, normal: Vec3, fold: Fold) -> SkinPoint {

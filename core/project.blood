@@ -40,13 +40,11 @@ pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
     if project.schema != SCHEMA { fail .OtherSchema { schema: project.schema } }
     let fresh = Editor.new()
     for v in project.angles {
-        let at = fresh.motions.find_index { m => m.id == v.id } ?? fresh.motions.len()
-        if at == fresh.motions.len() { fail .UnknownId { id: v.id.clone() } }
+        let .Some(at) = fresh.movement(v.id) else { fail .UnknownId { id: v.id.clone() } }
         take(fresh.bend(at, v.value), v)?
     }
     for v in project.shape {
-        let at = fresh.controls.find_index { c => c.id == v.id } ?? fresh.controls.len()
-        if at == fresh.controls.len() { fail .UnknownId { id: v.id.clone() } }
+        let .Some(at) = fresh.control(v.id) else { fail .UnknownId { id: v.id.clone() } }
         take(fresh.reshape(at, v.value), v)?
     }
     e.open(move fresh.doc)

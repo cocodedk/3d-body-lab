@@ -1,6 +1,6 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
-import { controlRow, jointName, motionRow, stopText, type Row } from './words'
+import { jointName, stopText, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
@@ -14,12 +14,8 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: object,
   return element
 }
 
-export function makePanel(panel: HTMLElement, session: Session, joint: string) {
+export function makePanel(panel: HTMLElement, session: Session) {
   const { editor } = session
-  const rows: Row[] = [
-    ...editor.motions.map(motionRow).filter(row => editor.motions[row.index]!.joint === joint),
-    ...editor.controls.map(controlRow).filter(row => editor.controls[row.index]!.joint === joint),
-  ]
   const stop = make('p', { className: 'stop', role: 'status' })
   /** After Escape the pointer may still hold the slider; its moves are ignored until the next press. */
   let ignoring = false
@@ -36,7 +32,7 @@ export function makePanel(panel: HTMLElement, session: Session, joint: string) {
     if (stop.textContent !== text) stop.textContent = text
   }
 
-  const inputs = rows.map(row => {
+  function makeRow(row: Row) {
     const range = { min: String(row.low), max: String(row.high), step: String(STEP) }
     const slider = make('input', { type: 'range', ...range, ariaLabel: `${row.label} slider` })
     const number = make('input', { type: 'number', step: range.step, ariaLabel: `${row.label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
@@ -61,15 +57,23 @@ export function makePanel(panel: HTMLElement, session: Session, joint: string) {
     number.addEventListener('keydown', event => { if (event.key === 'Escape') refresh() })
     reset.addEventListener('click', () => ask(row, row.start, 'edit'))
 
-    panel.append(
+    const parts = [
       make('div', { className: 'row' }, make('span', { className: 'name' }, row.label), number, make('span', {}, row.unit), reset),
       slider,
       make('details', {}, make('summary', {}, 'Range details'), make('p', {}, row.details)),
-    )
-    return { row, slider, number }
-  })
-  panel.prepend(make('h2', {}, jointName(joint)))
-  panel.append(stop)
+    ]
+    return { row, slider, number, parts }
+  }
+  let inputs: ReturnType<typeof makeRow>[] = []
+
+  /** Fills the panel with the controls of one joint. */
+  function show(joint: string, rows: Row[]) {
+    stopped = null
+    say('')
+    inputs = rows.map(makeRow)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.flatMap(({ parts }) => parts), stop)
+    refresh()
+  }
 
   function refresh() {
     const { angles, shape } = editor.values()
@@ -92,10 +96,9 @@ export function makePanel(panel: HTMLElement, session: Session, joint: string) {
     say('')
   })
   session.onChange(refresh)
-  refresh()
 
   return {
-    rows,
+    show,
     ask,
     /** Puts the panel beside a joint, on the side away from its limb and the body when there is room, inside the stage. */
     place(at: number[], limb: number[], body: number[], width: number, height: number) {

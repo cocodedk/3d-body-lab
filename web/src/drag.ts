@@ -7,8 +7,9 @@ import type { Row } from './words'
 /** Half of a 44 pixel target, so the small handle is easy to catch. */
 const REACH_PIXELS = 22
 
-export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Session, panel: Panel, row: Row, handleAt: () => number[]) {
+export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Session, panel: Panel, selected: () => Row, handleAt: () => number[]) {
   let pointer: number | null = null
+  let row = selected()
   let asked = 0
 
   function near(event: PointerEvent) {
@@ -21,6 +22,7 @@ export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Sess
   stage.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !(event.target instanceof HTMLCanvasElement) || !near(event)) return
     event.stopPropagation()
+    row = selected()
     pointer = event.pointerId
     stage.setPointerCapture(pointer)
     asked = session.editor.values().angles[row.index]!

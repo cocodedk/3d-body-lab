@@ -49,3 +49,6 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | C20 | docs/body.md: crown, soles, side and front markers, metre scale and the joints, worked out from the floor |
 | C04 | Test `every joint stands where the body reference puts it`, both sides |
 | C21 | Driven in Chrome 159 on 2026-12-29: floor, skeleton and speed switched on and off by button and by the set_display tool; every value of the body and the undo step stayed the same |
+| C05 | core/motion.blood `Motion.on` mirrors one written rule; endpoint cases pass on both sides |
+| C06 | core/endpoint_tests.blood: both ends, one degree inside and one outside, against directions worked out by hand; a movement without a case fails |
+| C07 | Test `a movement leaves its joint and everything it does not carry where they were`; in Chrome 159 the left elbow went to 130 while the right stayed at 40 |

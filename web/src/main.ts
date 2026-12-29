@@ -7,18 +7,18 @@ import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
 import { makeSession } from './session'
+import { makeSelection } from './selection'
 import { openStore } from './store'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
-import { STATUS } from './words'
+import { allRows, STATUS } from './words'
 
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
 const NOT_STARTED = 'Limb Studio could not start. Please reload the page to try again.'
 const KEPT = 'Your last project could not be opened, so this is a new one. A copy of the old one is kept in this browser.'
 const SELECTED_RADIUS_METRES = 0.5
-const SELECTED_JOINT = 'Elbow.R'
 
 const element = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 
@@ -53,14 +53,13 @@ async function start() {
   viewport.scene.add(figure.group)
   const session = makeSession(editor, figure, store, viewport.draw)
   const stage = element('#stage')
-  const panel = makePanel(element('#panel'), session, SELECTED_JOINT)
+  const panel = makePanel(element('#panel'), session)
+  const rows = allRows(editor)
+  const selection = makeSelection(element<HTMLSelectElement>('#part'), rows, session, figure, panel, viewport.draw)
   element('#panel').hidden = false
-  const bend = panel.rows.find(row => row.kind === 'motion')!
-  figure.select(bend.index)
-  dragHandle(stage, viewport, session, panel, bend, () => figure.handle.position.toArray())
+  dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
 
-  const elbow = editor.bones.findIndex(({ joint }) => joint === SELECTED_JOINT)
-  const selectedAt = () => editor.frames()[elbow]!.slice(0, 3)
+  const selectedAt = () => editor.frames()[editor.bones.findIndex(({ joint }) => joint === selection.joint())]!.slice(0, 3)
   const frameSelected = () => viewport.frame(selectedAt(), SELECTED_RADIUS_METRES)
   function placePanel() {
     if (session.active()) return
@@ -99,11 +98,12 @@ async function start() {
   registerTools([
     {
       name: 'describe',
-      description: 'Says what is on the page right now: the selected joint, the camera, the views you can ask for and what is shown.',
+      description: 'Says what is on the page right now: the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', selected: SELECTED_JOINT, camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', selected: selection.joint(), joints: selection.joints, camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
-    ...editTools(session, panel.rows),
+    selection.tool,
+    ...editTools(session, rows),
     ...cameraTools(viewport, core, frameSelected),
     display.tool,
   ])

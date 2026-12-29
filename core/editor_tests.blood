@@ -45,7 +45,7 @@ test "values at the end of a range survive saving" {
         let e = Editor.new()
         let _bent = e.bend(0, degrees)
         let _longer = e.reshape(0, metres)
-        assert e.doc.angles == [degrees] && e.doc.shape == [metres]
+        assert e.doc.angles[0] == degrees && e.doc.shape[0] == metres
         let opened = Editor.new()
         opened.load(e.save())?
         assert opened.doc == e.doc
