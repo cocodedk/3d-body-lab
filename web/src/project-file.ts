@@ -4,7 +4,8 @@ import { FILE_TEXTS } from './file-words'
 import { FILE_PROBLEMS } from './portable'
 
 const ENDING = '.limb'
-export const FILE_TYPE = 'application/zip'
+export const POSE_ENDING = '.glb'
+const FILE_TYPE = 'application/zip'
 
 /** Hands bytes to the browser as a download called after the project. */
 function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, ending: string) {
@@ -19,7 +20,7 @@ function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, end
 
 /** `surface` is the surface file of the open body. */
 export const download = (editor: Editor, surface: Uint8Array, name: string) => give(editor.pack(surface), FILE_TYPE, name, ENDING)
-export const exportPose = (editor: Editor, name: string, skeleton: boolean) => give(editor.glb(skeleton), 'model/gltf-binary', name, '.glb')
+export const exportPose = (editor: Editor, name: string, skeleton: boolean) => give(editor.glb(skeleton), 'model/gltf-binary', name, POSE_ENDING)
 
 const SKELETON = 'skeleton'
 
@@ -31,6 +32,9 @@ export function offerExport(button: HTMLElement, dialog: HTMLDialogElement, save
   })
   dialog.addEventListener('close', () => { if (dialog.returnValue) save(dialog.returnValue === SKELETON) })
 }
+
+/** A file an agent sends as base64; null when it is not. */
+export const fileFrom = (base64: string) => fetch(`data:${FILE_TYPE};base64,${base64}`).then(got => got.blob(), () => null)
 
 export const nameOf = (file: string) => (file.endsWith(ENDING) ? file.slice(0, -ENDING.length) : file)
 

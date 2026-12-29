@@ -1,0 +1,43 @@
+namespace limb
+
+/// What the page shows about a pose in a file before an artist takes it: the clips, the joints that are not quite where the
+/// file has them, and why there is no pose when there is none.
+@derive(std.Json)
+pub struct PoseSeen { clips: Vec<ClipSeen>, off: Vec<JointOff>, problem: Option<BadPose> }
+
+@derive(std.Json)
+priv struct ClipSeen { name: str, seconds: f64 }
+
+/// One moment of a file on the open body. A file with several clips needs one chosen, and without any clip it is the pose the
+/// file shows by itself. A time outside the clip is refused, never moved.
+pub fn Editor.pose_at(e: Editor, read: PoseFile, clip: Option<u64>, seconds: f64) -> Fitted fails { BadPose } {
+    let bones = template(e.doc.kind)
+    read.check_ours(bones)?
+    if clip.is_none() && read.clips.len() > 1 { fail .ChooseClip }
+    let chosen: Option<u64> = if clip.is_none() && !read.clips.is_empty() { .Some(0) } else { clip }
+    if chosen is .Some(c) {
+        if c >= read.clips.len() { fail .NoSuchClip }
+        if !(seconds >= 0.0 && seconds <= read.clips[c].seconds) { fail .BadTime }
+    }
+    e.fit(read.turns_at(bones, chosen, seconds))
+}
+
+/// Shows one moment of a file, or why it could not be read, on the open body. Nothing changes.
+pub fn Editor.see_pose(e: Editor, file: Result<PoseFile, BadPose>, clip: Option<u64>, seconds: f64) -> PoseSeen {
+    let read = match file {
+        .Ok(f) => f
+        .Err(why) => return PoseSeen { clips: [], off: [], problem: .Some(why.clone()) }
+    }
+    let clips = [ClipSeen { name: c.name.clone(), seconds: c.seconds } for c in read.clips]
+    match try e.pose_at(read, clip, seconds) {
+        .Ok(fitted) => PoseSeen { clips, off: fitted.off, problem: .None }
+        .Err(why) => PoseSeen { clips, off: [], problem: .Some(why) }
+    }
+}
+
+/// Puts the open body in the pose of that moment, and says what stopped it. None when the file has no pose for it.
+pub fn Editor.open_pose(mut e: Editor, file: Result<PoseFile, BadPose>, clip: Option<u64>, seconds: f64) -> Option<Stop> {
+    let .Ok(read) = file else { return .None }
+    let fitted = (try e.pose_at(read, clip, seconds)).ok() ?? return .None
+    .Some(e.take_pose(fitted.angles))
+}

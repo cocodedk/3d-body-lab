@@ -1,0 +1,73 @@
+namespace limb
+
+priv fn nearly(a: Quat, b: Quat) -> bool { a.same_turn(b, 0.0000000001) }
+
+test "the file with a skeleton gives back the turn of every joint, and none at rest" {
+    let e = dressed()
+    turn(mut e, "shoulder-lift.R", 60.0)
+    turn(mut e, "elbow-bend.R", 50.0)
+    turn(mut e, "neck-turn", 40.0)
+    let file = read_glb(e.rigged_glb() ?? [])?
+    assert file.clips.len() == 1 && file.clips[0].name == "LimbPose" && file.joints.len() == template(NEUTRAL).len()
+    let (stance, bones) = (e.doc.stance(e.motions), template(NEUTRAL))
+    for seconds in [0.0f64, 0.02, 1.0 / 30.0] {
+        for (name, made) in file.turns_at(bones, .Some(0), seconds) {
+            let bone = bone_number(bones, name) ?? bones.len()
+            let from = if bones[bone].parent is .Some(p) { stance.frames[p].turn } else { NO_TURN }
+            assert nearly(made, from.back().times(stance.frames[bone].turn))
+        }
+    }
+    assert !file.turns_at(bones, .None, 0.0).any({ t => !nearly(t.1, NO_TURN) })
+}
+
+test "a file that was cut anywhere is refused" {
+    let e = dressed()
+    let whole = e.rigged_glb() ?? []
+    assert (try read_glb(whole)).is_ok()
+    let length = 0
+    while length < whole.len() {
+        assert (try read_glb(whole[0..length])).is_err()
+        length += 7
+    }
+}
+
+test "a file that is not alone, needs an extension or loops is refused" {
+    let skin = "\"skins\":[{\"joints\":[0]}]"
+    for (json, why) in [
+        ("{\"buffers\":[{\"uri\":\"https://example.com/a.bin\"}],$skin}", BadPose.NotAlone),
+        ("{\"extensionsRequired\":[\"KHR_draco_mesh_compression\"],$skin}", BadPose.NeedsMore { about: "KHR_draco_mesh_compression" }),
+        ("{\"nodes\":[{\"children\":[1]},{\"children\":[0]}],$skin}", BadPose.Damaged),
+        ("{\"nodes\":[{\"children\":[7]}],$skin}", BadPose.Damaged),
+        ("no json", BadPose.NotGlb),
+    ] { assert (try read_glb(packed(json, []))).err() == .Some(why.clone()) }
+}
+
+priv fn turned(degrees: f64) -> [f64; 4] {
+    let q = Quat.about(v3(-1.0, 0.0, 0.0), degrees) ?? NO_TURN
+    [q.x, q.y, q.z, q.w]
+}
+
+priv fn degrees_at(t: Track, seconds: f64) -> f64 {
+    let q = t.at(seconds) ?? NO_TURN
+    2.0 * std.f64.atan2(0.0 - q.x, q.w) / RADIANS_PER_DEGREE
+}
+
+// The numbers are those of the clip tests in docs/verification.md.
+test "between two keys a turn goes evenly, a step waits, and outside its keys a track stands still" {
+    let even = Track { node: 0, between: .Line, seconds: [0.0, 1.0], turns: [turned(0.0), turned(120.0)] }
+    assert near_degrees(degrees_at(even, 0.5), 60.0) && near_degrees(degrees_at(even, 0.25), 30.0)
+    assert near_degrees(degrees_at(even, -1.0), 0.0) && near_degrees(degrees_at(even, 3.0), 120.0)
+    let step = Track { node: 0, between: .Step, seconds: [0.0, 0.5], turns: [turned(10.0), turned(80.0)] }
+    assert near_degrees(degrees_at(step, 0.499999), 10.0) && near_degrees(degrees_at(step, 0.5), 80.0)
+}
+
+priv fn near_degrees(a: f64, b: f64) -> bool { (a - b).abs() < 0.0001 }
+
+test "a curve with flat ends goes from 0 to 1 over two seconds as glTF says" {
+    // At half a second the share is 0.15625. The turn from it is made whole again.
+    let (start, end) = (turned(0.0), turned(120.0))
+    let flat: [f64; 4] = [0.0; 4]
+    let curve = Track { node: 0, between: .Curve, seconds: [0.0, 2.0], turns: [flat, start, flat, flat, end, flat] }
+    let (x, w) = (end[0] * 0.15625, start[3] * 0.84375 + end[3] * 0.15625)
+    assert near_degrees(degrees_at(curve, 0.5), 2.0 * std.f64.atan2(0.0 - x, w) / RADIANS_PER_DEGREE)
+}

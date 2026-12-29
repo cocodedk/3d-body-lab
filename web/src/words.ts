@@ -154,7 +154,7 @@ export const rangesText = ({ touching, kept }: Stop) =>
 export const bodyText = ({ touching, kept }: Stop) =>
   kept ? keptText(kept) : !touching ? '' : `${meet(touching, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
 
-const ruleText = (rule = '') => RULES[baseOf(rule)] ?? 'The body cannot take that pose, so it stays where it was.'
+export const ruleText = (rule = '') => RULES[baseOf(rule)] ?? 'The body cannot take that pose, so it stays where it was.'
 
 /** Why a request was not followed in full; empty when it was. `value` is the shown value the body kept. */
 export function stopText(row: Row, { stop, rule, touching, kept }: Applied, value: number) {

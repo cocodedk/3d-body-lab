@@ -26,6 +26,8 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `rename_project`: gives the open project another name.
 - `download_project`: downloads the open project as one file that opens on any computer.
 - `export_pose`: downloads the body as a GLB file for Blender and other 3D programs, as a still shape or with a skeleton and the pose as a clip.
+- `read_pose`: reads one moment of a GLB file given as base64 and says which joints cannot get there. Nothing changes.
+- `open_pose`: puts the open body in the pose of that moment.
 - `undo`, `redo`: take back or repeat the last edit.
 - `set_view`: turns the camera to the front, side or back.
 - `frame_selected`: moves the camera so the selection fits in the picture.

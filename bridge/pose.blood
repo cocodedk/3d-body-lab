@@ -1,0 +1,36 @@
+namespace bridge
+
+/// Reads a GLB file and keeps what a pose needs from it, or why there is none. Returns its handle, 0 when there is no room.
+@export("studio_pose_file")
+pub fn pose_file(file: [u8]) -> u64 {
+    match std.hot.try_box_new<Result<limb.PoseFile, limb.BadPose>>(try limb.read_glb(file)) {
+        .Ok(handle) => handle
+        .Err(_) => 0
+    }
+}
+
+@export("studio_close_pose_file")
+pub fn close_pose_file(file: u64) { std.hot.box_drop<Result<limb.PoseFile, limb.BadPose>>(file) }
+
+/// A clip below zero is none.
+priv fn chosen(clip: i32) -> Option<u64> { if clip < 0 { .None } else { .Some(clip.to_u64()) } }
+
+/// Writes what one moment of an open file comes to on the body, as JSON. The answer is the bytes it needs; 0 when a handle is
+/// unknown.
+@export("studio_see_pose")
+pub fn see_pose(handle: u64, file: u64, clip: i32, seconds: f64, mut out: [u8]) -> u32 {
+    let .Some(.Some(seen)) = std.hot.try_with_box<limb.Editor, Option<limb.PoseSeen>>(handle) { e =>
+        std.hot.try_with_box<Result<limb.PoseFile, limb.BadPose>, limb.PoseSeen>(file) { f => e.see_pose(f, chosen(clip), seconds) }
+    } else { return 0 }
+    write_text(std.json.encode(seen), mut out)
+}
+
+/// Puts the open body in that pose as one undo step, and writes what stopped it. BAD_REQUEST when the file has no pose for it.
+@export("studio_open_pose")
+pub fn open_pose(handle: u64, file: u64, clip: i32, seconds: f64, mut out: [f64]) -> i32 {
+    let .Some(answer) = std.hot.try_with_box_mut<limb.Editor, Option<limb.Stop>>(handle) { mut e =>
+        std.hot.try_with_box<Result<limb.PoseFile, limb.BadPose>, Option<limb.Stop>>(file) { f => e.open_pose(f, chosen(clip), seconds) } ?? .None
+    } else { return NO_PROJECT }
+    let .Some(stop) = answer else { return BAD_REQUEST }
+    done(.Some(write_stop(stop, mut out)))
+}

@@ -1,5 +1,5 @@
 // The open project. Every rule (limits, history, saving) is in the Blood core.
-import { projectCalls, sendBytes } from './portable.ts'
+import { NO_CLIP, projectCalls } from './portable.ts'
 import { OK, type Wasm } from './wasm.ts'
 
 export interface Motion {
@@ -49,7 +49,7 @@ function stopped([code = 0, first = 0, second = 0]: number[], { rules, bones }: 
 }
 
 export function openEditor(wasm: Wasm) {
-  const { core, lend, read, readText } = wasm
+  const { core, lend, send, read, readText } = wasm
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
   const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[]; looks: Look[] }
@@ -103,6 +103,12 @@ export function openEditor(wasm: Wasm) {
       ask([ray, through], PLACE_VALUES, ([from = 0, held = 0], out, count) => core.studio_drag_point(from, RAY_VALUES, held, PLACE_VALUES, out, count)),
     /** Takes every movement back to zero and lets go of what is kept. The measurements stay. */
     resetPose: () => stopped(read(STOP_VALUES, (out, count) => core.studio_reset_pose(handle, out, count))!, catalogue),
+    /** Puts the body in a pose that `seePose` found no problem with; all or nothing. */
+    openPose(file: bigint, clip: number | null, seconds: number) {
+      const answer = read(STOP_VALUES, (out, count) => core.studio_open_pose(handle, file, clip ?? NO_CLIP, seconds, out, count))
+      if (!answer) throw Error('That file has no pose for this body')
+      return stopped(answer, catalogue)
+    },
     /** Lets each eye turn alone, or joins them: both then look the way eye 0, the left one, or 1 does. */
     joinEyes: (together: boolean, eye: number) => stopped(read(STOP_VALUES, (out, count) => core.studio_join_eyes(handle, Number(together), eye, out, count))!, catalogue),
     lookAhead: () => stopped(read(STOP_VALUES, (out, count) => core.studio_look_ahead(handle, out, count))!, catalogue),
@@ -123,7 +129,7 @@ export function openEditor(wasm: Wasm) {
     body: () => core.studio_body(handle),
     /** Gives the core the surface of a body and returns its triangles. The core refuses a file that does not fit its bones. */
     wear(kind: number, file: Uint8Array) {
-      const taken = sendBytes(wasm, file, (at, length) => core.studio_wear(handle, kind, at, length)) === OK
+      const taken = send(file, (at, length) => core.studio_wear(handle, kind, at, length)) === OK
       const sizes = taken && read(BODY_SIZES, (out, count) => core.studio_body_sizes(handle, kind, out, count))
       if (!sizes) throw Error('The core refused the body')
       const [points = 0, ...parts] = sizes

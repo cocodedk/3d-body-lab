@@ -1,0 +1,106 @@
+namespace limb
+
+// The parts of the JSON half of a GLB file that a pose needs. Field names are those of the glTF 2.0 standard, where nearly
+// everything may be left out.
+
+@derive(std.Json)
+priv struct Gltf {
+    buffers: Option<Vec<GltfBuffer>>, bufferViews: Option<Vec<GltfView>>, accessors: Option<Vec<GltfAccessor>>
+    nodes: Option<Vec<GltfNode>>, skins: Option<Vec<GltfSkin>>, animations: Option<Vec<GltfClip>>
+    extensionsRequired: Option<Vec<str>>
+}
+
+@derive(std.Json)
+priv struct GltfBuffer { uri: Option<str> }
+
+@derive(std.Json)
+priv struct GltfView { byteOffset: Option<u64>, byteLength: u64, byteStride: Option<u64> }
+
+@derive(std.Json)
+priv struct GltfAccessor { bufferView: Option<u64>, byteOffset: Option<u64>, componentType: u32, normalized: Option<bool>, count: u64, type: str, sparse: Option<GltfSparse> }
+
+@derive(std.Json)
+priv struct GltfSparse { count: u64 }
+
+@derive(std.Json)
+priv struct GltfNode { name: Option<str>, children: Option<Vec<u64>>, rotation: Option<Vec<f64>>, matrix: Option<Vec<f64>> }
+
+@derive(std.Json)
+priv struct GltfSkin { inverseBindMatrices: Option<u64>, joints: Vec<u64> }
+
+@derive(std.Json)
+priv struct GltfClip { name: Option<str>, channels: Vec<GltfChannel>, samplers: Vec<GltfSampler> }
+
+@derive(std.Json)
+priv struct GltfChannel { sampler: u64, target: GltfAim }
+
+@derive(std.Json)
+priv struct GltfAim { node: Option<u64>, path: str }
+
+@derive(std.Json)
+priv struct GltfSampler { input: u64, output: u64, interpolation: Option<str> }
+
+/// All numbers of one accessor, `wide` for each of its rows.
+priv fn rows_of(g: Gltf, binary: [u8], accessor: u64, wide: u64) -> Vec<f64> fails { BadPose } {
+    let a = (g.accessors ?? []).get(accessor) ?? fail .Damaged
+    let v = (g.bufferViews ?? []).get(a.bufferView ?? fail .Damaged) ?? fail .Damaged
+    let shape = match wide { 1 => "SCALAR", 4 => "VEC4", _ => "MAT4" }
+    let size = part_bytes(a.componentType) ?? fail .Damaged
+    if a.sparse.is_some() || a.type != shape || (a.componentType != FLOAT && a.normalized != .Some(true)) { fail .Damaged }
+    let step = v.byteStride ?? size * wide
+    let (from, first) = (v.byteOffset ?? 0, a.byteOffset ?? 0)
+    // Each number is checked by itself, so that no sum of large ones can run over.
+    for n in [from, first, v.byteLength, a.count, step] { if n > binary.len() { fail .Damaged } }
+    if from + v.byteLength > binary.len() || a.count == 0 || first + (a.count - 1) * step + size * wide > v.byteLength { fail .Damaged }
+    let all: Vec<f64> = []
+    for row in 0..a.count {
+        for i in 0..wide {
+            let at = from + first + row * step + i * size
+            let x = part_at(binary[at..at + size], a.componentType)
+            if !x.is_finite() { fail .Damaged }
+            all.push(x)
+        }
+    }
+    all
+}
+
+priv const SIGNED_BYTE: u32 = 5120
+priv const SHORT: u32 = 5122
+priv const UNSIGNED_SHORT: u32 = 5123
+
+priv fn part_bytes(kind: u32) -> Option<u64> {
+    match kind { FLOAT => .Some(4), SIGNED_BYTE | BYTE => .Some(1), SHORT | UNSIGNED_SHORT => .Some(2), _ => .None }
+}
+
+/// One number. A whole one stands for a share of the largest of its kind.
+priv fn part_at(bytes: [u8], kind: u32) -> f64 {
+    let n = whole(bytes, 0, bytes.len()).to_u32()
+    match kind {
+        FLOAT => f32.from_bits(n).to_f64()
+        BYTE => n.to_f64() / 255.0
+        UNSIGNED_SHORT => n.to_f64() / 65535.0
+        SIGNED_BYTE => greater(-1.0, (if n > 127 { n.to_f64() - 256.0 } else { n.to_f64() }) / 127.0)
+        _ => greater(-1.0, (if n > 32767 { n.to_f64() - 65536.0 } else { n.to_f64() }) / 32767.0)
+    }
+}
+
+/// A clip with its turns. Its length is the last key of anything it moves, also of what a pose does not use.
+priv fn clip_of(g: Gltf, clip: GltfClip, binary: [u8], nodes: u64, number: u64) -> ClipIn fails { BadPose } {
+    let out = ClipIn { name: (clip.name ?? "Clip ${number + 1}").clone(), seconds: 0.0, tracks: [] }
+    for channel in clip.channels {
+        let sampler = clip.samplers.get(channel.sampler) ?? fail .Damaged
+        let seconds = rows_of(g, binary, sampler.input, 1)?
+        for i in 0..seconds.len() { if seconds[i] < 0.0 || (i > 0 && seconds[i] <= seconds[i - 1]) { fail .Damaged } }
+        out.seconds = greater(out.seconds, seconds[seconds.len() - 1])
+        let .Some(node) = channel.target.node else { continue }
+        if node >= nodes { fail .Damaged }
+        if channel.target.path != "rotation" { continue }
+        let between: Between = match sampler.interpolation ?? "LINEAR" { "LINEAR" => .Line, "STEP" => .Step, "CUBICSPLINE" => .Curve, _ => fail .Damaged }
+        let numbers = rows_of(g, binary, sampler.output, 4)?
+        let each: u64 = if between == .Curve { 3 } else { 1 }
+        if numbers.len() != seconds.len() * each * 4 { fail .Damaged }
+        let turns: Vec<[f64; 4]> = [[numbers[i * 4], numbers[i * 4 + 1], numbers[i * 4 + 2], numbers[i * 4 + 3]] for i in 0..numbers.len() / 4]
+        out.tracks.push(Track { node, between, seconds, turns })
+    }
+    out
+}

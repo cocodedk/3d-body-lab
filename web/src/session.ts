@@ -140,6 +140,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     change,
     keep: (joint: string, on: boolean) => alone(() => editor.keep(joint, on)),
     resetPose: () => alone(editor.resetPose),
+    openPose: (file: bigint, clip: number | null, seconds: number) => alone(() => editor.openPose(file, clip, seconds)),
     joinEyes: (together: boolean, eye: number) => alone(() => editor.joinEyes(together, eye)),
     lookAhead: () => alone(editor.lookAhead),
     /** Both eyes at a place, in a drag or as a change of its own. */

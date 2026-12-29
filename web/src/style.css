@@ -118,5 +118,9 @@ dialog ul { max-height: 40vh; overflow: auto; }
 #projects-dialog li { margin-bottom: 6px; }
 #projects-dialog li .hint { display: block; }
 #projects-dialog input[type="text"] { width: 180px; }
-#projects-dialog form { display: inline; }
+#projects-dialog form, #pose-dialog form { display: inline; }
+#pose-dialog { width: 420px; }
+#pose-dialog select { max-width: 260px; }
+#pose-dialog fieldset { margin: 8px 0; padding: 0; border: 0; }
+#pose-dialog fieldset .row { margin-bottom: 6px; }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }

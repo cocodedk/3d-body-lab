@@ -4,36 +4,44 @@ import { OK, type Wasm } from './wasm.ts'
 /** Why the core refuses a project file: it answers -1, -2 or -3. */
 export const FILE_PROBLEMS = ['other', 'large', 'damaged'] as const
 export type FileProblem = (typeof FILE_PROBLEMS)[number]
+/** One moment of a GLB file on the open body. `off` are the joints that are not quite where the file has them; `problem` says
+ * why it has no pose for this body; some name the joint or the extension that is about. */
+export interface PoseSeen {
+  clips: { name: string; seconds: number }[]
+  off: { joint: string; degrees: number }[]
+  problem: PoseProblem | Partial<Record<PoseProblem, { about: string }>> | null
+}
+export type PoseProblem = 'NotGlb' | 'TooLarge' | 'Damaged' | 'NotAlone' | 'NeedsMore' | 'NoSkeleton' | 'MissingJoint' | 'OtherRest' | 'ChooseClip' | 'NoSuchClip' | 'BadTime'
+/** What the core takes for no clip. */
+export const NO_CLIP = -1
 /** What `load` answers when the project is open. */
 export const LOADED = 'opened'
 /** What the core answers when a saved body passes through itself. */
 const TOUCHING = 3
 
-/** Lends bytes to the core for one call and returns its answer. */
-export function sendBytes({ lend }: Wasm, bytes: Uint8Array, ask: (address: number, length: number) => number) {
-  let answer = 0
-  lend(Uint8Array, bytes.length, address => { answer = ask(address, bytes.length) }, bytes)
-  return answer
-}
-
 export function projectCalls(wasm: Wasm, handle: bigint) {
-  const { core, lend, readBytes, readText } = wasm
-  const sendText = (text: string, ask: (address: number, length: number) => number) => sendBytes(wasm, new TextEncoder().encode(text), ask)
+  const { core, send, readBytes, readText } = wasm
+  const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
   return {
     mostFileBytes: core.studio_most_file_bytes() >>> 0,
     /** The open project as a file; `surface` is the surface file of its body. */
-    pack(surface: Uint8Array) {
-      let file = new Uint8Array()
-      lend(Uint8Array, surface.length, at => { file = readBytes((out, bytes) => core.studio_pack(handle, at, surface.length, out, bytes)) as Uint8Array<ArrayBuffer> }, surface)
-      return file
-    },
+    pack: (surface: Uint8Array) =>
+      send(surface, (at, length) => readBytes((out, bytes) => core.studio_pack(handle, at, length, out, bytes))) as Uint8Array<ArrayBuffer>,
     /** The body as it stands, as a GLB file for other 3D programs; with `skeleton` it rests and the pose is a clip. */
     glb: (skeleton: boolean) => readBytes((out, bytes) => (skeleton ? core.studio_rigged_glb : core.studio_posed_glb)(handle, out, bytes)) as Uint8Array<ArrayBuffer>,
+    /** Reads a GLB file; the core keeps what a pose needs until `closePoseFile`. */
+    poseFile(file: Uint8Array) {
+      const opened = send(file, core.studio_pose_file)
+      if (!opened) throw Error('No room for that file')
+      return opened
+    },
+    closePoseFile: core.studio_close_pose_file,
+    /** Shows one moment of it and changes nothing. `clip` is null while none is chosen. */
+    seePose: (file: bigint, clip: number | null, seconds: number): PoseSeen =>
+      JSON.parse(readText((out, bytes) => core.studio_see_pose(handle, file, clip ?? NO_CLIP, seconds, out, bytes))),
     /** What is in a project file, or why it is refused. Nothing is opened. */
     unpack(file: Uint8Array): { text: string; surface: Uint8Array } | { problem: FileProblem } {
-      const parts: (Uint8Array | number)[] = []
-      lend(Uint8Array, file.length, at => { for (const which of [0, 1]) parts.push(readBytes((out, bytes) => core.studio_unpack(at, file.length, which, out, bytes))) }, file)
-      const [text, surface] = parts
+      const [text, surface] = send(file, (at, length) => [0, 1].map(which => readBytes((out, bytes) => core.studio_unpack(at, length, which, out, bytes))))
       if (typeof text === 'number' || typeof surface === 'number') return { problem: FILE_PROBLEMS[-(text as number) - 1]! }
       return { text: new TextDecoder().decode(text), surface: surface! }
     },
