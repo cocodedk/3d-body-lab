@@ -2,6 +2,7 @@ import { makeBodies, type Bodies } from './body'
 import { makeBodyChoice } from './body-choice'
 import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
+import { dock } from './dock'
 import { dragEnd, dragHandle } from './drag'
 import { editTools } from './edit-tools'
 import { openEditor, type Editor } from './editor'
@@ -91,7 +92,7 @@ async function start() {
     // The whole body has no handle; its panel stands clear of the hand.
     const limbAt = selection.movement() ? figure.handle.position.toArray() : placeOf('Wrist.L', frames)
     const [joint, limb, middle] = [placeOf(selection.joint(), frames), limbAt, placeOf('Pelvis', frames)].map(viewport.toScreen)
-    panel.place(joint!, limb!, middle!, stage.clientWidth, stage.clientHeight)
+    dock(element('#panel'), joint!, limb!, middle!, stage.clientWidth, stage.clientHeight)
   }
   viewport.onDraw(placePanel)
   const display = makeDisplay(viewport, figure, core, element('#speed'))

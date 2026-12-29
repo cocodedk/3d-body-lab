@@ -92,9 +92,14 @@ input[type="search"] { width: 100%; }
   #parts { width: auto; }
   #part { flex: none; height: 110px; }
 }
+/* A low window, or one that is zoomed in: the page scrolls, and the view with its panel fills most of it. */
+@media (max-height: 500px) {
+  body { height: auto; }
+  #stage { min-height: calc(100vh - 16px); }
+}
 input[type="range"] { width: 100%; height: var(--target); margin: 0; accent-color: var(--light); }
 details { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
-summary { cursor: pointer; }
+summary { padding: 4px 0; cursor: pointer; }
 .stop { min-height: 22px; color: #ffd69c; }
 /* Stays in sight in a long panel. */
 #panel .foot:has(.stop:not(:empty)) { position: sticky; bottom: -14px; margin: 4px -16px -14px; padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--line); }
