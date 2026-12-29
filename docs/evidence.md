@@ -64,7 +64,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | C17 | Neck side and turn reach 35 right and 29 left, 73 right and 72 left, and survive saving; forward and back stays locked because the source contradicts itself |
 | C18 | core/combined_tests.blood and core/posture_tests.blood: same pose in either order, the ten degree edge inside and outside, and a test-only rule that allows two wrist movements alone but refuses the pair, with both old values kept. Import follows at H14 |
 | C19 | The panel shows the notice when one joint uses movements measured one at a time, seen in Chrome 159 for the torso and the neck; it does not claim the pose is possible |
-| D01 | docs/coverage.md lists 102 movements; the test in core/ranges_tests.blood counts 29 from NASA and 72 others, the last one is the locked neck row |
+| D01 | docs/coverage.md lists 102 movements; the test in core/ranges_tests.blood counts 29 from NASA and 76 others, four of them for the eyes, the last one is the locked neck row |
 | D02 | docs/coverage.md, Extended ranges: 70 from one published table, thumb opposition is an explicit gap filled by Limb Studio |
 | D03 | core/extended_cases_tests.blood: the knuckle carries every bone after it, both sides |
 | D04 | Four fingers on both hands, each joint alone; every range carries its source |
@@ -74,6 +74,6 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | D11 | Spread and opposition reach both ends in the worked-out direction on both sides |
 | D07 | foot-roll: 30 in, 20 out in Extended; locked in NASA only |
 | D08 | Badge beside each control; going back to NASA only lists what resets first, Escape keeps the pose, one undo brings it back |
-| D09 | docs/coverage.md counts NASA, published, chosen and locked apart, 102 in all |
+| D09 | docs/coverage.md counts NASA, published, chosen and locked apart, 102 in all, and the four of the eyes on their own line |
 | M01 | core/eye_tests.blood: a 40 degree head turn carries both eye centres and lines of sight once, against numbers worked out from docs/body.md |
 | M02 | Locked in NASA only, labelled as chosen by Limb Studio in Extended, centres fixed, oval kept also when a file is opened. Seen in Chrome 159 |
