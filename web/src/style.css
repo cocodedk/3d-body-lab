@@ -26,12 +26,13 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   padding: 10px 16px;
   background: var(--panel);
 }
-.work { flex: 1; min-height: 0; display: flex; }
-#parts { width: 210px; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel); }
+/* The panel has a column of its own, so it never covers the body. */
+.work { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 210px minmax(0, 1fr) 300px; }
+#parts { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel); }
 #parts p { margin: 0; }
 #part { flex: 1; min-height: 0; padding: 4px; }
 #part option { padding: 6px 8px; }
-#stage { position: relative; flex: 1; min-height: 0; }
+#stage { position: relative; min-height: 0; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #message { position: absolute; inset: 30% 10% auto; text-align: center; font-size: 18px; }
 .split { width: 1px; height: 28px; background: var(--line); }
@@ -52,14 +53,11 @@ button:disabled, input:disabled { opacity: 0.42; cursor: default; }
 :focus-visible { outline: 3px solid #ffcf82; outline-offset: 2px; }
 
 #panel {
-  position: absolute;
-  width: 300px;
-  max-height: calc(100% - 32px);
+  grid-column: -2;
+  min-height: 0;
   overflow: auto;
   padding: 14px 16px;
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  background: var(--panel);
 }
 dialog h2 { margin: 0; font-size: 18px; }
 #panel h2 { margin: 0 0 6px; font-size: 16px; }
@@ -88,14 +86,21 @@ input[type="search"] { width: 100%; }
 #panel .also { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 #panel .also[hidden] { display: none; }
 @media (max-width: 800px) {
-  .work { flex-direction: column; }
-  #parts { width: auto; }
+  .work { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 300px; }
+  #parts { grid-column: 1 / -1; }
   #part { flex: none; height: 110px; }
 }
-/* A low window, or one that is zoomed in: the page scrolls, and the view with its panel fills most of it. */
+/* A phone held upright: the page scrolls, and the picture with the panel below it fills most of it. */
+@media (max-width: 560px) {
+  body { height: auto; }
+  .work { grid-template: auto 50vh 45vh / minmax(0, 1fr); }
+  #panel { grid-column: 1; }
+}
+/* A low window, or one that is zoomed in: the page scrolls, and the view beside its panel fills most of it. */
 @media (max-height: 500px) {
   body { height: auto; }
-  #stage { min-height: calc(100vh - 16px); }
+  #stage { height: calc(100vh - 16px); }
+  #panel { max-height: calc(100vh - 16px); }
 }
 input[type="range"] { width: 100%; height: var(--target); margin: 0; accent-color: var(--light); }
 details { margin-bottom: 8px; color: var(--muted); font-size: 13px; }

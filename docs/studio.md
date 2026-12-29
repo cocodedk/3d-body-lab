@@ -16,7 +16,7 @@ Use anatomical left and right from the character’s perspective. A pointer down
 
 ## Controls within reach
 
-Select a visible part in the viewport or use the searchable body tree for hidden and small parts. Both open the same compact controls beside the selection. Keep the active control visible while dragging. Dock at the nearest free edge if the panel would cover the hand, joint, contact marker or pointer. Never move the camera to make room. Offer **Frame selected** explicitly.
+Select a visible part in the viewport or use the searchable body tree for hidden and small parts. Both open the same compact controls in a column at the right of the picture, so they never cover the body. On a phone held upright the column stands below the picture. Keep the active control visible while dragging. Never move the camera to make room. Offer **Frame selected** explicitly.
 
 | Artist wants to | First visible controls | Help at the point of use |
 |---|---|---|
