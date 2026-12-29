@@ -36,13 +36,15 @@ pub fn Editor.begin(mut e: Editor) {
     if e.before.is_none() { e.before = .Some(e.doc.clone()) }
 }
 
-/// Bends a joint as far as its limit and `Editor.go` allow. None for an unknown movement or a number that is not finite.
-pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> {
+/// Bends a joint as far as its limit and `Editor.go` allow. With `linked` the other side takes the same change. None for an
+/// unknown movement or a number that is not finite.
+pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64, linked: bool) -> Option<Applied> {
     if motion >= e.motions.len() { return .None }
-    let .Some(a) = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees) else { return .None }
-    if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
     let to = e.doc.clone()
-    to.angles[motion] = a.value
+    // The same change outward would make the eyes look apart.
+    let other: Option<u64> = if linked && !e.motions[motion].joint.starts_with("Eye") { other_side([m.id.clone() for m in e.motions], motion) } else { .None }
+    let .Some(a) = change_sides(mut to.angles, motion, other, degrees, [(m.low.degrees, m.high.degrees) for m in e.motions]) else { return .None }
+    if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
     let stop = e.go(move to)
     .Some(if stop == .Free { a } else { Applied { requested: degrees, value: e.doc.angles[motion], stop } })
 }
@@ -70,31 +72,41 @@ pub fn Editor.choose_body(mut e: Editor, kind: u64) -> Option<Stop> {
     .Some(e.go(move to))
 }
 
-/// Changes a measurement. With `linked` the other side takes the same change, so a difference between the sides stays, and
-/// both stop where one of them has to.
+/// Changes a measurement. With `linked` the other side takes the same change.
 pub fn Editor.reshape(mut e: Editor, control: u64, value: f64, linked: bool) -> Option<Applied> {
     let controls = e.controls()
     if control >= controls.len() { return .None }
-    let own = controls[control]
     let to = e.doc.clone()
-    let (low, high) = (own.low, own.high)
-    let other: Option<u64> = if linked { controls.find_index({ c => c.id == other_side(own.id) && c.id != own.id }) } else { .None }
-    if other is .Some(o) {
-        let ahead = to.shape[control] - to.shape[o]
-        low = greater(low, controls[o].low + ahead)
-        high = lesser(high, controls[o].high + ahead)
-    }
-    let .Some(a) = hold(value, low, high) else { return .None }
-    if other is .Some(o) { to.shape[o] += a.value - to.shape[control] }
-    to.shape[control] = a.value
+    let other: Option<u64> = if linked { other_side([c.id.clone() for c in controls], control) } else { .None }
+    let .Some(a) = change_sides(mut to.shape, control, other, value, [(c.low, c.high) for c in controls]) else { return .None }
     let stop = e.go(move to)
     .Some(if stop == .Free { a } else { Applied { requested: value, value: e.doc.shape[control], stop } })
 }
 
-/// `thigh-length.L` for `thigh-length.R`, and the other way around.
-priv fn other_side(id: str) -> str {
-    let (left, right) = (SIDES[0], SIDES[1])
-    if id.ends_with(left) { id.replace(left, right) } else { id.replace(right, left) }
+/// Changes one value inside its range, and the one at `other` by as much. A difference between the sides stays, and both
+/// stop where one of them has to.
+priv fn change_sides(mut values: Vec<f64>, at: u64, other: Option<u64>, requested: f64, ranges: [(f64, f64)]) -> Option<Applied> {
+    let (low, high) = ranges[at]
+    if other is .Some(o) {
+        let ahead = values[at] - values[o]
+        low = greater(low, ranges[o].0 + ahead)
+        high = lesser(high, ranges[o].1 + ahead)
+    }
+    let a = hold(requested, low, high) ?? return .None
+    if other is .Some(o) {
+        // Rounding must not carry the other side past its own end.
+        let there = hold(values[o] + a.value - values[at], ranges[o].0, ranges[o].1) ?? return .None
+        values[o] = there.value
+    }
+    values[at] = a.value
+    .Some(a)
+}
+
+/// The place of `thigh-length.L` for that of `thigh-length.R`, and the other way around. None for what has no sides.
+priv fn other_side(ids: [str], at: u64) -> Option<u64> {
+    let (id, left, right) = (ids[at].clone(), SIDES[0], SIDES[1])
+    let wanted = if id.ends_with(left) { id.replace(left, right) } else { id.replace(right, left) }
+    if wanted == id { .None } else { ids.find_index({ other => other == wanted }) }
 }
 
 /// Ends the drag. True when it changed something, which makes one undo step and clears redo.

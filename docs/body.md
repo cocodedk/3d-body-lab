@@ -96,7 +96,7 @@ An artist can change fifteen measurements. `core/measure.blood` lists them, and 
 - **Size comes last.** It multiplies every bone once, around a pelvis that stays where it is. A length on the page is the real one, with the size counted in.
 - **Height is worked out**, from the crown to the lower sole in neutral. It is not a control.
 - **Girths** and muscle multiply only the skin around their bones. No joint moves.
-- **Link sides** gives both sides the same change. A difference between them stays, and both stop where one has to.
+- **Link sides** gives both sides the same change. A difference between them stays, and both stop where one has to. Bending works the same way, except for the eyes.
 - **Place on floor** moves the whole character until its lower sole is at height zero. Nothing else does that, so longer legs sink into the floor until the artist asks.
 
 A change of a measurement goes through [the same contact check](contact.md#how-the-core-does-it) as a movement. The angles of all joints stay.
