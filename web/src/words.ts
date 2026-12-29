@@ -119,13 +119,13 @@ export function mirrorText(rows: Row[], { touching, kept, shortened }: Mirrored,
 }
 
 export const KEEP = 'Keep in place'
+export const RELEASE = 'Release and apply'
 export const keepHint = (joint: string) => `While this is on, the ${partOf(joint)} stays here when the rest of the body changes.`
 
 /** Names the hands and feet that would have to leave their places. */
 function keptText(kept: string[]) {
   const names = kept.map(joint => `the ${partOf(joint)}`).join(' and ')
-  const where = kept.map(joint => `the ${jointName(joint).toLowerCase()}`).join(' and ')
-  return `This goes no further, because it would move ${names}, which you keep in place. To allow it, select ${where} and turn “${KEEP}” off.`
+  return `This would move ${names}, which you keep in place. “${RELEASE}” lets go of ${kept.length > 1 ? 'them' : 'it'} and makes the change.`
 }
 
 export const PLACE_LABELS = ['To the left', 'Height', 'Forward']
@@ -147,9 +147,9 @@ export function leadText(joint: string, { stop, rule, touching, short }: Led, ex
 }
 
 export const rangesText = ({ touching, kept }: Stop) =>
-  kept ? keptText(kept) : `${wouldTouch(touching!)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
+  kept ? keptText(kept) : !touching ? '' : `${wouldTouch(touching)} on the way back to 0°, so nothing has changed. Please change the pose there and try again.`
 export const bodyText = ({ touching, kept }: Stop) =>
-  kept ? keptText(kept) : `${meet(touching!, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
+  kept ? keptText(kept) : !touching ? '' : `${meet(touching, 'would pass through itself', 'would pass through each other')} in that body, so nothing has changed. Please change the pose there and choose the body again.`
 
 const ruleText = (rule = '') => RULES[baseOf(rule)] ?? 'The body cannot take that pose, so it stays where it was.'
 

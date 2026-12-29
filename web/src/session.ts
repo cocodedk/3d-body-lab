@@ -1,10 +1,12 @@
 // One open project on screen: gestures in, drawing, saving and status out.
-import type { Applied, Editor, Led } from './editor'
+import type { Applied, Editor, Led, Stop } from './editor'
 import type { Figure } from './figure'
 import type { Store } from './store'
 
 export type Kind = 'motion' | 'control'
 export type SaveStatus = 'saved' | 'saving' | 'failed'
+/** The answers after which the body did what was asked, as far as its ranges go. */
+const DONE: Stop['stop'][] = ['free', 'low', 'high']
 
 export function makeSession(editor: Editor, figure: Figure, store: Store | null, redraw: () => void) {
   let active = false
@@ -98,6 +100,18 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     chooseRanges: (extended: boolean) => alone(() => editor.chooseRanges(extended)),
     /** The body must be loaded. */
     chooseBody: (kind: number) => alone(() => editor.chooseBody(kind)),
+    /** Lets go of the kept `joints` and makes a change of the editor, as one undo step. Changes nothing when it cannot be made. */
+    release<T extends Stop | null>(joints: string[], make: () => T): T {
+      session.finish()
+      editor.begin()
+      joints.forEach(joint => editor.keep(joint, false))
+      const done = make()
+      if (done && DONE.includes(done.stop)) editor.commit()
+      else editor.cancel()
+      // What a drag would have stopped at, this takes back.
+      return ended(done?.stop === 'touch' ? { ...done, stop: 'blocked' } : done)
+    },
+    change,
     keep: (joint: string, on: boolean) => alone(() => editor.keep(joint, on)),
     mirror: () => alone(editor.mirror),
     placeOnFloor: () => alone(editor.placeOnFloor),

@@ -1,7 +1,8 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
+import type { Applied } from './editor'
 import type { Session } from './session'
 import { jointName } from './names'
-import { ADULT_LIMITS, hasSides, heightText, KEYS, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
+import { ADULT_LIMITS, hasSides, heightText, KEYS, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, RELEASE, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 /** What an arrow key changes, in shown units; with Shift it is STEP. */
@@ -23,6 +24,12 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: object,
 export function makePanel(panel: HTMLElement, session: Session) {
   const { editor } = session
   const stop = make('p', { className: 'stop', role: 'status' })
+  const go = make('button', { type: 'button' }, RELEASE)
+  const leave = make('button', { type: 'button' }, 'Cancel')
+  const offer = make('div', { className: 'row', hidden: true }, go, leave)
+  const foot = make('div', { className: 'foot' }, stop, offer)
+  /** Lets go of what is kept and tries again; gives the words for what came of it. */
+  let again: (() => string) | null = null
   const notice = make('p', { className: 'hint' }, UNVERIFIED)
   const locked = make('p', { className: 'hint' }, NEEDS_EXTENDED)
   const adults = make('p', { className: 'hint' }, ADULT_LIMITS)
@@ -33,19 +40,41 @@ export function makePanel(panel: HTMLElement, session: Session) {
   let ignoring = false
   /** The body as it was when the stop notice came up. Any other body, after Undo or an edit from elsewhere, ends the notice. */
   let stoppedAt = ''
-  const snapshot = () => JSON.stringify([editor.values(), editor.extended(), editor.body()])
+  const snapshot = () => JSON.stringify([editor.values(), editor.extended(), editor.body(), editor.kept()])
 
-  function ask(row: Row, shown: number, via: 'set' | 'edit') {
-    const applied = session[via](row.kind, row.index, shown / row.scale, link.checked)
-    const value = applied && round(applied.value * row.scale)
-    stoppedAt = snapshot()
-    say(applied && value !== null ? stopText(row, applied, value) : '')
+  const textFor = (row: Row, applied: Applied | null) => (applied ? stopText(row, applied, round(applied.value * row.scale)) : '')
+
+  function ask(row: Row, shown: number, via: 'set' | 'edit', linked = link.checked) {
+    const value = shown / row.scale
+    const applied = session[via](row.kind, row.index, value, linked)
+    const text = textFor(row, applied)
+    const kept = applied?.kept
+    tell(text, kept && (() => textFor(row, session.release(kept, () => session.change(row.kind, row.index, value, linked)))))
+    return { applied, text }
   }
 
-  /** Changes the text only when it differs, so a screen reader hears a stop once. */
-  function say(text: string) {
+  /** Changes the text only when it differs, so a screen reader hears a stop once. `retry` offers to release what is kept. */
+  function say(text: string, retry?: () => string) {
     if (stop.textContent !== text) stop.textContent = text
+    again = retry ?? null
+    offer.hidden = !retry
   }
+
+  /** Says something about the body as it is now. */
+  function tell(text: string, retry?: () => string) {
+    stoppedAt = snapshot()
+    say(text, retry)
+  }
+
+  /** Takes up the offer. Null when there is none. */
+  function release() {
+    if (!again) return null
+    const text = again()
+    tell(text)
+    return text
+  }
+  go.addEventListener('click', release)
+  leave.addEventListener('click', () => say(''))
 
   function makeRow(row: Row, use: (row: Row) => void) {
     const label = rowLabel(row)
@@ -103,7 +132,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
   function show(joint: string, rows: Row[], extras: HTMLElement[], use: (row: Row) => void) {
     say('')
     inputs = rows.map(row => makeRow(row, use))
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...extras, ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, stop)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...extras, ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, foot)
     refresh()
   }
 
@@ -139,11 +168,8 @@ export function makePanel(panel: HTMLElement, session: Session) {
   return {
     show,
     ask,
-    /** Says something about the body as it is now. */
-    tell(text: string) {
-      stoppedAt = snapshot()
-      say(text)
-    },
+    tell,
+    release,
     /** What the panel says besides its numbers. */
     notes: () => [...panel.querySelectorAll<HTMLElement>('p.hint:not([hidden]), p.stop')].map(note => note.textContent).filter(Boolean),
     /** Marks the movement whose handle shows in the view. */

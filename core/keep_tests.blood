@@ -94,3 +94,29 @@ test "undo, redo and saving include what is kept" {
     assert other.doc.kept[0].is_some() && other.doc.kept[1].is_none()
     assert other.bend(other.movement("elbow-bend.L") ?? 0, 20.0, false) is .Some(a) && a.stop == .Kept { ends: 1 }
 }
+
+/// What "Release and apply" does: the ends go and the change comes, as one step.
+priv fn release_and_bend(mut e: Editor, end: str, id: str, degrees: f64) -> Stop {
+    e.begin()
+    assert e.keep(end, false) == .Some(.Free)
+    let .Some(a) = e.bend(e.movement(id) ?? e.motions.len(), degrees, false) else { return .Locked }
+    if a.stop == .Free { let _ = e.commit() } else { e.cancel() }
+    a.stop
+}
+
+test "releasing one hand and bending its elbow is one step, and the other ends stay kept" {
+    let e = keeping(["Wrist.L", "Wrist.R", "Ankle.L"])
+    let before = e.doc.clone()
+    assert release_and_bend(mut e, "Wrist.L", "elbow-bend.L", 20.0) == .Free
+    assert [k.is_some() for k in e.doc.kept] == [false, true, true, false] && e.doc.angles[e.movement("elbow-bend.L") ?? 0] == 20.0
+    assert e.undo() && e.doc == before
+}
+
+test "when parts would touch after the release, every end stays kept and nothing is added to the history" {
+    let e = dressed()
+    assert e.keep("Wrist.L", true) == .Some(.Free) && e.keep("Ankle.R", true) == .Some(.Free)
+    let before = e.doc.clone()
+    let touched = match release_and_bend(mut e, "Wrist.L", "elbow-bend.L", 90.0) { .Touch { .. } => true, _ => false }
+    assert touched && e.doc == before && !e.can_redo()
+    assert e.undo() && e.doc.kept[2].is_none() && e.doc.kept[3].is_none() && e.doc.kept[0].is_some()
+}

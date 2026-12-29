@@ -4,7 +4,7 @@ import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
 import { BODIES, bodyText, NO_BODY } from './words'
 
-export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session: Session, say: (text: string) => void) {
+export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session: Session, say: (text: string, again?: () => string) => void) {
   const { editor } = session
   const names = editor.bodies.map(({ id }) => id)
   const chosen = () => names[editor.body()]!
@@ -25,7 +25,8 @@ export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session:
     const done = session.chooseBody(kind)
     if (done.stop === 'free') return ''
     const problem = bodyText(done)
-    say(problem)
+    const { kept } = done
+    say(problem, kept && (() => bodyText(session.release(kept, () => editor.chooseBody(kind)))))
     return problem
   }
 
