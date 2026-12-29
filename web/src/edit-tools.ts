@@ -1,8 +1,9 @@
+import type { Panel } from './panel'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import { stopText, type Row } from './words'
+import type { Row } from './words'
 
-export function editTools(session: Session, rows: Row[]): Tool[] {
+export function editTools(session: Session, panel: Panel, rows: Row[]): Tool[] {
   const ids = rows.map(row => row.id)
   const current = () => {
     const { angles, shape } = session.editor.values()
@@ -37,10 +38,19 @@ export function editTools(session: Session, rows: Row[]): Tool[] {
         const row = rows.find(known => known.id === id)
         if (!row) return refuse('Unknown id.', { ids })
         if (typeof value !== 'number' || !Number.isFinite(value)) return refuse('Give a number.')
-        const applied = session.edit(row.kind, row.index, value / row.scale, linked === true)
+        const { applied, text } = panel.ask(row, value, 'edit', linked === true)
         if (!applied) return refuse('The studio could not use that value.')
-        const kept = applied.value * row.scale
-        return { ok: true, asked: value, value: kept, stopped: stopText(row, applied, kept) || null, ...history() }
+        return { ok: true, asked: value, value: applied.value * row.scale, stopped: text || null, ...history() }
+      },
+    },
+    {
+      name: 'release_and_apply',
+      description: 'After a change was refused because of a hand or a foot that is kept in place: lets go of it and makes that change, as one undoable edit. Changes nothing when the change still cannot be made.',
+      execute: async () => {
+        const before = session.editor.kept().length
+        const text = panel.release()
+        if (text === null) return refuse('No change is waiting for a hand or a foot to be released.')
+        return { ok: session.editor.kept().length < before, note: text || null, kept_in_place: session.editor.kept(), ...history() }
       },
     },
     {

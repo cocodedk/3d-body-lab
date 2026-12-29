@@ -71,7 +71,10 @@ async function start() {
   figure.showEnd(place.at)
   const rows = allRows(editor)
   const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, place, viewport.draw)
-  const note = (text: string) => { element('#status').textContent = text }
+  const note = (text: string, again?: () => string) => {
+    if (again) panel.tell(text, again)
+    else element('#status').textContent = text
+  }
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
   element('#panel').hidden = false
@@ -118,8 +121,10 @@ async function start() {
   }
   function mirror() {
     const done = session.mirror()
-    const text = mirrorText(rows, done, editor.values().angles)
-    panel.tell(text)
+    const textFor = (result: typeof done) => mirrorText(rows, result, editor.values().angles)
+    const { kept } = done
+    const text = textFor(done)
+    panel.tell(text, kept && (() => textFor(session.release(kept, editor.mirror))))
     return { ok: done.stop === 'free', note: text || null }
   }
   element('#mirror').addEventListener('click', mirror)
@@ -138,7 +143,7 @@ async function start() {
     picking,
     ...place.tools(selection.select),
     ranges.tool,
-    ...editTools(session, rows),
+    ...editTools(session, panel, rows),
     {
       name: 'mirror_pose',
       description: 'Gives each side of the body the pose of the other side as one undoable edit, and says what could not be mirrored in full.',

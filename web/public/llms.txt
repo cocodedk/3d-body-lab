@@ -14,6 +14,7 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `place_on_floor`: moves the whole body up or down until its lower foot stands on the floor, as one undoable edit.
 - `move_to`: moves a hand or a foot to a place in centimetres, and the limb follows, as one undoable edit.
 - `keep_in_place`: keeps a hand or a foot where it is while the rest of the body changes, or lets go of it.
+- `release_and_apply`: after a change was refused because of a kept hand or foot, lets go of it and makes that change, as one undoable edit.
 - `mirror_pose`: gives each side of the body the pose of the other side, as one undoable edit.
 - `undo`, `redo`: take back or repeat the last edit.
 - `set_view`: turns the camera to the front, side or back.

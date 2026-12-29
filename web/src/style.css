@@ -72,6 +72,7 @@ dialog h2 { margin: 0; font-size: 18px; }
 .movement { padding: 4px 8px; margin: 0 -8px; border-left: 3px solid transparent; }
 .movement.marked { border-left-color: #ffcf82; }
 .row { display: flex; align-items: center; gap: 8px; }
+.row[hidden] { display: none; }
 .name { flex: 1; }
 input[type="number"], input[type="search"] {
   width: 76px;
@@ -96,7 +97,7 @@ details { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
 summary { cursor: pointer; }
 .stop { min-height: 22px; color: #ffd69c; }
 /* Stays in sight in a long panel. */
-#panel .stop:not(:empty) { position: sticky; bottom: -14px; margin: 4px -16px -14px; padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+#panel .foot:has(.stop:not(:empty)) { position: sticky; bottom: -14px; margin: 4px -16px -14px; padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 .badge { display: block; color: #ffd69c; font-size: 12px; }
 dialog { max-width: 420px; padding: 18px 20px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 dialog ul { max-height: 40vh; overflow: auto; }

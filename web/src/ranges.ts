@@ -7,7 +7,7 @@ import { rangesText, rowLabel, type Row } from './words'
 const NASA_ONLY = 'nasa'
 const EXTENDED = 'extended'
 
-export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, rows: Row[], session: Session, say: (text: string) => void) {
+export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, rows: Row[], session: Session, say: (text: string, again?: () => string) => void) {
   const { editor } = session
   const chosen = () => (editor.extended() ? EXTENDED : NASA_ONLY)
 
@@ -24,7 +24,8 @@ export function makeRanges(list: HTMLSelectElement, dialog: HTMLDialogElement, r
     const done = session.chooseRanges(extended)
     if (done.stop === 'free') return ''
     const problem = rangesText(done)
-    say(problem)
+    const { kept } = done
+    say(problem, kept && (() => rangesText(session.release(kept, () => editor.chooseRanges(extended)))))
     return problem
   }
 
