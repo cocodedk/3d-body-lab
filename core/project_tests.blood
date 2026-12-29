@@ -33,3 +33,17 @@ test "a camera that shows nothing and a place the hand is not at are ignored, an
         assert e.camera.is_none() && e.doc.kept[0] == .Some(place(e, "Wrist.L").at)
     }
 }
+
+test "a file from the first version opens as it was, and one from a later version changes nothing" {
+    let e = extended()
+    // Saved by that version itself, commit b41dd60.
+    e.load(r#"{"schema":1,"angles":[{"id":"elbow-bend.R","value":73}],"shape":[{"id":"forearm-length.R","value":0.32999999999999996}]}"#)?
+    let wanted = Editor.new().doc
+    wanted.angles[e.movement("elbow-bend.R") ?? 0] = 73.0
+    wanted.shape[e.control("forearm-length.R") ?? 0] = 0.32999999999999996
+    assert e.doc == wanted
+    turn(mut e, "elbow-bend.L", 20.0)
+    let before = e.doc.clone()
+    let later = r#"{"schema":2,"angles":[{"id":"elbow-bend.R","value":10}],"shape":[],"tail":{"length":1}}"#
+    assert (try e.load(later)).err() == .Some(.OtherSchema { schema: 2 }) && e.doc == before && e.undo()
+}
