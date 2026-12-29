@@ -1,6 +1,6 @@
-// Dragging in the 3D view: a joint by its handle, a hand or a foot by its point. The core turns the pointer into degrees and places.
+// Dragging in the 3D view: a joint by its handle, a hand, a foot or the gaze by its point. The core turns the pointer into degrees and places.
 import type { Panel } from './panel'
-import type { Place } from './place'
+import type { Point } from './place-fields'
 import type { Session } from './session'
 import type { Viewport } from './viewport'
 import type { Row } from './words'
@@ -13,25 +13,34 @@ type Ray = ReturnType<Viewport['ray']>
 /** Something to take hold of. `at` is where it shows, null when it is not there; `hold` answers with what each move does. */
 interface Grip { at: () => number[] | null; hold: () => (ray: Ray) => void }
 
-function grab(stage: HTMLElement, viewport: Viewport, session: Session, { at, hold }: Grip) {
+/** Where two grips lie close together the one nearest to the pointer is taken. */
+export function grab(stage: HTMLElement, viewport: Viewport, session: Session, grips: Grip[]) {
   let pointer: number | null = null
   let move: ((ray: Ray) => void) | null = null
 
-  function near(event: PointerEvent) {
-    const place = at()
-    if (!place) return false
-    const [x = 0, y = 0] = viewport.toScreen(place)
+  function nearest(event: PointerEvent) {
     const box = stage.getBoundingClientRect()
-    return Math.hypot(event.clientX - box.left - x, event.clientY - box.top - y) <= REACH_PIXELS
+    let found: Grip | undefined
+    let least = REACH_PIXELS
+    for (const grip of grips) {
+      const place = grip.at()
+      if (!place) continue
+      const [x = 0, y = 0] = viewport.toScreen(place)
+      const away = Math.hypot(event.clientX - box.left - x, event.clientY - box.top - y)
+      if (away <= least) [found, least] = [grip, away]
+    }
+    return found
   }
 
   // Capture, so a press on it never reaches the camera controls.
   stage.addEventListener('pointerdown', event => {
-    if (session.active() || event.button !== 0 || !(event.target instanceof HTMLCanvasElement) || !near(event)) return
+    if (session.active() || event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return
+    const grip = nearest(event)
+    if (!grip) return
     event.stopPropagation()
     pointer = event.pointerId
     stage.setPointerCapture(pointer)
-    move = hold()
+    move = grip.hold()
     session.start()
   }, { capture: true })
 
@@ -48,8 +57,9 @@ function grab(stage: HTMLElement, viewport: Viewport, session: Session, { at, ho
   }
 }
 
-export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Session, panel: Panel, selected: () => Row | undefined, handleAt: () => number[]) {
-  grab(stage, viewport, session, {
+/** The handle turns the selected movement. */
+export function handleGrip(session: Session, panel: Panel, selected: () => Row | undefined, handleAt: () => number[]): Grip {
+  return {
     at: () => (selected() ? handleAt() : null),
     hold() {
       const row = selected()!
@@ -61,19 +71,19 @@ export function dragHandle(stage: HTMLElement, viewport: Viewport, session: Sess
         panel.ask(row, degrees * row.scale, 'set')
       }
     },
-  })
+  }
 }
 
-/** The hand or the foot follows the pointer in the plane that faces the eye. */
-export function dragEnd(stage: HTMLElement, viewport: Viewport, session: Session, place: Place) {
-  grab(stage, viewport, session, {
-    at: place.at,
+/** The point follows the pointer in the plane that faces the camera. */
+export function pointGrip(session: Session, point: Point): Grip {
+  return {
+    at: point.at,
     hold() {
-      const from = place.at()!
+      const from = point.at()!
       return ({ eye, toward }) => {
         const to = session.editor.dragPoint([...eye, ...toward], from)
-        if (to) place.move(to, 'lead')
+        if (to) point.move(to, false)
       }
     },
-  })
+  }
 }

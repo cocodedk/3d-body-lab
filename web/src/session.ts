@@ -123,6 +123,13 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
     resetPose: () => alone(editor.resetPose),
     joinEyes: (together: boolean, eye: number) => alone(() => editor.joinEyes(together, eye)),
     lookAhead: () => alone(editor.lookAhead),
+    /** Both eyes at a place, in a drag or as a change of its own. */
+    lookAt(place: number[], single: boolean) {
+      if (single) return alone(() => editor.lookAt(place))
+      const stop = editor.lookAt(place)
+      show()
+      return stop
+    },
     mirror: () => alone(editor.mirror),
     placeOnFloor: () => alone(editor.placeOnFloor),
     undo: () => ended(editor.undo()),

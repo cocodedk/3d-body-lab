@@ -16,6 +16,7 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `keep_in_place`: keeps a hand or a foot where it is while the rest of the body changes, or lets go of it.
 - `release_and_apply`: after a change was refused because of a kept hand or foot, lets go of it and makes that change, as one undoable edit.
 - `join_eyes`: makes both eyes turn together, or lets each turn alone.
+- `look_at`: makes both eyes look at one place in centimetres, which then moves along with the head.
 - `look_ahead`: makes both eyes look straight ahead and turn together again.
 - `mirror_pose`: gives each side of the body the pose of the other side, as one undoable edit.
 - `reset_pose`: takes every movement back to zero and lets go of every kept hand and foot; the measurements stay.

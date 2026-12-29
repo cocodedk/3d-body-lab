@@ -1,0 +1,84 @@
+namespace limb
+
+// Aiming both eyes at one point. The point belongs to the head: it turns and moves with it.
+
+/// How far ahead the point shows while the eyes are not aimed at one.
+priv const AHEAD_METRES: f64 = 0.5
+/// How often the way to a point the eyes cannot reach is halved, to find where a drag has to stop.
+priv const AIM_HALVINGS: u64 = 16
+/// Rounding aside, aimed eyes have exactly the angles the point gives.
+priv const AIMED_DEGREES: f64 = 0.000001
+
+/// Aims both eyes at a place in the world. A drag goes as far as both can turn; anything else is all or nothing. None for a
+/// place that is not finite.
+pub fn Editor.look_at(mut e: Editor, place: Vec3) -> Option<Stop> {
+    if !place.length().is_finite() { return .None }
+    e.touched = .None
+    if !e.doc.extended { return .Some(.Locked) }
+    let head = e.head()
+    let wanted = head.turn.back().turn(place.minus(head.at))
+    let to = e.doc.clone()
+    to.eyes_apart = false
+    to.gaze = .Some(wanted)
+    let stop = e.go(move to)
+    let .Pose { .. } = stop else { return .Some(stop) }
+    if e.before.is_none() { return .Some(stop) }
+    let start = e.point_ahead()
+    let (good, bad): (f64, f64) = (0.0, 1.0)
+    for _half in 0..AIM_HALVINGS {
+        let middle = (good + bad) / 2.0
+        let tried = e.doc.clone()
+        tried.eyes_apart = false
+        tried.gaze = .Some(start.plus(wanted.minus(start).times(middle)))
+        e.aim(mut tried)
+        if broken_rule(e.rules, e.motions, tried.angles, tried.extended).is_none() { good = middle } else { bad = middle }
+    }
+    let nearest = e.doc.clone()
+    nearest.eyes_apart = false
+    nearest.gaze = .Some(start.plus(wanted.minus(start).times(good)))
+    let reached = e.go(move nearest)
+    .Some(if reached == .Free { stop } else { reached })
+}
+
+/// Where the eyes look, in the world: the point they are aimed at, or one ahead of them.
+pub fn Editor.gaze_point(e: Editor) -> Vec3 {
+    let head = e.head()
+    head.at.plus(head.turn.turn(e.point_ahead()))
+}
+
+/// Turns both eyes in `to` toward its point, when it has one. The angles can go beyond their ranges; the oval refuses those.
+pub fn Editor.aim(e: Editor, mut to: Doc) {
+    let .Some(point) = to.gaze else { return }
+    let bones = bones(to.kind, to.shape)
+    for side in SIDES {
+        let eye = bone_number(bones, "Eye$side") ?? return
+        let d = point.minus(bones[eye].offset)
+        let outward = if side == MIRRORED_SIDE { 0.0 - d.x } else { d.x }
+        to.angles[e.movement("$EYE_SIDE$side") ?? return] = std.f64.atan2(outward, d.z) / RADIANS_PER_DEGREE
+        to.angles[e.movement("$EYE_LIFT$side") ?? return] = std.f64.atan2(d.y, (d.x * d.x + d.z * d.z).sqrt()) / RADIANS_PER_DEGREE
+    }
+}
+
+/// True unless the eyes are aimed at a point and look somewhere else.
+pub fn Editor.aimed(e: Editor) -> bool {
+    let aimed = e.doc.clone()
+    e.aim(mut aimed)
+    [i for i in 0..aimed.angles.len() if (aimed.angles[i] - e.doc.angles[i]).abs() > AIMED_DEGREES].is_empty()
+}
+
+priv fn Editor.head(e: Editor) -> Frame { e.frames()[bone_number(template(e.doc.kind), "Head") ?? 0] }
+
+/// The point as the head has it. Without one, straight on from between the eyes, the way they look on average.
+priv fn Editor.point_ahead(e: Editor) -> Vec3 {
+    if e.doc.gaze is .Some(point) { return point }
+    let bones = bones(e.doc.kind, e.doc.shape)
+    let (middle, way) = (v3(0.0, 0.0, 0.0), v3(0.0, 0.0, 0.0))
+    for side in SIDES {
+        let sideways = e.doc.angles[e.movement("$EYE_SIDE$side") ?? 0] * RADIANS_PER_DEGREE
+        let up = e.doc.angles[e.movement("$EYE_LIFT$side") ?? 0] * RADIANS_PER_DEGREE
+        let across = std.f64.sin(sideways) * std.f64.cos(up)
+        middle = middle.plus(bones[bone_number(bones, "Eye$side") ?? 0].offset.times(0.5))
+        way = way.plus(v3(if side == MIRRORED_SIDE { 0.0 - across } else { across }, std.f64.sin(up), std.f64.cos(sideways) * std.f64.cos(up)))
+    }
+    middle.plus(way.unit().times(AHEAD_METRES))
+}

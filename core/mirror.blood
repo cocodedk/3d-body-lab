@@ -19,6 +19,7 @@ pub fn Editor.mirror(mut e: Editor) -> Mirrored {
         to.angles[i] = value
         if stop != .Free { shortened.push(i) }
     }
+    if e.doc.gaze is .Some(at) { to.gaze = .Some(v3(0.0 - at.x, at.y, at.z)) }
     let stop = e.reach(move to, false)
     Mirrored { stop, shortened }
 }
@@ -29,5 +30,6 @@ pub fn Editor.reset_pose(mut e: Editor) -> Stop {
     let to = e.doc.clone()
     to.angles = [0.0 for _m in e.motions]
     to.kept = [.None for _e in ENDS]
+    to.gaze = .None
     e.reach(move to, false)
 }

@@ -3,7 +3,7 @@ import { makeBodyChoice } from './body-choice'
 import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
 import { dock } from './dock'
-import { dragEnd, dragHandle } from './drag'
+import { grab, handleGrip, pointGrip } from './drag'
 import { editTools } from './edit-tools'
 import { openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
@@ -12,6 +12,7 @@ import { makePanel } from './panel'
 import { makeGaze } from './gaze'
 import { clickBody } from './pick'
 import { makePlace } from './place'
+import type { Point } from './place-fields'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
@@ -70,8 +71,10 @@ async function start() {
   const stage = element('#stage')
   const panel = makePanel(element('#panel'), session)
   const place = makePlace(session, panel.tell)
-  figure.showEnd(place.at)
   const gaze = makeGaze(session, panel.tell)
+  // Only one of the two has a point at a time: a wrist or an ankle is never an eye.
+  const point: Point = { at: () => place.at() ?? gaze.at(), move: (to, alone) => (place.at() ? place : gaze).move(to, alone) }
+  figure.showPoint(point.at)
   const rows = allRows(editor)
   const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, [place, gaze], viewport.draw)
   const note = (text: string, again?: () => string) => {
@@ -81,9 +84,7 @@ async function start() {
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
   element('#panel').hidden = false
-  dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
-
-  dragEnd(stage, viewport, session, place)
+  grab(stage, viewport, session, [handleGrip(session, panel, selection.movement, () => figure.handle.position.toArray()), pointGrip(session, point)])
   const picking = clickBody(element('#view'), viewport, editor, selection.select)
 
   const placeOf = (bone: string, frames = editor.frames()) => frames[editor.bones.findIndex(({ joint }) => joint === bone)]!.slice(0, 3)
@@ -146,7 +147,7 @@ async function start() {
       name: 'describe',
       description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
     choice.tool,
     selection.tool,

@@ -93,10 +93,10 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
     if (at) touch.position.fromArray(at)
   }
 
-  /** Tells where the point of a hand or a foot shows; null for none. */
-  const showEnd = (at: () => number[] | null) => { endAt = at }
+  /** Tells where the point an artist can drag shows; null for none. */
+  const showPoint = (at: () => number[] | null) => { endAt = at }
 
-  return { group, handle, skeleton, bend, select, showEnd, mark }
+  return { group, handle, skeleton, bend, select, showPoint, mark }
 }
 
 export type Figure = ReturnType<typeof makeFigure>

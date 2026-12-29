@@ -120,3 +120,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | M04 | core/head_tests.blood: a larger head and an eye stop at a finger. 2026-12-29: 2072 turns of neck, torso and eyes with a hand at the face in five bodies and three head sizes; 521 stopped by a touch, none crosses by scripts/lib/crossings.mjs, which found all 75 crossings made on purpose |
 | M05 | core/gaze_tests.blood: turning one eye turns both in parallel, looking ahead changes nothing else, undo takes back both. On the page on 2026-12-29 in five bodies |
 | M06 | core/gaze_tests.blood: apart the other eye holds still, joined both look the way the chosen eye does. On the page on 2026-12-29, joined from the right eye |
+| M07 | core/aim_tests.blood: both lines of sight pass within 0.1 mm of the point near, far, off centre and under a turned head; out of reach both stop together |
+| M08 | On the page on 2026-12-29 in five bodies: 120 drags right after a typed depth in four views, 119 followed the pointer and one stopped at the range of an eye. Turning the camera left the eyes alone |

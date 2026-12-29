@@ -1,17 +1,23 @@
-// What both eyes share: whether they turn together, and looking straight ahead. Shown with either eye.
+// What both eyes share: whether they turn together, the point they look at, and looking straight ahead. Shown with either eye.
+import { gazeText, LOOK_AHEAD, LOOK_AT, LOOK_AT_HINT, lookText, TOGETHER, TOGETHER_HINT } from './gaze-words'
 import { make } from './make'
+import { inCentimetres, makePlaceFields, placeFrom } from './place-fields'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import { gazeText, LOOK_AHEAD, NEEDS_EXTENDED, TOGETHER, TOGETHER_HINT } from './words'
+import { NEEDS_EXTENDED } from './words'
 
 export const EYES = ['Eye.L', 'Eye.R']
 
 export function makeGaze(session: Session, say: (text: string) => void) {
   const { editor } = session
   let eye = EYES[0]!
+  /** The point shows with an eye, and only while the eyes can turn. */
+  const at = () => (!element.hidden && editor.extended() ? editor.gazePoint() : null)
   const box = make('input', { type: 'checkbox' })
   const ahead = make('button', { type: 'button' }, LOOK_AHEAD)
-  const element = make('section', { className: 'place' }, make('label', { className: 'link' }, box, TOGETHER), make('p', { className: 'hint' }, TOGETHER_HINT), ahead)
+  const fields = makePlaceFields({ at, move })
+  const aiming = make('div', {}, make('h3', {}, LOOK_AT), make('p', { className: 'hint' }, LOOK_AT_HINT), ...fields.rows)
+  const element = make('section', { className: 'place', hidden: true }, make('label', { className: 'link' }, box, TOGETHER), make('p', { className: 'hint' }, TOGETHER_HINT), ahead, aiming)
 
   function join(together: boolean, from: string) {
     const text = gazeText(session.joinEyes(together, EYES.indexOf(from)))
@@ -23,12 +29,20 @@ export function makeGaze(session: Session, say: (text: string) => void) {
     say(text)
     return text
   }
+  /** `alone` is all or nothing, and one step to undo; a drag goes as far as both eyes can. */
+  function move(to: number[], alone: boolean) {
+    const text = lookText(session.lookAt(to, alone), alone)
+    say(text)
+    refresh()
+    return text
+  }
   box.addEventListener('change', () => join(box.checked, eye))
   ahead.addEventListener('click', lookAhead)
 
   function refresh() {
     box.checked = editor.eyesTogether()
-    box.disabled = ahead.disabled = !editor.extended()
+    box.disabled = ahead.disabled = aiming.hidden = !editor.extended()
+    fields.refresh()
   }
   session.onChange(refresh)
 
@@ -38,8 +52,19 @@ export function makeGaze(session: Session, say: (text: string) => void) {
     refresh()
   }
 
-  const answer = (text: string) => ({ ok: !text, note: text || null, eyes_together: editor.eyesTogether() })
+  const answer = (text: string) => ({ ok: !text, note: text || null, eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed() })
+  const number = { type: 'number' }
   const tools: Tool[] = [
+    {
+      name: 'look_at',
+      description: 'Makes both eyes look at a place in centimetres (left of the middle of the body, height, forward) as one undoable edit; the place then moves along with the head. Returns the place they look at.',
+      inputSchema: { type: 'object', properties: { left: number, height: number, forward: number }, required: ['left', 'height', 'forward'] },
+      execute: async input => {
+        const to = placeFrom(given(input))
+        if (!to) return refuse('Give left, height and forward as numbers.')
+        return editor.extended() ? { ...answer(move(to, true)), place: inCentimetres(editor.gazePoint()) } : refuse(NEEDS_EXTENDED)
+      },
+    },
     {
       name: 'join_eyes',
       description: 'Makes both eyes turn together, looking the way the named eye does, or lets each turn alone, as one undoable edit.',
@@ -56,5 +81,5 @@ export function makeGaze(session: Session, say: (text: string) => void) {
       execute: async () => answer(lookAhead()),
     },
   ]
-  return { element, show, tools }
+  return { element, at, move, show, tools }
 }

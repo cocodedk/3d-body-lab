@@ -95,13 +95,13 @@ export const heightText = (metres: number) =>
 export const rowLabel = ({ label, minus }: Row) => (minus ? `${label} / ${minus.toLowerCase()}` : label)
 
 /** Two parts that touch, with the words for one part that folds onto itself and for two. */
-function meet([one, other]: Touching, itself: string, each: string) {
+export function meet([one, other]: Touching, itself: string, each: string) {
   const [first, second] = [partOf(one), partOf(other)]
   return first === second ? `The skin of the ${first} ${itself}` : `The ${first} and the ${second} ${each}`
 }
 
-const MARKED = ' The red mark shows where.'
-const wouldTouch = (touching: Touching) => meet(touching, 'would press against itself', 'would touch')
+export const MARKED = ' The red mark shows where.'
+export const wouldTouch = (touching: Touching) => meet(touching, 'would press against itself', 'would touch')
 
 function touchText(touching: Touching, value: string) {
   const hint = partOf(touching[0]) === partOf(touching[1]) ? '' : ' To go further, move one of them away first.'
@@ -109,12 +109,6 @@ function touchText(touching: Touching, value: string) {
 }
 
 export const resetText = ({ touching }: Stop) => (touching ? `${wouldTouch(touching)} with every movement at 0°, so nothing has changed.${MARKED}` : '')
-
-export const TOGETHER = 'Eyes together'
-export const TOGETHER_HINT = 'While this is on, both eyes look the same way. Turning it on again gives the other eye the direction of this one.'
-export const LOOK_AHEAD = 'Look straight ahead'
-/** Why the eyes stayed as they were; empty when they did not. */
-export const gazeText = ({ touching }: Stop) => (touching ? `${wouldTouch(touching)} on the way, so nothing has changed.${MARKED}` : '')
 
 /** What mirroring did besides swapping the sides; empty when nothing went another way. */
 export function mirrorText(rows: Row[], { touching, kept, shortened }: Mirrored, values: number[]) {
