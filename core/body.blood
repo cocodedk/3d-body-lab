@@ -1,0 +1,73 @@
+namespace limb
+
+/// One point of the skin in the neutral pose, and how much each of its four bones pulls. An unused bone pulls nothing.
+@derive(Eq, Show)
+pub struct SkinPoint { pub at: Vec3, pub bones: [u64; 4], pub shares: [f64; 4] }
+
+/// The body's surface: triangles over one list of points. The first `skin_corners` corners are skin, the rest the two eyes.
+@derive(Eq, Show)
+pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub skin_corners: u64 }
+
+@derive(Copy, Eq, Show)
+pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 } }
+
+// The file, all little-endian: five u32 (magic, bones, points, skin corners, eye corners), the place of every bone, the
+// points (a place, four u8 bone numbers, four u8 shares), then every corner as u16. A place is three i32 in micrometres.
+// scripts/build-body.mjs writes it.
+priv const BODY_MAGIC: u32 = 0x59444F42
+priv const HEAD_BYTES: u64 = 20
+priv const PLACE_BYTES: u64 = 12
+priv const POINT_BYTES: u64 = 20
+priv const CORNER_BYTES: u64 = 2
+priv const MICROMETRES: f64 = 1000000.0
+/// The four shares of a point are whole numbers that add up to exactly this.
+priv const WHOLE_SHARE: u64 = 255
+priv const PULLS: u64 = 4
+/// The file rounds to a micrometre in each direction.
+priv const ROUNDING_METRES: f64 = 0.000002
+
+/// Reads a body made for this skeleton. It is refused when a joint is not where the template has it, when a point
+/// follows an unknown bone or its shares are not one whole, or when a triangle names a missing point.
+pub fn read_body(bytes: [u8]) -> Body fails { BadBody } {
+    let r = std.bytes.Reader.new(bytes)
+    if next_u32(mut r)? != BODY_MAGIC.to_u64() { fail .NotABody }
+    let (bones, points, skin, eyes) = (next_u32(mut r)?, next_u32(mut r)?, next_u32(mut r)?, next_u32(mut r)?)
+    if bytes.len() != HEAD_BYTES + bones * PLACE_BYTES + points * POINT_BYTES + (skin + eyes) * CORNER_BYTES { fail .WrongLength }
+    let rest = world_frames(template(), [], [])
+    if bones != rest.len() || skin % 3 != 0 || eyes % 3 != 0 { fail .WrongLength }
+    for bone in 0..bones {
+        if next_place(mut r)?.minus(rest[bone].at).length() > ROUNDING_METRES { fail .WrongJoint { bone } }
+    }
+    let body = Body { points: [], corners: [], skin_corners: skin }
+    for point in 0..points { body.points.push(next_point(mut r, point, bones)?) }
+    for corner in 0..skin + eyes {
+        let at = (r.u16_le() ?? 0).to_u32()
+        if at.to_u64() >= points { fail .WrongCorner { corner } }
+        body.corners.push(at)
+    }
+    body
+}
+
+priv fn next_u32(mut r: std.bytes.Reader) -> u64 fails { BadBody } {
+    let .Some(n) = r.u32_le() else { fail .WrongLength }
+    n.to_u64()
+}
+
+priv fn next_place(mut r: std.bytes.Reader) -> Vec3 fails { BadBody } {
+    let (.Some(x), .Some(y), .Some(z)) = (r.i32_le(), r.i32_le(), r.i32_le()) else { fail .WrongLength }
+    v3(x.to_f64() / MICROMETRES, y.to_f64() / MICROMETRES, z.to_f64() / MICROMETRES)
+}
+
+priv fn next_point(mut r: std.bytes.Reader, point: u64, count: u64) -> SkinPoint fails { BadBody } {
+    let p = SkinPoint { at: next_place(mut r)?, bones: [0; 4], shares: [0.0; 4] }
+    for i in 0..PULLS { p.bones[i] = (r.u8() ?? 0).to_u64() }
+    let whole: u64 = 0
+    for i in 0..PULLS {
+        let share = (r.u8() ?? 0).to_u64()
+        if p.bones[i] >= count { fail .WrongPoint { point } }
+        whole += share
+        p.shares[i] = share.to_f64() / WHOLE_SHARE.to_f64()
+    }
+    if whole != WHOLE_SHARE { fail .WrongPoint { point } }
+    p
+}

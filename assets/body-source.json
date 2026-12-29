@@ -1,14 +1,33 @@
 {
   "name": "MakeHuman base mesh hm08",
   "author": "MakeHuman Team",
-  "owners_at_release": ["Data Collection AB", "Joel Palmius", "Jonas Hauquier"],
+  "owners_at_release": [
+    "Data Collection AB",
+    "Joel Palmius",
+    "Jonas Hauquier"
+  ],
   "license": "CC0-1.0",
   "license_text": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/LICENSE.ASSETS.md",
   "attribution_required": false,
-  "file": "https://github.com/makehumancommunity/makehuman/blob/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
   "commit": "a8bc2d54ff0ac92e78ff71431b1023eda42bf482",
-  "git_blob": "d26635e9326e3cca30778fd7b9c00062b03cce09",
-  "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
   "read_on": "2026-12-29",
-  "body_group": { "points": 13380, "quads": 13378, "pieces": 1, "open_edges": 0, "points_without_mirror_partner": 0 }
+  "body_group": {
+    "points": 13380,
+    "quads": 13378,
+    "pieces": 1,
+    "open_edges": 0,
+    "points_without_mirror_partner": 0
+  },
+  "files": {
+    "mesh": {
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/3dobjs/base.obj",
+      "git_blob": "d26635e9326e3cca30778fd7b9c00062b03cce09",
+      "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c"
+    },
+    "weights": {
+      "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/rigs/default_weights.mhw",
+      "git_blob": "66185806afacf87749be8e5cf6dbf66496b2a6b0",
+      "sha256": "0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625"
+    }
+  }
 }

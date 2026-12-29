@@ -16,7 +16,6 @@ export interface Control { id: string; joint: string; low: number; high: number;
 export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose' | 'locked'; rule?: string }
 
 const FRAME_VALUES = 7
-const POINT_VALUES = 9
 const APPLIED_VALUES = 3
 const POSE_STOP = 2
 const LOCKED_STOP = 3
@@ -59,7 +58,7 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
       const all = read(catalogue.motions.length + catalogue.controls.length, (out, count) => core.studio_values(handle, out, count)) ?? []
       return { angles: all.slice(0, catalogue.motions.length), shape: all.slice(catalogue.motions.length) }
     },
-    /** Place and turn of every bone, seven numbers each. */
+    /** Place and turn of every bone, seven numbers each; resting, where the skin was fitted to it. */
     frames(resting = false) {
       const all = read(boneCount * FRAME_VALUES, (out, count) => core.studio_frames(handle, Number(resting), out, count))
       if (!all) throw Error('No bones')
@@ -77,14 +76,6 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     /** Points along the allowed range of a movement, then the point for its current angle. */
     arc(motion: number, radius: number, steps: number) {
       return read((steps + 2) * 3, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []
-    },
-    skin() {
-      const [points = 0, corners = 0] = read(2, (out, count) => core.studio_skin_size(handle, out, count)) ?? []
-      let triangles = new Uint32Array()
-      const rows = lend(Float32Array, points * POINT_VALUES, address => {
-        triangles = lend(Uint32Array, corners, to => core.studio_skin(handle, address, points * POINT_VALUES, to, corners))
-      })
-      return { rows, rowLength: POINT_VALUES, triangles }
     },
     save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
     /** False when the text is not a project this version can open; the open project then stays. */

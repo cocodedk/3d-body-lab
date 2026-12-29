@@ -98,14 +98,14 @@ priv fn midline_cases() -> Vec<EndCase> {
             id: "torso-turn", page: 341, pose: [], from: "Chest", to: "Neck", about: up
             low: -30.0, low_way: v3(0.5, 0.0, -0.866025), high: 30.0, high_way: v3(-0.5, 0.0, -0.866025)
         },
-        // The left eye rests 32 mm left of the head joint, 70 mm above and 85 mm ahead.
+        // The left eye rests 33 mm left of the head joint, 35 mm above and 115 mm ahead.
         EndCase {
             id: "neck-side", page: 342, pose: [], from: "Head", to: "Eye.L", about: ahead
-            low: -35.0, low_way: v3(-0.013937, 0.075695, 0.0), high: 29.0, high_way: v3(0.061925, 0.045710, 0.0)
+            low: -35.0, low_way: v3(0.006957, 0.047598, 0.0), high: 29.0, high_way: v3(0.045831, 0.014613, 0.0)
         },
         EndCase {
             id: "neck-turn", page: 342, pose: [], from: "Head", to: "Eye.L", about: up
-            low: -73.0, low_way: v3(-0.071930, 0.0, 0.055453), high: 72.0, high_way: v3(0.090728, 0.0, -0.004167)
+            low: -73.0, low_way: v3(-0.100327, 0.0, 0.065181), high: 72.0, high_way: v3(0.119569, 0.0, 0.004152)
         },
     ]
 }

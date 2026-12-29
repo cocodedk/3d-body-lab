@@ -1,3 +1,4 @@
+import { loadBody, openBody } from './body'
 import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
 import { dragHandle } from './drag'
@@ -44,13 +45,13 @@ async function openSaved(editor: Editor) {
 
 async function start() {
   if (!document.createElement('canvas').getContext('webgl2')) return say(NO_WEBGL)
-  const wasm = await loadWasm()
+  const [wasm, file] = await Promise.all([loadWasm(), loadBody()])
   const core = makeCore(wasm)
   const editor = openEditor(wasm)
   const { store, unreadable } = await openSaved(editor)
 
   const viewport = makeViewport(element<HTMLCanvasElement>('#view'), core)
-  const figure = makeFigure(editor)
+  const figure = makeFigure(editor, openBody(wasm, file))
   viewport.scene.add(figure.group)
   const session = makeSession(editor, figure, store, viewport.draw)
   const stage = element('#stage')

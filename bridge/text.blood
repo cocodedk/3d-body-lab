@@ -26,29 +26,3 @@ pub fn load(handle: u64, bytes: [u8]) -> i32 {
     let text = std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => return BAD_REQUEST }
     done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => (try e.load(text)).is_ok() })
 }
-
-/// Writes how many points and triangle corners the skin has.
-@export("studio_skin_size")
-pub fn skin_size(handle: u64, mut out: [f64]) -> i32 {
-    if out.len() != 2 { return BAD_REQUEST }
-    let .Some(skin) = std.hot.try_with_box<limb.Editor, limb.Skin>(handle) { e => e.skin() } else { return NO_PROJECT }
-    out[0] = skin.points.len().to_f64()
-    out[1] = skin.triangles.len().to_f64()
-    OK
-}
-
-priv const POINT_VALUES: u64 = 9
-
-/// Writes nine numbers a point (place, normal, two bones, share of the second bone) and the triangle corners.
-@export("studio_skin")
-pub fn skin(handle: u64, mut points: [f32], mut corners: [u32]) -> i32 {
-    let .Some(skin) = std.hot.try_with_box<limb.Editor, limb.Skin>(handle) { e => e.skin() } else { return NO_PROJECT }
-    if points.len() != skin.points.len() * POINT_VALUES || corners.len() != skin.triangles.len() { return BAD_REQUEST }
-    for i in 0..skin.points.len() {
-        let p = skin.points[i]
-        let row = [p.at.x, p.at.y, p.at.z, p.normal.x, p.normal.y, p.normal.z, p.first.to_f64(), p.second.to_f64(), p.share]
-        for k in 0..POINT_VALUES { points[i * POINT_VALUES + k] = row[k].to_f32() }
-    }
-    for i in 0..corners.len() { corners[i] = skin.triangles[i] }
-    OK
-}

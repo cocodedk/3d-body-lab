@@ -4,7 +4,7 @@ Build a browser studio where an artist can change a human character’s proporti
 
 ## Run the studio
 
-On Linux x64 with Node 24, run `npm install`, then `npm run setup` once. Setup downloads the pinned Blood and Clang to `~/.local/opt` and checks them first. Run `npm run dev` to work on the page and `npm test` for every check. Completed rows have their proof in [evidence](docs/evidence.md).
+On Linux x64 with Node 24, run `npm install`, then `npm run setup` once. Setup downloads the pinned Blood and Clang to `~/.local/opt` and checks them first. Run `npm run dev` to work on the page and `npm test` for every check. After a change to the skeleton run `npm run body`, which [fits the skin to it](docs/body.md#how-the-surface-comes-to-stand-on-our-joints) again. Completed rows have their proof in [evidence](docs/evidence.md).
 
 ## Try gaze
 
@@ -63,4 +63,4 @@ One adult, human-proportioned character per project, including individual digits
 
 The code and documents are under [MITNC-1.0](LICENSE) (MIT + NO CLAUDE).
 
-The body's surface comes from the MakeHuman base mesh, which is free for any use (CC0). See the [manifest](assets/body-source.json).
+The body's surface and its skin weights come from MakeHuman and are free for any use (CC0). See the [manifest](assets/body-source.json).
