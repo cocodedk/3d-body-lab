@@ -26,6 +26,15 @@ Example feedback beside the active control — **Left forearm touches chest.** B
 5. **Stop at first contact.** Process intervals in order. Never skip an uncertain interval to reach a clear endpoint. At the first blocked interval refine the stop position from the safe side. Aim for a gap no larger than 0.5 mm on the contact fixtures. This is a proposed precision target. No amount of penetration is an accepted tolerance. Test tangency, motion away and motion inward separately.
 6. **Fail closed.** Missing geometry, ambiguous results, timeout or numerical failure leave the last verified body on screen. Show “Checking movement” while pending and “Movement could not be checked” on failure. Never label an unverified result as contact. Offer Retry or Cancel. If a browser cannot meet the interaction budget with these checks enabled, record a performance failure.
 
+## How the core does it
+
+- **One surface.** The core works out every point of the skin and the eyes, checks those points and hands the same ones to the page.
+- **Small steps.** A movement is followed in steps in which no bone turns more than one degree. Boxes around the triangles leave only the pairs that could meet.
+- **Stiff pieces.** Skin that moves as one piece cannot run into itself and is skipped. Two different pieces are followed over the whole step, and stop 0.2 mm apart.
+- **Folds.** Skin in a crease is pressed together, and some toes stand closer than a millimetre in neutral. There a movement stops before the first step in which they would cross.
+- **No waiting.** The check runs before the answer to an edit comes back. So there is never a pose on screen, in the history or in a save that was not checked.
+- **A drag** goes as far as it is clear. **A single value** is all or nothing. **Another body** and **an opened project** are checked as they stand.
+
 ## One path through the editor
 
 1. Capture the gesture start, active project, mesh revision and command sequence. Generate candidates outside the rendered scene from the immutable template and the artist’s input. Apply the [movement rules](motion.md#enforcement-contract) and [pin rules](studio.md#pinned-limbs).

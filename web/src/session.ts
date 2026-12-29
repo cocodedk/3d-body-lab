@@ -78,11 +78,12 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       editor.cancel()
       show()
     },
-    /** A typed or requested value: one edit from start to finish. */
-    edit(kind: Kind, index: number, value: number) {
-      session.start()
-      const applied = session.set(kind, index, value)
+    /** A typed or requested value: an edit of its own, all of it or nothing. */
+    edit(kind: Kind, index: number, value: number): Applied | null {
       session.finish()
+      const applied = session.set(kind, index, value)
+      if (applied?.stop === 'touch') return { ...applied, stop: 'blocked' }
+      save()
       return applied
     },
     /** Ends a drag first, so the choice is an undo step of its own. */

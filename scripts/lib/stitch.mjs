@@ -37,8 +37,26 @@ export function openings(faces) {
   return found
 }
 
+/**
+ * The bands for all seams, each a pair of openings. A seam on the right gets the mirror of the band on the left, because a
+ * walk around it the other way would cut it into other triangles.
+ */
+export function bands(seams, placeOf) {
+  const sideOf = ([edge]) => Math.sign(Math.round(edge.reduce((sum, point) => sum + placeOf(point)[0], 0) / edge.length))
+  const right = seams.filter(seam => sideOf(seam) < 0).flat(2)
+  const mirrored = point => {
+    const [x, y, z] = placeOf(point)
+    const off = other => distance(placeOf(other), [-x, y, z])
+    return right.reduce((best, other) => (off(other) < off(best) ? other : best))
+  }
+  return seams.filter(seam => sideOf(seam) >= 0).flatMap(seam => {
+    const band = stitch(...seam, placeOf)
+    return sideOf(seam) ? [...band, ...band.map(triangle => triangle.map(mirrored).toReversed())] : band
+  })
+}
+
 /** The band from one opening to the one across from it. Seen from outside they run opposite ways. */
-export function stitch(one, across, placeOf) {
+function stitch(one, across, placeOf) {
   const gap = (a, b) => distance(placeOf(a), placeOf(b))
   const first = one[0]
   const start = across.reduce((best, point, i) => (gap(first, point) < gap(first, across[best]) ? i : best), 0)

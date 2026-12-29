@@ -111,15 +111,15 @@ MakeHuman's eyeballs are 15 to 17 mm in radius and stick through the eyelids. Ea
 
 ## Skin in a bend
 
-The core works out where every point is in a pose, and the page draws exactly those points. So the surface you see is also the one that a contact check can use.
+The core works out where every point is in a pose, and the page draws exactly those points. So the surface you see is also the one that is [checked for contact](contact.md#how-the-core-does-it).
 
 Skin that only follows its bones passes through itself on the inside of a deep bend. So each joint of the neck, limbs, fingers and toes has a crease: the plane that halves the bend. On the inside of the bend a point follows only the bones on its own side, and is squeezed toward the plane but never through it. In neutral a crease does nothing.
 
-These places still fold through themselves:
+These places still fold early. The movement stops there:
 
-- the throat, when the neck turns: from 11° in the girl, 41° in the boy, 47° in the neutral body; the woman and the man are clear
-- behind the knee, from about 102° to 113° of its 125°; the man is clear
-- the groin, when a thigh is lifted: from 46° in the man and the girl, 72° in the woman and the boy, 108° in the neutral body
+- the throat, when the neck turns: at 21° in the girl, 39° in the boy, 46° in the neutral body; the woman and the man are clear
+- behind the knee, at 98° to 112° of its 125°; the man is clear
+- the groin, when a thigh is lifted: at 42° in the girl, 46° in the man, 70° in the boy, 76° in the woman, 106° in the neutral body
 - between some toes of the woman, the girl and the boy
 - the armpit and the base of the thumb
 
@@ -131,13 +131,13 @@ These places still fold through themselves:
 - no triangle without area, and none that goes through another
 - both eyes at least 0.3 mm clear of the lids and sockets
 
-Where the fit pressed skin through skin, such as a small toe into the next one, the points were pushed apart again.
+Where the fit pressed skin through skin, such as a small toe into the next one, the points were pushed apart again. Where it left the skin folded back on itself by more than 120°, the points along the fold were smoothed: such a fold crosses as soon as a joint nearby moves.
 
 Shapes and corrections are stored by point number, so the order of the points and triangles is frozen. [body-order.json](../assets/body-order.json) holds its SHA-256 for each body, and the build refuses another order. The neutral body, the woman and the man share one order, and so do the girl and the boy, whose suits are cut on the same mesh.
 
 Known exceptions:
 
-- The woman's toes differ from left to right by up to 0.2 mm.
+- The edge of the children's collar differs from left to right by up to 3 mm.
 - There are no texture coordinates, because nothing uses a texture yet.
 
 ![Front, side, back, hand and foot of the neutral body](views/neutral.webp)

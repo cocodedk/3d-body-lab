@@ -20,6 +20,13 @@ pub fn save(handle: u64, mut out: [u8]) -> u32 {
     write_text(text, mut out)
 }
 
+/// The place in the catalogue of the body that saved JSON is about, -1 when it cannot be read.
+@export("studio_saved_body")
+pub fn saved_body(bytes: [u8]) -> i32 {
+    let text = std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => return -1 }
+    if limb.saved_body(text) is .Some(kind) { kind.to_i32() } else { -1 }
+}
+
 /// Opens saved JSON. On any problem the open project stays and the answer is BAD_REQUEST.
 @export("studio_load")
 pub fn load(handle: u64, bytes: [u8]) -> i32 {

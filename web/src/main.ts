@@ -1,4 +1,4 @@
-import { makeBodies } from './body'
+import { makeBodies, type Bodies } from './body'
 import { makeBodyChoice } from './body-choice'
 import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
@@ -11,11 +11,11 @@ import { makePanel } from './panel'
 import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
-import { openStore } from './store'
+import { openStore, type Store } from './store'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
-import { allRows, NO_BODY, STATUS } from './words'
+import { allRows, STATUS } from './words'
 
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
@@ -31,27 +31,30 @@ function say(text: string) {
 }
 
 /** Opens the saved project. Without working storage the studio still runs, and never writes over what it could not read. */
-async function openSaved(opening: Promise<Editor>) {
+async function openSaved(editor: Editor, bodies: Bodies) {
+  let store: Store
+  let saved: string | undefined
   try {
-    const store = await openStore()
-    const saved = await store.read()
-    const editor = await opening
-    const unreadable = saved !== undefined && !editor.load(saved)
-    if (unreadable) await store.keep(saved)
-    return { store, unreadable }
+    store = await openStore()
+    saved = await store.read()
   } catch (error) {
     console.error(error)
     return { store: null, unreadable: false }
   }
+  if (saved === undefined) return { store, unreadable: false }
+  await bodies.load(editor.savedBody(saved))
+  const unreadable = !editor.load(saved)
+  if (unreadable) await store.keep(saved)
+  return { store, unreadable }
 }
 
 async function start() {
   if (!document.createElement('canvas').getContext('webgl2')) return say(NO_WEBGL)
-  const loading = loadWasm()
-  const opening = loading.then(openEditor)
-  const [wasm, editor, { store, unreadable }] = await Promise.all([loading, opening, openSaved(opening)])
+  const wasm = await loadWasm()
+  const editor = openEditor(wasm)
   const core = makeCore(wasm)
-  const bodies = makeBodies(wasm, editor.bodies)
+  const bodies = makeBodies(editor)
+  const { store, unreadable } = await openSaved(editor, bodies)
   await bodies.load(editor.body())
 
   const viewport = makeViewport(element<HTMLCanvasElement>('#view'), core)
@@ -62,8 +65,9 @@ async function start() {
   const panel = makePanel(element('#panel'), session)
   const rows = allRows(editor)
   const selection = makeSelection(element<HTMLSelectElement>('#part'), rows, session, figure, panel, viewport.draw)
-  const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session)
-  const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, () => { element('#status').textContent = NO_BODY })
+  const note = (text: string) => { element('#status').textContent = text }
+  const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session, note)
+  const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
   element('#panel').hidden = false
   dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
 
@@ -96,7 +100,7 @@ async function start() {
   }
   session.onChange(showStatus)
   showStatus()
-  if (unreadable) element('#status').textContent = KEPT
+  if (unreadable) note(KEPT)
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
     button.addEventListener('click', () => isView(button.dataset.view) && viewport.look(button.dataset.view))

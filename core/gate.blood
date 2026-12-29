@@ -1,0 +1,74 @@
+namespace limb
+
+// Every way to another pose goes through here, so nothing that passes through itself is ever the open project.
+
+/// A changed length goes on in steps this long, a turn in steps of one degree.
+priv const STEP_METRES: f64 = 0.005
+
+/// Gives the editor the surface of one body. An editor without any surface has nothing to show and nothing to check; once it
+/// has one, a body without a surface cannot be chosen or opened.
+pub fn Editor.wear(mut e: Editor, kind: u64, move body: Body) { e.skins[kind] = .Some(Skin.new(move body)) }
+
+/// The surface of a body, when it has been given.
+pub fn Editor.worn(e: Editor, kind: u64) -> Option<Body> { if e.skins[kind] is .Some(s) { .Some(s.body.clone()) } else { .None } }
+
+/// Where every point of the open body is.
+pub fn Editor.surface(e: Editor) -> Option<Vec<Vec3>> { if e.skins[e.doc.kind] is .Some(s) { .Some(s.body.posed(e.frames())) } else { .None } }
+
+/// Goes from `from` toward the open project until two parts would meet, and leaves the project there. Says which bones
+/// carry the two parts, or None when it arrived.
+pub fn Editor.arrive(mut e: Editor, from: Doc) -> Option<Stop> {
+    let kind = e.doc.kind
+    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
+    let to = e.doc.clone()
+    let motions = e.motions.clone()
+    let stop = skin.follow(steps_between(motions, from, to), { share => from.toward(to, share).frames(motions) })
+    let touch: Option<Stop> = .None
+    if stop is .Some(m) {
+        e.doc = from.toward(to, m.share)
+        touch = .Some(.Touch { one: skin.bone_under(m.one), other: skin.bone_under(m.other) })
+    }
+    e.skins[kind] = .Some(move skin)
+    touch
+}
+
+/// True when the open project does not pass through itself.
+pub fn Editor.stands_clear(mut e: Editor) -> bool {
+    let kind = e.doc.kind
+    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return e.skins.all({ s => s.is_none() }) }
+    let clear = skin.crossing(skin.body.posed(e.frames())).is_none()
+    e.skins[kind] = .Some(move skin)
+    clear
+}
+
+pub fn Doc.frames(d: Doc, motions: [Motion]) -> Vec<Frame> { world_frames(bones(d.kind, d.shape), motions, d.angles) }
+
+/// The project a share of the way from `a` to `b`, for the same body.
+pub fn Doc.toward(a: Doc, b: Doc, share: f64) -> Doc {
+    let between = b.clone()
+    for i in 0..between.angles.len() { between.angles[i] = a.angles[i] + (b.angles[i] - a.angles[i]) * share }
+    for i in 0..between.shape.len() { between.shape[i] = a.shape[i] + (b.shape[i] - a.shape[i]) * share }
+    between
+}
+
+/// Enough steps that no bone turns more than one degree in any of them, all the joints it hangs from added up.
+priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
+    let turned: Vec<f64> = []
+    let most: f64 = 1.0
+    for bone in template(a.kind) {
+        let degrees = if bone.parent is .Some(p) { turned[p] } else { 0.0 }
+        for i in 0..motions.len() { if motions[i].joint == bone.joint { degrees += (b.angles[i] - a.angles[i]).abs() } }
+        turned.push(degrees)
+        most = greater(most, degrees)
+    }
+    for i in 0..a.shape.len() { most = greater(most, (b.shape[i] - a.shape[i]).abs() / STEP_METRES) }
+    most.ceil().to_u64()
+}
+
+/// The bone that carries most of a triangle's first corner.
+pub fn Skin.bone_under(s: Skin, triangle: u64) -> u64 {
+    let p = s.body.points[s.body.corners[triangle * 3].to_u64()]
+    let best: u64 = 0
+    for k in 1..p.shares.len() { if p.shares[k] > p.shares[best] { best = k } }
+    p.bones[best]
+}

@@ -1,0 +1,82 @@
+namespace limb
+
+/// A box whose eight corners all follow one bone.
+priv fn add_box(mut body: Body, joint: str, low: Vec3, high: Vec3) {
+    let bone = bone_number(template(NEUTRAL), joint) ?? 0
+    let shape = box(low, high)
+    let first = body.points.len().to_u32()
+    for at in shape.points { body.points.push(SkinPoint { at, bones: [bone, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0] }) }
+    for corner in shape.corners { body.corners.push(first + corner) }
+}
+
+/// A 2 mm block on the left wrist, 30 cm below the elbow, and a plate only 1 mm thick that hangs 20 cm in front of it.
+priv fn block_and_plate() -> Body {
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [] }
+    add_box(mut body, "Wrist.L", v3(0.189, 0.819, -0.001), v3(0.191, 0.821, 0.001))
+    add_box(mut body, "Chest", v3(0.1, 0.7, 0.2), v3(0.3, 1.0, 0.201))
+    body
+}
+
+priv fn dressed() -> Editor {
+    let e = Editor.new()
+    e.wear(NEUTRAL, block_and_plate())
+    e
+}
+
+priv fn elbow_of(e: Editor) -> f64 { e.doc.angles[e.movement("elbow-bend.L") ?? 0] }
+
+// The block's front lower edge is at 0.3 sin a + 0.001 (sin a + cos a) in front of the elbow. That is 0.2 m less the gap of
+// 0.2 mm at a = 41.38 degrees. The block passes the plate before 90 degrees and is far above it at 130.
+priv const TOUCH_DEGREES: f64 = 41.38
+
+test "a drag stops in front of a thin plate, holds, and comes back at once" {
+    let e = dressed()
+    let (plate, block) = (bone_number(template(NEUTRAL), "Chest") ?? 0, bone_number(template(NEUTRAL), "Wrist.L") ?? 0)
+    e.begin()
+    let applied = asked(mut e, "elbow-bend.L", 130.0)
+    let .Touch { one, other } = applied.stop else { assert false; return }
+    assert (one, other) == (block, plate) || (one, other) == (plate, block)
+    assert (applied.value - TOUCH_DEGREES).abs() < 0.1 && applied.value == elbow_of(e)
+    let again = asked(mut e, "elbow-bend.L", 130.0)
+    assert (again.value - applied.value).abs() < 0.01
+    let back = asked(mut e, "elbow-bend.L", 40.0)
+    assert back.stop == .Free && back.value == 40.0
+    assert e.commit() && e.undo() && elbow_of(e) == 0.0
+}
+
+test "a single value that cannot be reached changes nothing, and one that can is an undo step" {
+    let e = dressed()
+    let blocked = asked(mut e, "elbow-bend.L", 130.0)
+    assert blocked.stop is .Touch { .. }
+    assert blocked.value == 0.0 && elbow_of(e) == 0.0 && !e.can_undo()
+    let clear = asked(mut e, "elbow-bend.L", 30.0)
+    assert clear.stop == .Free && elbow_of(e) == 30.0 && e.can_undo()
+}
+
+test "a saved pose that passes through itself is not opened, nor a body without a surface" {
+    let e = dressed()
+    let through = Editor.new()
+    // Without a surface nothing is checked, so this one can hold the block inside the plate.
+    turn(mut through, "elbow-bend.L", 41.8)
+    assert (try e.load(through.save())).err() == .Some(.Touching)
+    turn(mut through, "elbow-bend.L", 130.0)
+    assert (try e.load(through.save())).is_ok() && elbow_of(e) == 130.0
+    assert !e.choose_body(1) && e.doc.kind == NEUTRAL
+    assert saved_body(through.save()) == .Some(NEUTRAL) && saved_body("{").is_none()
+}
+
+test "the check of a whole body finds the same crossings as comparing every pair" {
+    let skin = Skin.new(block_and_plate())
+    let found: u64 = 0
+    let motions = movements()
+    let elbow = motions.find_index({ m => m.id == "elbow-bend.L" }) ?? 0
+    let angles: Vec<f64> = [0.0 for _m in motions]
+    for tenth in 380..460 {
+        angles[elbow] = tenth.to_f64() / 10.0
+        let points = skin.body.posed(world_frames(template(NEUTRAL), motions, angles))
+        let every_pair = Surface { points: points.clone(), corners: skin.body.corners.clone() }.meets_itself() == .Crossing
+        assert skin.crossing(points).is_some() == every_pair
+        if every_pair { found += 1 }
+    }
+    assert found > 0 && found < 80
+}

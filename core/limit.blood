@@ -1,9 +1,9 @@
 namespace limb
 
-/// What held a request back: an end of the range, a rule for the whole pose by its place in the list, or a range the
-/// artist has not chosen to use.
+/// What held a request back: an end of the range, a rule for the whole pose by its place in the list, a range the
+/// artist has not chosen to use, or two parts of the body that touch, by the bones that carry them.
 @derive(Copy, Eq, Show)
-pub enum Stop { Free, Low, High, Pose { rule: u64 }, Locked }
+pub enum Stop { Free, Low, High, Pose { rule: u64 }, Locked, Touch { one: u64, other: u64 } }
 
 /// What was asked for and what the body does.
 @derive(Copy, Eq, Show)

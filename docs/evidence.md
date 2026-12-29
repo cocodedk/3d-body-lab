@@ -84,3 +84,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | E18 | The audit finds no hole, no flat and no crossing triangle in any body; assets/body-order.json freezes the order by SHA-256 and the build refuses another; views in docs/views/neutral.webp. Two exceptions are named in docs/body.md |
 | E02 | core/skin_tests.blood: an unposed body keeps its points |
 | E03 | The core refuses a body when the four shares of a point do not add up to exactly 255; all five files read back with at most four joints a point |
+| L06 | core/gate_tests.blood: on 80 poses the check finds the same crossings as comparing every pair. On 2026-12-29 every left and middle movement was dragged to both ends in all five bodies, fingers and toes included: 455 drags, none ended with a crossing by the separate check in scripts/lib/crossings.mjs |
+| L07 | The check runs inside the edit, so no answer can be late. core/gate_tests.blood: a drag stops in front of a 1 mm plate at the angle worked out by hand, a blocked value leaves pose and history alone, a crossing project or a body without a surface is not opened. Driven in Chrome on 2026-12-29 |

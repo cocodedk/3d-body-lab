@@ -1,7 +1,7 @@
 namespace bridge
 
 priv const NO_PROJECT: i32 = 2
-priv const APPLIED_VALUES: u64 = 3
+priv const APPLIED_VALUES: u64 = 4
 priv const FRAME_VALUES: u64 = 7
 
 /// Opens an empty project and returns its handle, 0 when there is no room.
@@ -53,14 +53,16 @@ pub fn can_undo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, boo
 @export("studio_can_redo")
 pub fn can_redo(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => e.can_redo() }) }
 
-/// Writes the applied value, then -1, 0, 1, 2 or 3 for the low end, no stop, the high end, a rule or a
-/// locked range, then which rule.
+/// Writes the applied value, then -1, 0, 1, 2, 3 or 4 for the low end, no stop, the high end, a rule, a locked range or a
+/// touch, then which rule or the bones of the two parts that touch.
 priv fn write_applied(applied: Option<limb.Applied>, mut out: [f64]) -> bool {
     let .Some(a) = applied else { return false }
     if out.len() != APPLIED_VALUES { return false }
     out[0] = a.value
-    out[1] = match a.stop { .Low => -1.0, .Free => 0.0, .High => 1.0, .Pose { .. } => 2.0, .Locked => 3.0 }
-    out[2] = match a.stop { .Pose { rule } => rule.to_f64(), _ => 0.0 }
+    out[1] = match a.stop { .Low => -1.0, .Free => 0.0, .High => 1.0, .Pose { .. } => 2.0, .Locked => 3.0, .Touch { .. } => 4.0 }
+    let (one, other): (u64, u64) = match a.stop { .Pose { rule } => (rule, 0), .Touch { one, other } => (one, other), _ => (0, 0) }
+    out[2] = one.to_f64()
+    out[3] = other.to_f64()
     true
 }
 

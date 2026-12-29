@@ -1,0 +1,29 @@
+namespace limb
+
+/// The gap a movement leaves at a stop. In a step of one degree a point 1.3 m from the joint leaves its straight line by
+/// 0.05 mm, so this keeps the real, curved way clear too.
+priv const KEEP_METRES: f64 = 0.0002
+/// The same after that much rounding of the way, for the last look at the place where a movement stops.
+priv const KEPT_METRES: f64 = 0.00015
+
+/// Follows a movement in equal steps from a clear pose, and says where it has to stop. None when all of it is clear.
+///
+/// `pose_at` gives the bones at a share of the way. Each step may turn the joints by one degree at most.
+pub fn Skin.follow(mut s: Skin, steps: u64, pose_at: f64 -> Vec<Frame>) -> Option<Meeting> {
+    let pieces = s.pieces(pose_at(0.0), pose_at(1.0))
+    let before = s.body.posed(pose_at(0.0))
+    for step in 0..steps {
+        let after = s.body.posed(pose_at((step + 1).to_f64() / steps.to_f64()))
+        s.tree.fit(s.body.corners, before, after)
+        if s.first_meeting(pieces, before, after, KEEP_METRES) is .Some(m) {
+            // The place itself is looked at once more, and the last clear step is the answer when it is not clear.
+            let share = (step.to_f64() + m.share) / steps.to_f64()
+            let there = s.body.posed(pose_at(share))
+            s.tree.fit(s.body.corners, before, there)
+            let clear = m.share > 0.0 && s.first_meeting(pieces, before, there, KEPT_METRES).is_none()
+            return .Some(Meeting { share: if clear { share } else { step.to_f64() / steps.to_f64() }, one: m.one, other: m.other })
+        }
+        before = after
+    }
+    .None
+}

@@ -76,8 +76,18 @@ priv fn inside_edge(from: Vec3, to: Vec3, p: Vec3, facing: Vec3) -> bool {
 /// Surfaces this close count as touching: a tenth of a micrometre, far below anything drawn.
 pub const TOUCH_METRES: f64 = 0.0000001
 
+/// True when a triangle has corners on both sides of the plane of `t`. Without that no edge of it can go through `t`.
+priv fn Triangle.straddled(t: Triangle, u: Triangle) -> bool {
+    let n = t.facing()
+    let touch = TOUCH_METRES * n.length()
+    let (a, b, c) = (n.dot(u.a.minus(t.a)), n.dot(u.b.minus(t.a)), n.dot(u.c.minus(t.a)))
+    (a > touch || b > touch || c > touch) && (a < 0.0 - touch || b < 0.0 - touch || c < 0.0 - touch)
+}
+
 pub fn Triangle.crosses(t: Triangle, u: Triangle) -> bool {
-    t.pierced(u.a, u.b) || t.pierced(u.b, u.c) || t.pierced(u.c, u.a) || u.pierced(t.a, t.b) || u.pierced(t.b, t.c) || u.pierced(t.c, t.a)
+    let (through_t, through_u) = (t.straddled(u), u.straddled(t))
+    if !through_t && !through_u { return false }
+    (through_t && (t.pierced(u.a, u.b) || t.pierced(u.b, u.c) || t.pierced(u.c, u.a))) || (through_u && (u.pierced(t.a, t.b) || u.pierced(t.b, t.c) || u.pierced(t.c, t.a)))
 }
 
 /// The gap between two triangles; 0 when they cross.

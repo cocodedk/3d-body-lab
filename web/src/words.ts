@@ -1,6 +1,6 @@
 // Every word an artist reads about a joint, a movement or a measurement.
 import type { Applied, Control, Editor, Motion } from './editor'
-import { baseOf, moveOf } from './names'
+import { baseOf, moveOf, partOf } from './names'
 import type { Kind } from './session'
 
 export const BODIES: Record<string, string> = { neutral: 'Neutral', woman: 'Woman', man: 'Man', girl: 'Girl', boy: 'Boy' }
@@ -70,9 +70,20 @@ export const allRows = (editor: Editor) => [...editor.motions.map(motionRow), ..
 
 export const rowLabel = ({ label, minus }: Row) => (minus ? `${label} / ${minus.toLowerCase()}` : label)
 
+/** What two parts do to each other. A part that folds can meet itself. */
+function touchText([one, other]: [string, string], value: string, blocked: boolean) {
+  const [first, second] = [partOf(one), partOf(other)]
+  const meet = first === second
+    ? `The skin of the ${first} ${blocked ? 'would press' : 'presses'} against itself`
+    : `The ${first} and the ${second} ${blocked ? 'would touch' : 'touch'}`
+  if (blocked) return `${meet} on the way to this value, so nothing has changed. Drag the slider to see how far it goes.`
+  return `${meet}, so this stops at ${value}.${first === second ? '' : ' To go further, move one of them away first.'}`
+}
+
 /** Why a request was not followed in full; empty when it was. `value` is the shown value the body kept. */
-export function stopText(row: Row, { stop, rule }: Applied, value: number) {
+export function stopText(row: Row, { stop, rule, touching }: Applied, value: number) {
   if (stop === 'free') return ''
+  if (touching) return touchText(touching, `${value}${row.unit}`, stop === 'blocked')
   if (stop === 'locked') return NEEDS_EXTENDED
   if (stop === 'pose') return RULES[baseOf(rule ?? '')] ?? 'The body cannot take that pose, so it stays where it was.'
   return value < 0 && row.minus ? `${row.minus} stops at ${-value}${row.unit}.` : `${row.label} stops at ${value}${row.unit}.`
@@ -90,4 +101,6 @@ export const STATUS = {
   saving: 'Saving…',
   failed: 'Not saved. This browser is not storing your work, so closing this page will lose it.',
 } as const
+export const BODY_BLOCKED = 'In this pose, parts of that body would pass through each other, so nothing has changed. Please change the pose and choose the body again.'
+export const RANGES_BLOCKED = 'On the way back to 0°, parts of the body would pass through each other, so nothing has changed. Please move them apart and try again.'
 export const NO_BODY = 'That body could not be loaded, so nothing has changed. Please check your internet connection and choose it again.'

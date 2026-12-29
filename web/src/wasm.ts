@@ -29,10 +29,11 @@ export interface Exports extends WebAssembly.Exports {
   studio_catalogue(out: number, bytes: number): number
   studio_save(handle: bigint, out: number, bytes: number): number
   studio_load(handle: bigint, text: number, bytes: number): number
-  studio_open_body(kind: number, file: number, bytes: number): bigint
-  studio_body_sizes(body: bigint, out: number, count: number): number
-  studio_body_corners(body: bigint, corners: number, count: number): number
-  studio_surface(handle: bigint, body: bigint, places: number, count: number): number
+  studio_saved_body(text: number, bytes: number): number
+  studio_wear(handle: bigint, kind: number, file: number, bytes: number): number
+  studio_body_sizes(handle: bigint, kind: number, out: number, count: number): number
+  studio_body_corners(handle: bigint, kind: number, corners: number, count: number): number
+  studio_surface(handle: bigint, places: number, count: number): number
 }
 
 export const OK = 0

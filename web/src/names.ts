@@ -29,6 +29,19 @@ export function jointName(joint: string) {
   return side ? `${side} ${name}` : name
 }
 
+const PARTS: Record<string, string> = {
+  Pelvis: 'hips', Spine: 'waist', Chest: 'chest', Neck: 'neck', Head: 'head', Eye: 'eye', Hip: 'thigh', Knee: 'lower leg', Ankle: 'foot',
+  Shoulder: 'upper arm', Elbow: 'forearm', ForearmMiddle: 'forearm', ForearmEnd: 'forearm', Wrist: 'hand', Thumb: 'thumb', BigToe: 'big toe',
+}
+
+/** The part of the body that hangs from a bone, for use in a sentence. */
+export function partOf(bone: string) {
+  const base = baseOf(bone)
+  const name = PARTS[base] ?? PARTS[base.slice(0, -1)] ?? DIGITS[base.slice(0, -1)] ?? base
+  const side = sideOf(bone)
+  return side ? `${side.toLowerCase()} ${name}` : name
+}
+
 /** The part of the body a joint is listed under. */
 export function regionOf(joint: string) {
   const region = REGIONS.find(([pattern]) => pattern.test(joint))?.[1]

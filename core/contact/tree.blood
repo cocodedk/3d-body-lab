@@ -19,14 +19,14 @@ pub fn Bounds.with(b: Bounds, p: Vec3) -> Bounds {
 }
 
 /// The square of the gap between two boxes; never more than the gap between what they hold.
-priv fn Bounds.gap2(a: Bounds, b: Bounds) -> f64 {
+pub fn Bounds.gap2(a: Bounds, b: Bounds) -> f64 {
     let x = greater(0.0, greater(a.low.x - b.high.x, b.low.x - a.high.x))
     let y = greater(0.0, greater(a.low.y - b.high.y, b.low.y - a.high.y))
     let z = greater(0.0, greater(a.low.z - b.high.z, b.low.z - a.high.z))
     x * x + y * y + z * z
 }
 
-priv fn Bounds.size(b: Bounds) -> f64 { b.high.minus(b.low).length() }
+pub fn Bounds.size(b: Bounds) -> f64 { b.high.minus(b.low).length() }
 
 /// Boxes around boxes around the triangles of a skin. Node i holds nodes 2i+1 and 2i+2.
 ///
@@ -69,19 +69,24 @@ priv fn halve(mut order: Vec<u64>, middles: [Vec3], from: u64, to: u64) {
     for i in 0..part.len() { order[from + i] = part[i] }
 }
 
-priv fn Tree.range(t: Tree, leaf: u64) -> (u64, u64) {
+pub fn Tree.range(t: Tree, leaf: u64) -> (u64, u64) {
     (leaf * t.order.len() / t.leaves, (leaf + 1) * t.order.len() / t.leaves)
 }
 
 /// Fits the boxes to where the skin is now.
-pub fn Tree.refit(mut t: Tree, s: Surface) {
+pub fn Tree.refit(mut t: Tree, s: Surface) { t.fit(s.corners, s.points, s.points) }
+
+/// Fits the boxes around the whole way of a skin whose points go straight from `before` to `after`.
+pub fn Tree.fit(mut t: Tree, corners: [u32], before: [Vec3], after: [Vec3]) {
     let first = t.leaves - 1
     for leaf in 0..t.leaves {
         let (from, to) = t.range(leaf)
         let b = NOWHERE
         for i in from..to {
-            let u = s.triangle(t.order[i])
-            b = b.with(u.a).with(u.b).with(u.c)
+            for k in 0..3 {
+                let corner = corners[t.order[i] * 3 + k].to_u64()
+                b = b.with(before[corner]).with(after[corner])
+            }
         }
         t.boxes[first + leaf] = b
     }
