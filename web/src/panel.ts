@@ -1,5 +1,6 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Applied } from './editor'
+import { make } from './make'
 import type { Session } from './session'
 import { jointName } from './names'
 import { ADULT_LIMITS, hasSides, heightText, KEYS, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, RELEASE, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
@@ -14,12 +15,6 @@ const GAP_PIXELS = 16
 const UNITS: Record<string, string> = { '°': 'degrees', ' cm': 'centimetres', '%': 'percent' }
 
 const round = (value: number) => Number(value.toFixed(DECIMALS))
-
-function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: object, ...children: (Node | string)[]) {
-  const element = Object.assign(document.createElement(tag), properties)
-  element.append(...children)
-  return element
-}
 
 export function makePanel(panel: HTMLElement, session: Session) {
   const { editor } = session
@@ -74,7 +69,11 @@ export function makePanel(panel: HTMLElement, session: Session) {
     return text
   }
   go.addEventListener('click', release)
-  leave.addEventListener('click', () => say(''))
+  function leaveIt() {
+    say('')
+    session.unmark()
+  }
+  leave.addEventListener('click', leaveIt)
 
   function makeRow(row: Row, use: (row: Row) => void) {
     const label = rowLabel(row)
@@ -130,7 +129,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
 
   /** Fills the panel with the controls of one joint, `extras` under its name. `use` hears which one the artist works with. */
   function show(joint: string, rows: Row[], extras: HTMLElement[], use: (row: Row) => void) {
-    say('')
+    leaveIt()
     inputs = rows.map(row => makeRow(row, use))
     panel.replaceChildren(make('h2', {}, jointName(joint)), ...extras, ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, foot)
     refresh()

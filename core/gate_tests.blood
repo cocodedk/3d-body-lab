@@ -80,3 +80,18 @@ test "the check of a whole body finds the same crossings as comparing every pair
     }
     assert found > 0 && found < 80
 }
+
+test "a change that a touch stops tells where, and any other change tells nothing" {
+    let e = dressed()
+    e.begin()
+    turn(mut e, "elbow-bend.L", 90.0)
+    let .Some(at) = e.touched else { assert false; return }
+    // The block is 2 mm wide and the plate 30 cm high, so their middle lies at the front of the plate, not at the block.
+    assert (at.z - 0.2).abs() < 0.002 && at.x > 0.1 && at.x < 0.3 && at.y > 0.7 && at.y < 1.0
+    turn(mut e, "elbow-bend.L", 20.0)
+    assert e.touched.is_none()
+    e.cancel()
+    // Asked for at once, nothing changes, and the spot is still told.
+    turn(mut e, "elbow-bend.L", 90.0)
+    assert e.doc.angles[e.movement("elbow-bend.L") ?? 0] == 0.0 && e.touched.is_some()
+}

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Bodies } from './body'
 import { PLACE_VALUES, type Editor } from './editor'
 
-const COLOURS = { bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82, end: 0x6fb8ff }
+const COLOURS = { bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82, end: 0x6fb8ff, touch: 0xff5a4d }
 // In the order of the parts of a body: skin, white, iris, pupil, suit.
 const PARTS = [
   { color: 0xd8c3b0, roughness: 0.75 },
@@ -16,6 +16,7 @@ const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
 const END_RADIUS_METRES = 0.026
+const TOUCH_SIZE_METRES = 0.036
 /** What `select` takes to show no arc and no handle. */
 export const NO_MOVEMENT = -1
 
@@ -31,8 +32,10 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
   )
   // Another shape than the handle, for eyes that do not tell the colours apart.
   const end = new THREE.Mesh(new THREE.OctahedronGeometry(END_RADIUS_METRES), new THREE.MeshBasicMaterial({ color: COLOURS.end, depthTest: false }))
+  const touch = new THREE.Mesh(new THREE.BoxGeometry(TOUCH_SIZE_METRES, TOUCH_SIZE_METRES, TOUCH_SIZE_METRES), new THREE.MeshBasicMaterial({ color: COLOURS.touch, depthTest: false }))
+  touch.visible = false
   let endAt = () => null as number[] | null
-  arc.renderOrder = handle.renderOrder = end.renderOrder = 1
+  arc.renderOrder = handle.renderOrder = end.renderOrder = touch.renderOrder = 1
   const links = editor.bones.flatMap(({ parent }, i) => (parent === null ? [] : [parent, i]))
   const places = new THREE.Float32BufferAttribute(new Float32Array(editor.bones.length * PLACE_VALUES), PLACE_VALUES)
   const skeleton = new THREE.LineSegments(
@@ -40,7 +43,7 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
     new THREE.LineBasicMaterial({ color: COLOURS.bone, depthTest: false }),
   )
   skeleton.frustumCulled = false
-  group.add(arc, handle, end, skeleton)
+  group.add(arc, handle, end, touch, skeleton)
 
   const skin = new THREE.Mesh(new THREE.BufferGeometry(), materials)
   skin.frustumCulled = false
@@ -84,10 +87,16 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
     bend()
   }
 
+  /** Marks the spot where two parts touch; null takes the mark away. */
+  function mark(at: number[] | null) {
+    touch.visible = at !== null
+    if (at) touch.position.fromArray(at)
+  }
+
   /** Tells where the point of a hand or a foot shows; null for none. */
   const showEnd = (at: () => number[] | null) => { endAt = at }
 
-  return { group, handle, skeleton, bend, select, showEnd }
+  return { group, handle, skeleton, bend, select, showEnd, mark }
 }
 
 export type Figure = ReturnType<typeof makeFigure>
