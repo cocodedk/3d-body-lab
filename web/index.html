@@ -15,7 +15,7 @@
     <button type="button" id="mirror" title="Gives each side of the body the pose of the other side.">Mirror pose</button>
     <button type="button" id="reset" title="Takes every movement back to 0° and turns Keep in place off. The measurements stay.">Reset pose</button>
     <button type="button" id="download" title="Saves this project as a file, so you can keep it or open it on another computer.">Download</button>
-    <button type="button" id="export" title="Saves the body as it stands as a GLB file for Blender and other 3D programs. The file has no skeleton, so the pose cannot be changed there by its joints.">Export pose</button>
+    <button type="button" id="export" title="Saves the body and its pose as a file for Blender and other 3D programs.">Export…</button>
     <button type="button" id="projects" title="Shows the projects this browser keeps. Begin a new one or open a file there.">Projects…</button>
     <label>Body <select id="body"></select></label>
     <label>Ranges
@@ -71,6 +71,17 @@
     <button type="button" id="open">Open a file…</button>
     <input type="file" id="file" accept=".limb" hidden>
     <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog">
+      <h2 id="export-title">Export for other 3D programs</h2>
+      <p>Both choices save a GLB file, which Blender and many other 3D programs can open. To continue in Limb Studio, please use Download instead.</p>
+      <button value="skeleton">With skeleton</button>
+      <p class="hint">You can bend the joints further in the other program. It will not know the limits of Limb Studio, so parts of the body may pass through each other there.</p>
+      <button value="still">Without skeleton</button>
+      <p class="hint">A still shape, exactly as you see it here. Its joints cannot be bent any more.</p>
+      <button value="">Cancel</button>
+    </form>
   </dialog>
   <dialog id="unsaved-dialog" aria-labelledby="unsaved-title">
     <form method="dialog">

@@ -106,6 +106,8 @@ Use a fixture with renamed joints, a rotated local elbow frame and an unmapped h
 
 ## Pose-dependent deformation
 
+The studio corrects the folds of the shoulders and the hips. The rigged GLB carries them as one shape key, `LimbPose folds`: 0 at rest and 1 in the clip, so the pose looks as on the page. It belongs to that one pose. After bending a shoulder or a hip much further in another program, turn it down by hand there.
+
 E15 creates corrections only where skinning and weight adjustments leave a documented defect. Store each correction with template hash, vertex deltas, affected joint IDs, driving angle samples and interpolation rule. Evaluate the correction in shaped rest space before skinning. Neutral must have zero contribution. Save the original deltas and rules in the native project.
 
 | Route | Implementation | Required evidence |

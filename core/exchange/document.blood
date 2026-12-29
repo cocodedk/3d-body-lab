@@ -6,6 +6,7 @@ namespace limb
 priv struct Document {
     asset: Asset, scene: u64, scenes: Vec<Scene>, nodes: Vec<Node>, meshes: Vec<Mesh>, materials: Vec<Material>
     @std.Json(omit_empty) skins: Vec<Rig>
+    @std.Json(omit_empty) animations: Vec<Clip>
     accessors: Vec<Accessor>, bufferViews: Vec<Slice>, buffers: Vec<Buffer>
 }
 
@@ -27,11 +28,19 @@ priv struct Node {
 @derive(std.Json)
 priv struct Mesh {
     name: str, primitives: Vec<Primitive>
+    @std.Json(omit_empty) weights: Vec<f64>
     @std.Json(omit_empty) extras: Option<Extras>
 }
 
 @derive(std.Json)
-priv struct Primitive { attributes: Attributes, indices: u64, material: u64 }
+priv struct Primitive {
+    attributes: Attributes, indices: u64, material: u64
+    @std.Json(omit_empty) targets: Vec<Target>
+}
+
+/// How far each point moves when a shape key is fully on.
+@derive(std.Json)
+priv struct Target { POSITION: u64 }
 
 @derive(std.Json)
 priv struct Attributes {
@@ -40,9 +49,12 @@ priv struct Attributes {
     @std.Json(omit_empty) WEIGHTS_0: Option<u64>
 }
 
-/// Which vertex carries each marked point.
+/// Which vertex carries each marked point, and what the shape keys are called.
 @derive(std.Json)
-priv struct Extras { landmarks: Vec<Vertex> }
+priv struct Extras {
+    @std.Json(omit_empty) landmarks: Vec<Vertex>
+    @std.Json(omit_empty) targetNames: Vec<str>
+}
 
 @derive(std.Json)
 priv struct Vertex { name: str, vertex: u64 }
@@ -55,6 +67,18 @@ priv struct Metal { baseColorFactor: Vec<f64>, metallicFactor: f64, roughnessFac
 
 @derive(std.Json)
 priv struct Rig { inverseBindMatrices: u64, skeleton: u64, joints: Vec<u64> }
+
+@derive(std.Json)
+priv struct Clip { name: str, channels: Vec<Channel>, samplers: Vec<Sampler> }
+
+@derive(std.Json)
+priv struct Channel { sampler: u64, target: Aim }
+
+@derive(std.Json)
+priv struct Aim { node: u64, path: str }
+
+@derive(std.Json)
+priv struct Sampler { input: u64, output: u64 }
 
 @derive(std.Json)
 priv struct Accessor {

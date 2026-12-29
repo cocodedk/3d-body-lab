@@ -1,5 +1,7 @@
 namespace limb
 
+priv const FIGURE: str = "Figure"
+
 /// The open body in its pose as one GLB file: a still shape without a skeleton, exactly the surface on the page. None without
 /// a surface.
 pub fn Editor.posed_glb(mut e: Editor) -> Option<Vec<u8>> {
@@ -8,31 +10,47 @@ pub fn Editor.posed_glb(mut e: Editor) -> Option<Vec<u8>> {
     let parts = Parts { bytes: [], slices: [], accessors: [] }
     let position = parts.vectors(points, true)
     let normal = parts.vectors(smooth(points, skin.body.corners), false)
+    let mesh = skin.body.mesh(mut parts, Attributes { POSITION: position, NORMAL: normal, JOINTS_0: .None, WEIGHTS_0: .None }, .None)
+    let node = Node { name: FIGURE, mesh: .Some(0), skin: .None, children: [], translation: [] }
+    .Some(finished(skin.body, parts, [0], [move node], move mesh, [], []))
+}
+
+/// The triangles of each part of the body over one list of points. `fold` holds how far each point moves with the shape key.
+pub fn Body.mesh(body: Body, mut parts: Parts, points: Attributes, fold: Option<u64>) -> Mesh {
     let primitives: Vec<Primitive> = []
-    let materials: Vec<Material> = []
     let from: u64 = 0
-    let all = looks()
-    for i in 0..all.len() {
-        let count = skin.body.parts[i]
+    for count in body.parts {
         if count == 0 { continue }
-        let indices = parts.indices(skin.body.corners[from..from + count])
-        primitives.push(Primitive { attributes: Attributes { POSITION: position, NORMAL: normal, JOINTS_0: .None, WEIGHTS_0: .None }, indices, material: materials.len() })
-        materials.push(all[i].material())
+        let indices = parts.indices(body.corners[from..from + count])
+        let targets: Vec<Target> = if fold is .Some(far) { [Target { POSITION: far }] } else { [] }
+        primitives.push(Primitive { attributes: points.clone(), indices, material: primitives.len(), targets })
         from += count
     }
+    let keyed = fold.is_some()
+    Mesh {
+        name: FIGURE
+        primitives
+        weights: if keyed { [0.0] } else { [] }
+        extras: if keyed { .Some(Extras { landmarks: [], targetNames: [FOLDS] }) } else { .None }
+    }
+}
+
+priv fn finished(body: Body, parts: Parts, move roots: Vec<u64>, move nodes: Vec<Node>, move mesh: Mesh, move skins: Vec<Rig>, move animations: Vec<Clip>) -> Vec<u8> {
+    let all = looks()
     let document = Document {
         asset: Asset { version: "2.0", generator: "Limb Studio" }
         scene: 0
-        scenes: [Scene { nodes: [0] }]
-        nodes: [Node { name: "Figure", mesh: .Some(0), skin: .None, children: [], translation: [] }]
-        meshes: [Mesh { name: "Figure", primitives, extras: .None }]
-        materials
-        skins: []
+        scenes: [Scene { nodes: roots }]
+        nodes
+        meshes: [mesh]
+        materials: [all[i].material() for i in 0..all.len() if body.parts[i] > 0]
+        skins
+        animations
         accessors: parts.accessors.clone()
         bufferViews: parts.slices.clone()
         buffers: [Buffer { byteLength: parts.bytes.len() }]
     }
-    .Some(packed(std.json.encode(document), parts.bytes))
+    packed(std.json.encode(document), parts.bytes)
 }
 
 /// One direction for each point, the mean of its triangles by their size, so the surface looks round.

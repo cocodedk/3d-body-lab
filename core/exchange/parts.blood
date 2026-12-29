@@ -33,22 +33,46 @@ pub fn Parts.vectors(mut p: Parts, all: [Vec3], ranged: bool) -> u64 {
 
 priv fn stored(v: Vec3) -> Vec<f64> { [x.to_f32().to_f64() for x in [v.x, v.y, v.z]] }
 
-pub fn Parts.joints(mut p: Parts, all: [Hold]) -> u64 {
+/// The bones that pull each point. An unused bone has to be number 0.
+pub fn Parts.joints(mut p: Parts, all: [SkinPoint]) -> u64 {
     let start = p.bytes.len()
-    for h in all {
-        let second = if h.second == h.first { 0 } else { h.second }
-        for j in [h.first, second, 0, 0] { p.bytes.push(j.to_u8()) }
-    }
+    for s in all { for k in 0..PULLS { p.bytes.push(if s.shares[k] > 0.0 { s.bones[k].to_u8() } else { 0 }) } }
     p.add(start, move plain(BYTE, all.len(), "VEC4"), .Some(VERTICES))
 }
 
-pub fn Parts.weights(mut p: Parts, all: [Hold]) -> u64 {
+pub fn Parts.weights(mut p: Parts, all: [SkinPoint]) -> u64 {
     let start = p.bytes.len()
-    for h in all {
-        let first: f64 = if h.second == h.first { 1.0 } else { 0.5 }
-        for w in [first, 1.0 - first, 0.0, 0.0] { p.float(w) }
-    }
+    for s in all { for share in s.shares { p.float(share) } }
     p.add(start, move plain(FLOAT, all.len(), "VEC4"), .Some(VERTICES))
+}
+
+/// Single numbers over time, with their range, which the times of a clip have to have.
+pub fn Parts.numbers(mut p: Parts, all: [f64]) -> u64 {
+    let start = p.bytes.len()
+    let (low, high) = (all[0], all[0])
+    for x in all {
+        p.float(x)
+        low = lesser(low, x)
+        high = greater(high, x)
+    }
+    let kind = plain(FLOAT, all.len(), "SCALAR")
+    kind.min = [low.to_f32().to_f64()]
+    kind.max = [high.to_f32().to_f64()]
+    p.add(start, move kind, .None)
+}
+
+/// Turns over time.
+pub fn Parts.turns(mut p: Parts, all: [Quat]) -> u64 {
+    let start = p.bytes.len()
+    for q in all { for x in [q.x, q.y, q.z, q.w] { p.float(x) } }
+    p.add(start, move plain(FLOAT, all.len(), "VEC4"), .None)
+}
+
+/// Places over time.
+pub fn Parts.places(mut p: Parts, all: [Vec3]) -> u64 {
+    let start = p.bytes.len()
+    for v in all { for x in [v.x, v.y, v.z] { p.float(x) } }
+    p.add(start, move plain(FLOAT, all.len(), "VEC3"), .None)
 }
 
 /// The matrix that takes a resting point into each joint's own frame. No joint is turned at rest.

@@ -19,7 +19,18 @@ function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: string, end
 
 /** `surface` is the surface file of the open body. */
 export const download = (editor: Editor, surface: Uint8Array, name: string) => give(editor.pack(surface), FILE_TYPE, name, ENDING)
-export const exportPose = (editor: Editor, name: string) => give(editor.posedGlb(), 'model/gltf-binary', name, '.glb')
+export const exportPose = (editor: Editor, name: string, skeleton: boolean) => give(editor.glb(skeleton), 'model/gltf-binary', name, '.glb')
+
+const SKELETON = 'skeleton'
+
+/** Asks which export is wanted. Cancel and Escape save nothing. */
+export function offerExport(button: HTMLElement, dialog: HTMLDialogElement, save: (skeleton: boolean) => void) {
+  button.addEventListener('click', () => {
+    dialog.returnValue = ''
+    dialog.showModal()
+  })
+  dialog.addEventListener('close', () => { if (dialog.returnValue) save(dialog.returnValue === SKELETON) })
+}
 
 export const nameOf = (file: string) => (file.endsWith(ENDING) ? file.slice(0, -ENDING.length) : file)
 

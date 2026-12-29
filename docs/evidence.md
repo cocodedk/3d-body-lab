@@ -137,3 +137,6 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | K02 | On 2026-12-29 in Chromium with WEBGL_lose_context: the picture came back by itself and equal, and an edit made while it was gone was there afterwards and after a reload |
 | H01 | On 2026-12-29: fixtures/arm-landmarks.json has positions, joints, weights and material worked out by hand, and scripts/check-exchange.sh finds them all in the file |
 | H02 | scripts/check-exchange.sh on 2026-12-29: all five bodies posed, 0 validator errors and warnings, every point, triangle and colour as on the page. A file from the page opened in Blender |
+| H03 | scripts/check-exchange.sh on 2026-12-29, all five bodies: 0 validator errors and warnings, and every point of the resting skin on its bones is within 0.0003 mm of the neutral surface |
+| H04 | scripts/check-exchange.sh on 2026-12-29, all five bodies: both samples of LimbPose put every point within 0.0003 mm of the page, and without the clip the body rests. Blender 5.3.1 shows the same |
+| H11 | scripts/check-exchange.sh on 2026-12-29, all five bodies: the fold corrections are one shape key, 0 at rest and 1 at both samples; all three match the page |

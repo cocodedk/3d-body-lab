@@ -9,11 +9,29 @@ test "a pose leaves as a GLB file without changing the project, and only when th
     turn(mut e, "elbow-bend.L", 30.0)
     assert e.posed_glb() != .Some(bent)
     let bare = Editor.new()
-    assert bare.posed_glb() == .None
+    assert bare.posed_glb() == .None && bare.rigged_glb() == .None
 }
 
 test "a colour is stored as light" {
     let look = Look { name: "Half", colour: 0xFF8000, roughness: 0.5 }
     let light = look.material().pbrMetallicRoughness.baseColorFactor
     assert light[0] == 1.0 && (light[1] - 0.2158605).abs() < 0.000001 && light[2] == 0.0 && light[3] == 1.0
+}
+
+test "the file with a skeleton holds the pose as a clip" {
+    let e = dressed()
+    let resting = e.rigged_glb() ?? []
+    turn(mut e, "elbow-bend.L", 20.0)
+    let bent = e.rigged_glb() ?? []
+    assert bent[0..4] == std.bytes.of_str("glTF") && bent.len() == resting.len() && bent != resting
+}
+
+test "a step at rest is the one its bones turn into the step asked for" {
+    let quarter = Quat.about(v3(0.0, 0.0, 1.0), 90.0) ?? NO_TURN
+    let moves = [Frame { at: v3(1.0, 2.0, 3.0), turn: quarter }, Frame { at: v3(0.0, 0.0, 0.0), turn: NO_TURN }]
+    let one = SkinPoint { at: v3(0.0, 0.0, 0.0), bones: [0, 1, 0, 0], shares: [0.6, 0.4, 0.0, 0.0] }
+    let far = v3(0.01, -0.02, 0.03)
+    let step = one.undone(moves, far)
+    let start = carried(one.at, one.bones, one.shares, moves)
+    assert carried(one.at.plus(step), one.bones, one.shares, moves).minus(start).minus(far).length() < 0.0000001
 }
