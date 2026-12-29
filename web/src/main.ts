@@ -64,9 +64,15 @@ async function start() {
   await bodies.load(editor.body())
 
   const viewport = makeViewport(element<HTMLCanvasElement>('#view'), core)
+  const camera = editor.camera()
+  if (camera) viewport.place(camera)
   const figure = makeFigure(editor, bodies)
   viewport.scene.add(figure.group)
   const session = makeSession(editor, figure, store, viewport.draw)
+  viewport.onMoved(() => {
+    editor.setCamera(viewport.standing())
+    session.save()
+  })
   const stage = element('#stage')
   const panel = makePanel(element('#panel'), session)
   const place = makePlace(session, panel.tell)

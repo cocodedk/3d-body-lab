@@ -122,3 +122,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | M06 | core/gaze_tests.blood: apart the other eye holds still, joined both look the way the chosen eye does. On the page on 2026-12-29, joined from the right eye |
 | M07 | core/aim_tests.blood: both lines of sight pass within 0.1 mm of the point near, far, off centre and under a turned head; out of reach both stop together |
 | M08 | On the page on 2026-12-29 in five bodies: 120 drags right after a typed depth in four views, 119 followed the pointer and one stopped at the range of an eye. Turning the camera left the eyes alone |
+| G01 | core/project_tests.blood: body, measurements, pose, ranges, camera, kept places and gaze come back equal, read from the file and not solved. The limb solver has no poles, so there are none to save. Camera and kept hand checked on the page on 2026-12-29 |
+| M09 | core/aim_tests.blood: a point the eyes look at comes back equal with a larger head. core/gaze_tests.blood: eyes apart and eyes together come back. Undo and redo in both |

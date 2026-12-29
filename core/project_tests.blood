@@ -1,0 +1,35 @@
+namespace limb
+
+test "a project comes back with its body, pose, ranges, camera, kept places and gaze" {
+    let e = extended()
+    assert e.choose_body(1) == .Some(.Free)
+    turn(mut e, "elbow-bend.L", 70.0)
+    let _ = e.reshape(e.control("forearm-length.L") ?? 0, 1.05, false)
+    assert e.keep("Wrist.L", true) == .Some(.Free) && e.keep("Ankle.R", true) == .Some(.Free)
+    // Within the tolerance, a kept end is not exactly in its place. The place is what counts.
+    e.doc.kept[0] = .Some((e.doc.kept[0] ?? v3(0.0, 0.0, 0.0)).plus(v3(0.0, 0.003, 0.0)))
+    assert e.look_at(before_eyes(e, 0.05, 0.02, 0.4)) == .Some(.Free)
+    e.camera = camera(v3(1.0, 1.5, 2.0), v3(0.0, 1.4, 0.0))
+    let other = Editor.new()
+    other.load(e.save())?
+    assert other.doc == e.doc && other.camera == e.camera && other.camera.is_some() && other.save() == e.save()
+}
+
+test "undo leaves the camera alone" {
+    let e = Editor.new()
+    turn(mut e, "elbow-bend.L", 40.0)
+    e.camera = camera(v3(1.0, 1.5, 2.0), v3(0.0, 1.4, 0.0))
+    assert e.undo() && e.camera.is_some()
+}
+
+test "a camera that shows nothing and a place the hand is not at are ignored, and an old file opens" {
+    let e = Editor.new()
+    for numbers in ["", r#""camera":[0,0,0,0,0,0],"#, r#""camera":[1,2,3],"#, r#""camera":[1e9,0,0,0,0,0],"#, r#""kept_at":[[0.0,9.0,0.0]],"#, r#""kept_at":[],"#, r#""kept_at":[[1.0]],"#] {
+        e.camera = camera(v3(1.0, 1.5, 2.0), v3(0.0, 1.4, 0.0))
+        let text = r#"{"schema":1,"#
+        text.push(numbers)
+        text.push(r#""kept":["Wrist.L"],"angles":[],"shape":[]}"#)
+        e.load(text)?
+        assert e.camera.is_none() && e.doc.kept[0] == .Some(place(e, "Wrist.L").at)
+    }
+}

@@ -29,6 +29,7 @@ const FRAME_VALUES = 7
 const RAY_VALUES = 6
 export const PLACE_VALUES = 3
 const STOP_VALUES = 3
+const CAMERA_VALUES = 6
 const APPLIED_VALUES = 1 + STOP_VALUES
 /** The numbers the core gives for them, from -1 on. */
 const STOPS = ['low', 'free', 'high', 'pose', 'locked', 'touch', 'blocked', 'kept'] as const
@@ -172,6 +173,9 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     arc(motion: number, radius: number, steps: number) {
       return read((steps + 2) * PLACE_VALUES, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []
     },
+    /** Where the page looks from and at, for the saved project; null until the artist has moved it. */
+    camera: () => read(CAMERA_VALUES, (out, count) => core.studio_camera(handle, out, count)),
+    setCamera: (camera: number[]) => lend(Float64Array, camera.length, at => { core.studio_set_camera(handle, at, camera.length) }, camera),
     save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
     /** The body a saved project is about, or the open one when the text cannot be read. Its surface has to be there first. */
     savedBody(text: string) {

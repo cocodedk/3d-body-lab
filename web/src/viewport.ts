@@ -40,12 +40,17 @@ export function makeViewport(canvas: HTMLCanvasElement, core: Core) {
     })
   }
 
+  const moved: (() => void)[] = []
+  const tellMoved = () => moved.forEach(listener => listener())
+  controls.addEventListener('end', tellMoved)
+
   function moveEye(eye: number[]) {
     camera.position.fromArray(eye)
     controls.update()
     // A click can come before the next picture is drawn.
     camera.updateMatrixWorld()
     draw()
+    tellMoved()
   }
 
   function resize() {
@@ -66,6 +71,14 @@ export function makeViewport(canvas: HTMLCanvasElement, core: Core) {
     scene,
     floor,
     draw,
+    /** Tells when a movement of the camera has ended. */
+    onMoved: (listener: () => void) => { moved.push(listener) },
+    /** Three numbers for where it stands, then three for what it looks at. */
+    standing: () => [...camera.position.toArray(), ...controls.target.toArray()],
+    place(standing: number[]) {
+      controls.target.fromArray(standing, 3)
+      moveEye(standing.slice(0, 3))
+    },
     onDraw: (listener: () => void) => { drawn.push(listener) },
     /** Where a world point shows, in pixels from the top left of the view. */
     toScreen(point: number[]) {

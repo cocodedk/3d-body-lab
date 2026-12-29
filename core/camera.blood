@@ -1,0 +1,24 @@
+namespace limb
+
+/// Where the page looks from and at. It is saved with the project but is no part of the body, so undo leaves it alone.
+@derive(Copy, Eq, Show)
+pub struct Camera { pub eye: Vec3, pub target: Vec3 }
+
+/// The page draws nothing farther away than this, and nothing nearer than the least.
+priv const FARTHEST_METRES: f64 = 100.0
+priv const NEAREST_METRES: f64 = 0.01
+
+/// None for a camera that would show nothing.
+pub fn camera(eye: Vec3, target: Vec3) -> Option<Camera> {
+    let away = eye.minus(target).length()
+    let sound = eye.length() <= FARTHEST_METRES && target.length() <= FARTHEST_METRES && away >= NEAREST_METRES && away <= FARTHEST_METRES
+    if sound { .Some(Camera { eye, target }) } else { .None }
+}
+
+pub fn Camera.numbers(c: Camera) -> Vec<f64> { [c.eye.x, c.eye.y, c.eye.z, c.target.x, c.target.y, c.target.z] }
+
+/// The camera a saved list of six numbers stands for.
+pub fn camera_of(numbers: [f64]) -> Option<Camera> {
+    if numbers.len() != 6 { return .None }
+    camera(v3(numbers[0], numbers[1], numbers[2]), v3(numbers[3], numbers[4], numbers[5]))
+}

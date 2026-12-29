@@ -26,3 +26,23 @@ pub fn view_eye(view: u32, mut camera: [f64]) -> i32 {
 pub fn frame_distance(radius: f64, vertical_fov_deg: f64, aspect: f64) -> f64 {
     limb.frame_distance(radius, vertical_fov_deg, aspect)
 }
+
+/// Keeps where the page looks from and at, eye then target, for the saved project. BAD_REQUEST when that would show nothing.
+@export("studio_set_camera")
+pub fn set_camera(handle: u64, camera: [f64]) -> i32 {
+    let seen = limb.camera_of(camera) ?? return BAD_REQUEST
+    done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e =>
+        e.camera = .Some(seen)
+        true
+    })
+}
+
+/// Writes the camera of the open project, eye then target. BAD_REQUEST when it has none.
+@export("studio_camera")
+pub fn camera(handle: u64, mut out: [f64]) -> i32 {
+    if out.len() != CAMERA_VALUES { return BAD_REQUEST }
+    let kept = std.hot.try_with_box<limb.Editor, Option<limb.Camera>>(handle) { e => e.camera } ?? return NO_PROJECT
+    let numbers = (kept ?? return BAD_REQUEST).numbers()
+    for i in 0..CAMERA_VALUES { out[i] = numbers[i] }
+    OK
+}
