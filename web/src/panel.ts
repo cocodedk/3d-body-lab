@@ -11,7 +11,6 @@ const KEY_STEP = 1
 const KEYS_UP = ['ArrowUp', 'ArrowRight']
 const KEYS_DOWN = ['ArrowDown', 'ArrowLeft']
 const DECIMALS = 1
-const GAP_PIXELS = 16
 const UNITS: Record<string, string> = { '°': 'degrees', ' cm': 'centimetres', '%': 'percent' }
 
 const round = (value: number) => Number(value.toFixed(DECIMALS))
@@ -53,6 +52,15 @@ export function makePanel(panel: HTMLElement, session: Session) {
     if (stop.textContent !== text) stop.textContent = text
     again = retry ?? null
     offer.hidden = !retry
+    if (text) keepInSight()
+  }
+
+  /** The reason for a stop must not cover what the artist is using. */
+  function keepInSight() {
+    const used = document.activeElement
+    if (!used || used === panel || !panel.contains(used)) return
+    panel.style.scrollPaddingBottom = `${foot.offsetHeight}px`
+    for (const element of [panel, used]) element.scrollIntoView({ block: 'nearest' })
   }
 
   /** Says something about the body as it is now. */
@@ -174,21 +182,6 @@ export function makePanel(panel: HTMLElement, session: Session) {
     /** Marks the movement whose handle shows in the view. */
     mark(row?: Row) {
       for (const input of inputs) input.group.classList.toggle('marked', input.row === row)
-    },
-    /** Puts the panel beside a joint, on the side away from its limb and the body when there is room, inside the stage. */
-    place(at: number[], limb: number[], body: number[], width: number, height: number) {
-      const [x = 0, y = 0] = at
-      const [limbX = 0, limbY = 0] = limb
-      const [bodyX = 0] = body
-      const clearance = Math.hypot(limbX - x, limbY - y) + GAP_PIXELS
-      const right = x + clearance
-      const left = x - clearance - panel.offsetWidth
-      const fits = { left: left >= GAP_PIXELS, right: right + panel.offsetWidth <= width - GAP_PIXELS }
-      const awayIsLeft = limbX - x + bodyX - x > 0
-      const wanted = (awayIsLeft ? fits.left || !fits.right : fits.left && !fits.right) ? left : right
-      const within = (value: number, room: number) => Math.max(GAP_PIXELS, Math.min(value, room - GAP_PIXELS))
-      panel.style.left = `${within(wanted, width - panel.offsetWidth)}px`
-      panel.style.top = `${within(y - panel.offsetHeight / 2, height - panel.offsetHeight)}px`
     },
   }
 }
