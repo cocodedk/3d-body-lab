@@ -45,3 +45,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | P05 | docs/files.md, Probe results and chosen routes: rigged GLB for Blender, posed GLB plus companion data for Bloodshot |
 | C01 | docs/coverage.md: 102 movements, 30 with a NASA page, 1 in use; every row has a state |
 | C02 | docs/coverage.md: pages 342 to 344 compared as pictures on 2026-12-29. Neck forward and back stays pending, the three set-pose rows are pending with their poses described |
+| C03 | Test `moving and turning the pelvis carries every joint once`, all 77 joints |
+| C20 | docs/body.md: crown, soles, side and front markers, metre scale and the joints, worked out from the floor |
+| C04 | Test `every joint stands where the body reference puts it`, both sides |
+| C21 | Driven in Chrome 159 on 2026-12-29: floor, skeleton and speed switched on and off by button and by the set_display tool; every value of the body and the undo step stayed the same |

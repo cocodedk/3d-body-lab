@@ -4,18 +4,15 @@ namespace limb
 @derive(Eq, Show)
 pub struct Bone { pub joint: str, pub parent: Option<u64>, pub offset: Vec3 }
 
-priv const RIGHT_SHOULDER: Vec3 = Vec3 { x: -0.19, y: 1.42, z: 0.0 }
-priv const UPPER_ARM_METRES: f64 = 0.3
-
 /// The bones for a set of measurements. Built fresh from the template on every edit, so nothing drifts.
 pub fn bones(shape: [f64]) -> Vec<Bone> {
-    let forearm = shape[0]
-    [
-        Bone { joint: "Shoulder.R", parent: .None, offset: RIGHT_SHOULDER },
-        Bone { joint: "Elbow.R", parent: .Some(0), offset: v3(0.0, 0.0 - UPPER_ARM_METRES, 0.0) },
-        Bone { joint: "Wrist.R", parent: .Some(1), offset: v3(0.0, 0.0 - forearm, 0.0) },
-    ]
+    let all = template()
+    if bone_number(all, "Wrist.R") is .Some(wrist) { all[wrist].offset = v3(0.0, 0.0 - shape[0], 0.0) }
+    all
 }
+
+/// Where a joint sits in the list.
+pub fn bone_number(bones: [Bone], joint: str) -> Option<u64> { bones.find_index({ b => b.joint == joint }) }
 
 /// Where every joint is for these angles, in the order of `bones`.
 pub fn world_frames(bones: [Bone], motions: [Motion], angles: [f64]) -> Vec<Frame> {

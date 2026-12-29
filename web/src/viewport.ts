@@ -15,8 +15,9 @@ export function makeViewport(canvas: HTMLCanvasElement, core: Core) {
   renderer.setPixelRatio(Math.min(MAX_PIXEL_RATIO, devicePixelRatio))
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(COLOURS.background)
-  scene.add(new THREE.GridHelper(GRID_METRES, GRID_METRES, COLOURS.gridCentre, COLOURS.grid))
-  scene.add(new THREE.AxesHelper(1))
+  const floor = new THREE.Group()
+  floor.add(new THREE.GridHelper(GRID_METRES, GRID_METRES, COLOURS.gridCentre, COLOURS.grid), new THREE.AxesHelper(1))
+  scene.add(floor)
   scene.add(new THREE.HemisphereLight(COLOURS.sky, COLOURS.ground, 2))
   const sun = new THREE.DirectionalLight(COLOURS.sky, 2)
   sun.position.set(1, 3, 2)
@@ -61,6 +62,7 @@ export function makeViewport(canvas: HTMLCanvasElement, core: Core) {
 
   return {
     scene,
+    floor,
     draw,
     onDraw: (listener: () => void) => { drawn.push(listener) },
     /** Where a world point shows, in pixels from the top left of the view. */

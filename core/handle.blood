@@ -7,7 +7,7 @@ priv struct Hinge { joint: Frame, axis: Vec3, resting: Vec3 }
 priv fn Editor.hinge(e: Editor, motion: u64) -> Option<Hinge> {
     if motion >= e.motions.len() { return .None }
     let bones = bones(e.doc.shape)
-    let at = bones.find_index({ b => b.joint == e.motions[motion].joint }) ?? return .None
+    let at = bone_number(bones, e.motions[motion].joint) ?? return .None
     let tip = bones.find_index({ b => b.parent == .Some(at) }) ?? return .None
     let straight = e.doc.angles.clone()
     straight[motion] = 0.0

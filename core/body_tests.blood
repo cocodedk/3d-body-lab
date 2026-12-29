@@ -1,0 +1,42 @@
+namespace limb
+
+// From docs/body.md, worked out from the floor up. The left side; the right one has X negated.
+priv fn places() -> Vec<(str, Vec3)> {
+    [
+        ("Pelvis", v3(0.0, 0.96, 0.0)), ("Spine", v3(0.0, 1.07, -0.01)), ("Chest", v3(0.0, 1.24, -0.01))
+        ("Neck", v3(0.0, 1.49, -0.02)), ("Head", v3(0.0, 1.59, 0.0)), ("Eye.L", v3(0.032, 1.66, 0.085))
+        ("Shoulder.L", v3(0.19, 1.42, 0.0)), ("Elbow.L", v3(0.19, 1.12, 0.0)), ("Wrist.L", v3(0.19, 0.82, 0.0))
+        ("Thumb3.L", v3(0.161, 0.727, 0.059)), ("Index3.L", v3(0.19, 0.659, 0.032)), ("Middle3.L", v3(0.19, 0.648, 0.008))
+        ("Ring3.L", v3(0.19, 0.659, -0.015)), ("Little3.L", v3(0.19, 0.684, -0.036)), ("Hip.L", v3(0.09, 0.92, 0.0))
+        ("Knee.L", v3(0.09, 0.49, 0.0)), ("Ankle.L", v3(0.09, 0.08, -0.01)), ("BigToe2.L", v3(0.068, 0.015, 0.15))
+        ("Toe23.L", v3(0.086, 0.012, 0.16)), ("Toe33.L", v3(0.102, 0.013, 0.147)), ("Toe43.L", v3(0.116, 0.012, 0.132))
+        ("Toe53.L", v3(0.128, 0.013, 0.112))
+    ]
+}
+
+test "every joint stands where the body reference puts it" {
+    let bones = template()
+    let frames = world_frames(bones, [], [])
+    assert bones.len() == 77
+    for f in frames { assert f.at.length().is_finite() && f.at.y > 0.0 }
+    for (joint, place) in places() {
+        assert near(frames[bone_number(bones, joint) ?? 0].at, place)
+        let right = joint.replace(".L", ".R")
+        assert near(frames[bone_number(bones, right) ?? 0].at, v3(if right == joint { place.x } else { 0.0 - place.x }, place.y, place.z))
+    }
+}
+
+test "moving and turning the pelvis carries every joint once" {
+    let bones = template()
+    let still = world_frames(bones, [], [])
+    let pelvis = bones[0].offset
+    let elbow = movements()[0]
+    let turn = Motion { id: "test-turn", joint: "Pelvis", axis: v3(0.0, 1.0, 0.0), ..elbow.clone() }
+    bones[0].offset = v3(1.0, 2.0, 3.0)
+    let moved = world_frames(bones, [turn], [90.0])
+    // A quarter turn about +Y sends (x, y, z) to (z, y, -x).
+    for i in 0..bones.len() {
+        let p = still[i].at.minus(pelvis)
+        assert near(moved[i].at, v3(1.0 + p.z, 2.0 + p.y, 3.0 - p.x))
+    }
+}

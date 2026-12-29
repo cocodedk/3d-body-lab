@@ -26,6 +26,6 @@ test "an unbent sleeve keeps its shape and a bent one follows the wrist" {
     let bent = posed_sleeve(73.0)
     let e = Editor.new()
     let _applied = e.bend(0, 73.0)
-    assert bent[bent.len() - 1].minus(e.frames()[2].at).length() < HUNDREDTH_MM
+    assert bent[bent.len() - 1].minus(place(e, "Wrist.R").at).length() < HUNDREDTH_MM
     for corner in skin.triangles { assert corner.to_u64() < skin.points.len() }
 }

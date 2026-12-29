@@ -20,11 +20,16 @@
       <section id="panel" aria-label="Selected part" hidden></section>
       <p id="message" role="alert" hidden></p>
     </div>
-    <nav class="bar" aria-label="Camera">
+    <nav class="bar" aria-label="View">
       <button type="button" data-view="front">Front</button>
       <button type="button" data-view="side">Side</button>
       <button type="button" data-view="back">Back</button>
       <button type="button" id="frame">Frame selected</button>
+      <span class="split"></span>
+      <button type="button" data-show="floor">Floor</button>
+      <button type="button" data-show="skeleton">Skeleton</button>
+      <button type="button" data-show="speed">Speed</button>
+      <span class="hint" id="speed" hidden></span>
       <span class="hint">One grid square is one metre.</span>
     </nav>
   </main>

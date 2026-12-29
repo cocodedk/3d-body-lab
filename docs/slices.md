@@ -62,10 +62,10 @@ If P05 proceeds with an unavailable tool, append “Deferred P03 — reason” o
 |---|---|---|---|
 | ☑ C01 | B12 | Create coverage register from motion ledger | Every row has a status and page |
 | ☑ C02 | C01 | Review neck discrepancy and transverse starting poses | Document evidence or explicit pending flags |
-| ☐ C03 | C02 | Build pelvis, spine and head chain | Moving root carries every child once |
-| ☐ C20 | C03 | Define neutral mannequin landmark coordinates | Independent reference records crown, soles, pivots, side markers and metre scale |
-| ☐ C04 | C20 | Add bilateral arm and leg chains | Neutral landmarks match C20 |
-| ☐ C21 | C04 | Toggle floor, skeleton and timing readout | Visibility changes preserve world coordinates and authored values |
+| ☑ C03 | C02 | Build pelvis, spine and head chain | Moving root carries every child once |
+| ☑ C20 | C03 | Define neutral mannequin landmark coordinates | Independent reference records crown, soles, pivots, side markers and metre scale |
+| ☑ C04 | C20 | Add bilateral arm and leg chains | Neutral landmarks match C20 |
+| ☑ C21 | C04 | Toggle floor, skeleton and timing readout | Visibility changes preserve world coordinates and authored values |
 | ☐ C05 | C21 | Calibrate mirrored joint frames | Named flexion follows the correct direction on both sides |
 | ☐ C06 | C05 | Generate endpoint tests from reviewed records | Assert expected signed angles using independently reviewed cases as each control lands |
 | ☐ C07 | C06 | Clone elbow controls to left side | Either elbow can move independently |

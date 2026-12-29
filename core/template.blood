@@ -1,0 +1,45 @@
+namespace limb
+
+// Where each joint sits, seen from the joint it hangs from, while the body stands in neutral: arms down, palms facing
+// the thighs, thumbs forward, feet flat. Metres, +Y up, facing +Z. Sided joints are given for the left, which is +X.
+// The resulting places are written out in docs/body.md.
+
+pub const FOREARM_METRES: f64 = 0.3
+
+priv fn left_offsets() -> Vec<(str, Vec3)> {
+    [
+        ("Pelvis", v3(0.0, 0.96, 0.0)), ("Spine", v3(0.0, 0.11, -0.01)), ("Chest", v3(0.0, 0.17, 0.0))
+        ("Neck", v3(0.0, 0.25, -0.01)), ("Head", v3(0.0, 0.1, 0.02)), ("Eye", v3(0.032, 0.07, 0.085))
+        ("Shoulder", v3(0.19, 0.18, 0.01)), ("Elbow", v3(0.0, -0.3, 0.0)), ("Wrist", v3(0.0, 0.0 - FOREARM_METRES, 0.0))
+        ("Thumb1", v3(-0.015, -0.03, 0.025)), ("Thumb2", v3(-0.01, -0.035, 0.022)), ("Thumb3", v3(-0.004, -0.028, 0.012))
+        ("Index1", v3(0.0, -0.092, 0.028)), ("Index2", v3(0.0, -0.043, 0.003)), ("Index3", v3(0.0, -0.026, 0.001))
+        ("Middle1", v3(0.0, -0.095, 0.008)), ("Middle2", v3(0.0, -0.047, 0.0)), ("Middle3", v3(0.0, -0.03, 0.0))
+        ("Ring1", v3(0.0, -0.09, -0.012)), ("Ring2", v3(0.0, -0.043, -0.002)), ("Ring3", v3(0.0, -0.028, -0.001))
+        ("Little1", v3(0.0, -0.082, -0.031)), ("Little2", v3(0.0, -0.034, -0.004)), ("Little3", v3(0.0, -0.02, -0.001))
+        ("Hip", v3(0.09, -0.04, 0.0)), ("Knee", v3(0.0, -0.43, 0.0)), ("Ankle", v3(0.0, -0.41, -0.01))
+        ("BigToe1", v3(-0.022, -0.06, 0.125)), ("BigToe2", v3(0.0, -0.005, 0.035))
+        ("Toe21", v3(-0.004, -0.062, 0.13)), ("Toe22", v3(0.0, -0.003, 0.025)), ("Toe23", v3(0.0, -0.003, 0.015))
+        ("Toe31", v3(0.012, -0.063, 0.122)), ("Toe32", v3(0.0, -0.002, 0.022)), ("Toe33", v3(0.0, -0.002, 0.013))
+        ("Toe41", v3(0.026, -0.064, 0.112)), ("Toe42", v3(0.0, -0.002, 0.019)), ("Toe43", v3(0.0, -0.002, 0.011))
+        ("Toe51", v3(0.038, -0.065, 0.098)), ("Toe52", v3(0.0, -0.001, 0.015)), ("Toe53", v3(0.0, -0.001, 0.009))
+    ]
+}
+
+/// The whole body in neutral, in the order of `body_joints`. The right side is the left one mirrored.
+pub fn template() -> Vec<Bone> {
+    let places: Map<str, Vec3> = Map.new()
+    for (part, offset) in left_offsets() {
+        let (x, y, z) = (offset.x, offset.y, offset.z)
+        for (name, place) in [("$part", offset), ("$part.L", offset), ("$part.R", v3(0.0 - x, y, z))] {
+            let _ = places.insert(name.clone(), place)
+        }
+    }
+    let numbers: Map<str, u64> = Map.new()
+    let bones: Vec<Bone> = []
+    for joint in body_joints() {
+        let parent: Option<u64> = if joint.parent.is_empty() { .None } else { .Some(numbers.get(joint.parent) ?? 0) }
+        let _ = numbers.insert(joint.id.clone(), bones.len())
+        bones.push(Bone { joint: joint.id.clone(), parent, offset: places.get(joint.id) ?? v3(std.f64.NAN, 0.0, 0.0) })
+    }
+    bones
+}

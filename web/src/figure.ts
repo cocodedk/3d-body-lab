@@ -1,8 +1,8 @@
-// Draws the body the core describes: skin on bones, and the arc and handle of the selected movement.
+// Draws the body the core describes: skin on bones, the skeleton, and the arc and handle of the selected movement.
 import * as THREE from 'three'
 import type { Editor } from './editor'
 
-const COLOURS = { skin: 0xd8c3b0, arc: 0xa0f2cf, handle: 0xffcf82 }
+const COLOURS = { skin: 0xd8c3b0, bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
 const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
@@ -29,7 +29,14 @@ export function makeFigure(editor: Editor) {
     new THREE.MeshBasicMaterial({ color: COLOURS.handle, depthTest: false }),
   )
   arc.renderOrder = handle.renderOrder = 1
-  group.add(arc, handle)
+  const links = editor.bones.flatMap(({ parent }, i) => (parent === null ? [] : [parent, i]))
+  const places = new THREE.Float32BufferAttribute(new Float32Array(editor.bones.length * 3), 3)
+  const skeleton = new THREE.LineSegments(
+    new THREE.BufferGeometry().setAttribute('position', places).setIndex(links),
+    new THREE.LineBasicMaterial({ color: COLOURS.bone, depthTest: false }),
+  )
+  skeleton.frustumCulled = false
+  group.add(arc, handle, skeleton)
 
   /** Rebuilds the skin. Needed after a change of shape, not after a bend. */
   function reshape() {
@@ -60,7 +67,11 @@ export function makeFigure(editor: Editor) {
   /** Moves the bones, the arc and the handle to the current pose. */
   function bend() {
     const frames = editor.frames()
-    frames.forEach((frame, i) => matrixOf(frame, bones[i]!.matrixWorld))
+    frames.forEach((frame, i) => {
+      matrixOf(frame, bones[i]!.matrixWorld)
+      places.setXYZ(i, frame[0]!, frame[1]!, frame[2]!)
+    })
+    places.needsUpdate = true
     const points = selected < 0 ? [] : editor.arc(selected, ARC_RADIUS_METRES, ARC_STEPS)
     arc.visible = handle.visible = points.length > 0
     if (!arc.visible) return
@@ -76,7 +87,7 @@ export function makeFigure(editor: Editor) {
   }
 
   reshape()
-  return { group, handle, reshape, bend, select }
+  return { group, handle, skeleton, reshape, bend, select }
 }
 
 export type Figure = ReturnType<typeof makeFigure>

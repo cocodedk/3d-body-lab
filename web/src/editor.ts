@@ -8,6 +8,8 @@ export interface Motion {
   high: { name: string; degrees: number }
   source: { document: string; table: string; page: number; study: string }
 }
+/** `parent` is a place in the list of bones; the root has none. */
+export interface Bone { joint: string; parent: number | null }
 export interface Control { id: string; joint: string; low: number; high: number; start: number }
 export interface Applied { value: number; stop: 'low' | 'free' | 'high' }
 
@@ -23,7 +25,7 @@ function applied(numbers: number[] | null): Applied | null {
 export function openEditor({ core, lend, read, readText }: Wasm) {
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
-  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bones: string[]; motions: Motion[]; controls: Control[] }
+  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bones: Bone[]; motions: Motion[]; controls: Control[] }
   const boneCount = catalogue.bones.length
 
   return {

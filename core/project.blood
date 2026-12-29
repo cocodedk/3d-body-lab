@@ -21,13 +21,16 @@ pub fn Editor.save(e: Editor) -> str {
 }
 
 @derive(Eq, Show, std.Json)
-priv struct Catalogue { bones: Vec<str>, motions: Vec<Motion>, controls: Vec<ShapeControl> }
+priv struct BoneName { joint: str, parent: Option<u64> }
+
+@derive(Eq, Show, std.Json)
+priv struct Catalogue { bones: Vec<BoneName>, motions: Vec<Motion>, controls: Vec<ShapeControl> }
 
 /// Everything an artist can change, with ranges and sources, in the order the editor numbers them.
 pub fn catalogue() -> str {
     let controls = shape_controls()
     let shape = [c.start for c in controls]
-    let bones = [b.joint.clone() for b in bones(shape)]
+    let bones = [BoneName { joint: b.joint.clone(), parent: b.parent } for b in bones(shape)]
     std.json.encode(Catalogue { bones, motions: movements(), controls })
 }
 

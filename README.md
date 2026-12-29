@@ -13,7 +13,7 @@ Open `prototypes/gaze/index.html` directly in a WebGL 2 browser. Drag to turn bo
 ## Reading order
 
 1. [Studio design](docs/studio.md) defines the workflow, architecture and performance budget.
-2. [Movement specification](docs/motion.md) records NASA values, gaps and decisions that affect the rig. The [coverage register](docs/coverage.md) lists every movement and what is still locked.
+2. [Movement specification](docs/motion.md) records NASA values, gaps and decisions that affect the rig. The [coverage register](docs/coverage.md) lists every movement and what is still locked. The [neutral body](docs/body.md) says where every joint stands.
 3. [Body contact](docs/contact.md) defines how to stop at a surface without moving other parts.
 4. [Files and interchange](docs/files.md) defines what survives each trip.
 5. [Implementation checklist](docs/slices.md) gives the build order, dependencies and a test for each change.

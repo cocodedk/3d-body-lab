@@ -3,6 +3,7 @@ import { makeCore, VIEWS } from './core'
 import { dragHandle } from './drag'
 import { editTools } from './edit-tools'
 import { openEditor, type Editor } from './editor'
+import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
 import { makeSession } from './session'
@@ -58,16 +59,17 @@ async function start() {
   figure.select(bend.index)
   dragHandle(stage, viewport, session, panel, bend, () => figure.handle.position.toArray())
 
-  const elbow = editor.bones.indexOf(SELECTED_JOINT)
+  const elbow = editor.bones.findIndex(({ joint }) => joint === SELECTED_JOINT)
   const selectedAt = () => editor.frames()[elbow]!.slice(0, 3)
   const frameSelected = () => viewport.frame(selectedAt(), SELECTED_RADIUS_METRES)
   function placePanel() {
     if (session.active()) return
-    const [x = 0, y = 0] = viewport.toScreen(selectedAt())
-    const [handleX = 0, handleY = 0] = viewport.toScreen(figure.handle.position.toArray())
-    panel.place(x, y, handleX, handleY, stage.clientWidth, stage.clientHeight)
+    const body = editor.frames()[0]!.slice(0, 3)
+    const [joint, limb, middle] = [selectedAt(), figure.handle.position.toArray(), body].map(viewport.toScreen)
+    panel.place(joint!, limb!, middle!, stage.clientWidth, stage.clientHeight)
   }
   viewport.onDraw(placePanel)
+  const display = makeDisplay(viewport, figure, core, element('#speed'))
   viewport.draw()
 
   const undo = element<HTMLButtonElement>('#undo')
@@ -97,12 +99,13 @@ async function start() {
   registerTools([
     {
       name: 'describe',
-      description: 'Says what is on the page right now: the selected joint, the camera and the views you can ask for.',
+      description: 'Says what is on the page right now: the selected joint, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', selected: SELECTED_JOINT, camera: viewport.camera(), views: VIEWS }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', selected: SELECTED_JOINT, camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
     ...editTools(session, panel.rows),
     ...cameraTools(viewport, core, frameSelected),
+    display.tool,
   ])
 }
 

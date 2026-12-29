@@ -44,6 +44,13 @@ export const controlRow = ({ id, low, high, start }: Control, index: number): Ro
 
 export const stopText = (row: Row, value: number) => `${row.label} stops at ${value}${row.unit}.`
 
+const perSecond = (milliseconds: number) => Math.round(1000 / milliseconds)
+
+export const speedText = (timing: { median: number; worst: number } | null) =>
+  timing
+    ? `${perSecond(timing.median)} pictures a second, ${perSecond(timing.worst)} at the slowest. 60 looks smooth.`
+    : 'Drag the view to see how smoothly it moves.'
+
 export const STATUS = {
   saved: 'Saved in this browser',
   saving: 'Saving…',

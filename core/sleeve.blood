@@ -9,38 +9,41 @@ pub struct Skin { pub points: Vec<SkinPoint>, pub triangles: Vec<u32> }
 
 pub const SLEEVE_SIDES: u64 = 20
 pub const SLEEVE_STEPS: u64 = 12
-priv const SHOULDER_BONE: u64 = 0
-priv const ELBOW_BONE: u64 = 1
-priv const WRIST_BONE: u64 = 2
 priv const BLEND_METRES: f64 = 0.09
 priv const SHOULDER_RADIUS: f64 = 0.048
 priv const ELBOW_RADIUS: f64 = 0.04
 priv const WRIST_RADIUS: f64 = 0.028
 
+/// Where the sleeve bends, and the bones above and below.
+@derive(Copy)
+priv struct Fold { height: f64, upper: u64, lower: u64 }
+
 /// A test sleeve for one arm: two tubes that meet in a marked seam at the elbow, and a point at each end.
 pub fn sleeve(bones: [Bone]) -> Skin {
     let rest = world_frames(bones, [], [])
-    let shoulder = rest[SHOULDER_BONE].at
-    let elbow = rest[ELBOW_BONE].at
-    let wrist = rest[WRIST_BONE].at
     let skin = Skin { points: [], triangles: [] }
-    add_tube(mut skin, shoulder, elbow, elbow.y, SHOULDER_RADIUS, ELBOW_RADIUS)
-    add_tube(mut skin, elbow, wrist, elbow.y, ELBOW_RADIUS, WRIST_RADIUS)
-    close_end(mut skin, shoulder, elbow.y, 0, true)
-    close_end(mut skin, wrist, elbow.y, 2 * (SLEEVE_STEPS + 1) * SLEEVE_SIDES - SLEEVE_SIDES, false)
+    let upper = bone_number(bones, "Shoulder.R") ?? return skin
+    let lower = bone_number(bones, "Elbow.R") ?? return skin
+    let hand = bone_number(bones, "Wrist.R") ?? return skin
+    let (shoulder, elbow, wrist) = (rest[upper].at, rest[lower].at, rest[hand].at)
+    let fold = Fold { height: elbow.y, upper, lower }
+    add_tube(mut skin, shoulder, elbow, fold, SHOULDER_RADIUS, ELBOW_RADIUS)
+    add_tube(mut skin, elbow, wrist, fold, ELBOW_RADIUS, WRIST_RADIUS)
+    close_end(mut skin, shoulder, fold, 0, true)
+    close_end(mut skin, wrist, fold, 2 * (SLEEVE_STEPS + 1) * SLEEVE_SIDES - SLEEVE_SIDES, false)
     skin
 }
 
 /// Where the first point of the seam sits in each tube.
 pub fn seam_starts() -> (u64, u64) { (SLEEVE_STEPS * SLEEVE_SIDES, (SLEEVE_STEPS + 1) * SLEEVE_SIDES) }
 
-priv fn skin_point(at: Vec3, normal: Vec3, elbow_y: f64) -> SkinPoint {
-    let across = (elbow_y - at.y) / BLEND_METRES + 0.5
+priv fn skin_point(at: Vec3, normal: Vec3, fold: Fold) -> SkinPoint {
+    let across = (fold.height - at.y) / BLEND_METRES + 0.5
     let t = if across < 0.0 { 0.0 } else { if across > 1.0 { 1.0 } else { across } }
-    SkinPoint { at, normal, first: SHOULDER_BONE, second: ELBOW_BONE, share: t * t * (3.0 - 2.0 * t) }
+    SkinPoint { at, normal, first: fold.upper, second: fold.lower, share: t * t * (3.0 - 2.0 * t) }
 }
 
-priv fn add_tube(mut skin: Skin, from: Vec3, to: Vec3, elbow_y: f64, wide: f64, narrow: f64) {
+priv fn add_tube(mut skin: Skin, from: Vec3, to: Vec3, fold: Fold, wide: f64, narrow: f64) {
     let start = skin.points.len()
     for step in 0..=SLEEVE_STEPS {
         let along = step.to_f64() / SLEEVE_STEPS.to_f64()
@@ -48,7 +51,7 @@ priv fn add_tube(mut skin: Skin, from: Vec3, to: Vec3, elbow_y: f64, wide: f64, 
         for side in 0..SLEEVE_SIDES {
             let angle = 360.0 * RADIANS_PER_DEGREE * side.to_f64() / SLEEVE_SIDES.to_f64()
             let normal = v3(std.f64.cos(angle), 0.0, std.f64.sin(angle))
-            skin.points.push(skin_point(centre.plus(normal.times(wide + (narrow - wide) * along)), normal, elbow_y))
+            skin.points.push(skin_point(centre.plus(normal.times(wide + (narrow - wide) * along)), normal, fold))
         }
     }
     for step in 0..SLEEVE_STEPS {
@@ -62,9 +65,9 @@ priv fn add_tube(mut skin: Skin, from: Vec3, to: Vec3, elbow_y: f64, wide: f64, 
     }
 }
 
-priv fn close_end(mut skin: Skin, centre: Vec3, elbow_y: f64, ring: u64, up: bool) {
+priv fn close_end(mut skin: Skin, centre: Vec3, fold: Fold, ring: u64, up: bool) {
     let tip = skin.points.len()
-    skin.points.push(skin_point(centre, v3(0.0, if up { 1.0 } else { -1.0 }, 0.0), elbow_y))
+    skin.points.push(skin_point(centre, v3(0.0, if up { 1.0 } else { -1.0 }, 0.0), fold))
     for side in 0..SLEEVE_SIDES {
         let here = ring + side
         let next = ring + (side + 1) % SLEEVE_SIDES
