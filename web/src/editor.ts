@@ -1,5 +1,5 @@
 // The open project. Every rule (limits, history, saving) is in the Blood core.
-import { OK, type Wasm } from './wasm'
+import { OK, type Wasm } from './wasm.ts'
 
 export interface Motion {
   id: string
@@ -11,13 +11,14 @@ export interface Motion {
 }
 /** `parent` is a place in the list of bones; the root has none. */
 export interface Bone { joint: string; parent: number | null }
-export interface Control { id: string; joint: string }
+/** The range and the start belong to one body; the measurements are the same in all. */
+export interface Control { id: string; joint: string; low: number; high: number; start: number }
+export interface BodyFacts { id: string; child: boolean; controls: Control[] }
 /** `rule` names what refused a whole pose; the joint then stays where it was. */
 export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose' | 'locked'; rule?: string }
 
 const FRAME_VALUES = 7
 const APPLIED_VALUES = 3
-const RANGE_VALUES = 3
 const POSE_STOP = 2
 const LOCKED_STOP = 3
 
@@ -32,7 +33,7 @@ function applied(numbers: number[] | null, rules: string[]): Applied | null {
 export function openEditor({ core, lend, read, readText }: Wasm) {
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
-  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: string[]; bones: Bone[]; motions: Motion[]; controls: Control[]; rules: string[] }
+  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[] }
   const boneCount = catalogue.bones.length
 
   return {
@@ -57,16 +58,10 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     body: () => core.studio_body(handle),
     /** Puts another body in the same pose as one undo step. */
     chooseBody: (kind: number) => core.studio_choose_body(handle, kind) === OK,
-    /** The range of a measurement in the chosen body, and the value it starts from. */
-    range(control: number) {
-      const all = read(catalogue.controls.length * RANGE_VALUES, (out, count) => core.studio_ranges(handle, out, count)) ?? []
-      const [low = 0, high = 0, start = 0] = all.slice(control * RANGE_VALUES)
-      return { low, high, start }
-    },
     /** True when the joint of a movement uses movements together that were only measured one at a time. */
     unverified: (motion: number) => core.studio_unverified(handle, motion) === OK,
     values() {
-      const all = read(catalogue.motions.length + catalogue.controls.length, (out, count) => core.studio_values(handle, out, count)) ?? []
+      const all = read(catalogue.motions.length + catalogue.bodies[0]!.controls.length, (out, count) => core.studio_values(handle, out, count)) ?? []
       return { angles: all.slice(0, catalogue.motions.length), shape: all.slice(catalogue.motions.length) }
     },
     /** Place and turn of every bone, seven numbers each; resting, where the skin was fitted to it. */

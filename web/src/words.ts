@@ -4,7 +4,6 @@ import { baseOf, moveOf } from './names'
 import type { Kind } from './session'
 
 export const BODIES: Record<string, string> = { neutral: 'Neutral', woman: 'Woman', man: 'Man', girl: 'Girl', boy: 'Boy' }
-export const CHILDREN = ['girl', 'boy']
 export const ADULT_LIMITS = 'NASA measured these limits on adults. A child may move differently, so please use them only as a guide.'
 const SHAPES: Record<string, string> = { 'forearm-length': 'Forearm length' }
 const RULES: Record<string, string> = {
@@ -54,9 +53,9 @@ function motionRow({ id, joint, low, high, basis, source }: Motion, index: numbe
   }
 }
 
-/** The range belongs to the chosen body, so it is asked for each time. */
-function controlRow({ id, joint }: Control, index: number, { range }: Editor): Row {
-  const shown = (end: 'low' | 'high' | 'start') => range(index)[end] * CENTIMETRES
+/** The range belongs to the chosen body, so it is looked up each time. */
+function controlRow({ id, joint }: Control, index: number, { bodies, body }: Editor): Row {
+  const shown = (end: 'low' | 'high' | 'start') => bodies[body()]!.controls[index]![end] * CENTIMETRES
   return {
     id, joint, kind: 'control', index, label: SHAPES[baseOf(id)] ?? id, unit: ' cm', scale: CENTIMETRES,
     get low() { return shown('low') },
@@ -67,7 +66,7 @@ function controlRow({ id, joint }: Control, index: number, { range }: Editor): R
 }
 
 /** Everything an artist can change, joint by joint. */
-export const allRows = (editor: Editor) => [...editor.motions.map(motionRow), ...editor.controls.map((control, index) => controlRow(control, index, editor))]
+export const allRows = (editor: Editor) => [...editor.motions.map(motionRow), ...editor.bodies[0]!.controls.map((control, index) => controlRow(control, index, editor))]
 
 export const rowLabel = ({ label, minus }: Row) => (minus ? `${label} / ${minus.toLowerCase()}` : label)
 

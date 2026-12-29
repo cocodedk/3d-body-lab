@@ -31,10 +31,11 @@ function say(text: string) {
 }
 
 /** Opens the saved project. Without working storage the studio still runs, and never writes over what it could not read. */
-async function openSaved(editor: Editor) {
+async function openSaved(opening: Promise<Editor>) {
   try {
     const store = await openStore()
     const saved = await store.read()
+    const editor = await opening
     const unreadable = saved !== undefined && !editor.load(saved)
     if (unreadable) await store.keep(saved)
     return { store, unreadable }
@@ -46,10 +47,10 @@ async function openSaved(editor: Editor) {
 
 async function start() {
   if (!document.createElement('canvas').getContext('webgl2')) return say(NO_WEBGL)
-  const wasm = await loadWasm()
+  const loading = loadWasm()
+  const opening = loading.then(openEditor)
+  const [wasm, editor, { store, unreadable }] = await Promise.all([loading, opening, openSaved(opening)])
   const core = makeCore(wasm)
-  const editor = openEditor(wasm)
-  const { store, unreadable } = await openSaved(editor)
   const bodies = makeBodies(wasm, editor.bodies)
   await bodies.load(editor.body())
 

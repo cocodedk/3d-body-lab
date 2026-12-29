@@ -14,8 +14,8 @@ const MOST_HIP_SHARE = 0.77
 const SHOULDER_DROP = new THREE.Vector3(0, -0.035, 0)
 const UP = new THREE.Vector3(0, 1, 0)
 
-const from = (a, b) => b.clone().sub(a)
-const flat = v => v.clone().setY(0)
+export const from = (a, b) => b.clone().sub(a)
+export const flat = v => v.clone().setY(0)
 const cross = (a, b) => new THREE.Vector3().crossVectors(a, b)
 const across = (v, along) => v.clone().projectOnPlane(along.clone().normalize()).normalize()
 const shift = v => new THREE.Matrix4().makeTranslation(v)

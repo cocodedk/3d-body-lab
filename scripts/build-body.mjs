@@ -3,12 +3,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { meshOf, readWeights } from './lib/body-source.mjs'
 import { makeBody } from './lib/make-body.mjs'
-import { bodyNames, restingJoints } from './lib/resting-joints.mjs'
-import { scaleOf } from './lib/stand-body.mjs'
+import { bodies, restingJoints } from './lib/resting-joints.mjs'
 
 const OUT = 'web/public/bodies'
-/** Children wear a suit that is part of them. */
-const SUITED = ['girl', 'boy']
 const MAGIC = 0x59444f42 // BODY
 const MICRONS_PER_METRE = 1e6
 const HEADER_BYTES = 24
@@ -33,12 +30,11 @@ function packed({ joints, points, parts }) {
 }
 
 const weights = await readWeights()
-const metresPerUnit = scaleOf(await meshOf('neutral'))
 mkdirSync(OUT, { recursive: true })
-for (const [kind, name] of (await bodyNames()).entries()) {
-  const joints = await restingJoints(kind)
-  const body = makeBody({ mesh: await meshOf(name), weights, joints, metresPerUnit, suited: SUITED.includes(name) })
+for (const [kind, { id, child }] of bodies.entries()) {
+  const joints = restingJoints(kind)
+  const body = makeBody({ mesh: await meshOf(id), weights, joints, suited: child })
   const bytes = packed({ joints, ...body })
-  writeFileSync(`${OUT}/${name}.bin`, bytes)
-  console.log(`${name}: ${body.points.length} points, ${body.parts.map(part => part.length / 3)} triangles of skin, eyes and suit, ${bytes.length} bytes`)
+  writeFileSync(`${OUT}/${id}.bin`, bytes)
+  console.log(`${id}: ${body.points.length} points, ${body.parts.map(part => part.length / 3)} triangles of skin, eyes and suit, ${bytes.length} bytes`)
 }

@@ -3,7 +3,6 @@ namespace bridge
 priv const NO_PROJECT: i32 = 2
 priv const APPLIED_VALUES: u64 = 3
 priv const FRAME_VALUES: u64 = 7
-priv const RANGE_VALUES: u64 = 3
 
 /// Opens an empty project and returns its handle, 0 when there is no room.
 @export("studio_open")
@@ -97,18 +96,6 @@ pub fn body(handle: u64) -> i32 { std.hot.try_with_box<limb.Editor, i32>(handle)
 @export("studio_choose_body")
 pub fn choose_body(handle: u64, kind: u32) -> i32 {
     done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.choose_body(kind.to_u64()) })
-}
-
-/// Writes the lowest, the highest and the first value of every measurement of the chosen body.
-@export("studio_ranges")
-pub fn ranges(handle: u64, mut out: [f64]) -> i32 {
-    let .Some(controls) = std.hot.try_with_box<limb.Editor, Vec<limb.ShapeControl>>(handle) { e => e.controls() } else { return NO_PROJECT }
-    if out.len() != controls.len() * RANGE_VALUES { return BAD_REQUEST }
-    for i in 0..controls.len() {
-        let row = [controls[i].low, controls[i].high, controls[i].start]
-        for k in 0..RANGE_VALUES { out[i * RANGE_VALUES + k] = row[k] }
-    }
-    OK
 }
 
 /// OK when the joint a movement belongs to uses movements together that were only measured one at a time.

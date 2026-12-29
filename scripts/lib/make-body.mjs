@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { follows, SIDES } from './body-names.mjs'
 import { carriers } from './fit-body.mjs'
-import { placed, SKIN } from './stand-body.mjs'
+import { placed, SKIN, vector } from './stand-body.mjs'
 import { dress, plain } from './suit.mjs'
 
 const MOST_JOINTS = 4
@@ -10,7 +10,6 @@ const WHOLE = 255 // The shares of a point are whole numbers that add up to exac
 // Measured outward from the shoulder joint: where the upper arm starts to pull, and where it pulls in full.
 const SHOULDER_BLEND_METRES = [-0.03, 0.08]
 
-const vector = numbers => new THREE.Vector3(...numbers)
 const addTo = (map, key, value) => map.set(key, (map.get(key) ?? 0) + value)
 
 /** Spine and chest sit at other heights in the mesh, so their places there are found between its pelvis and neck. */
@@ -79,10 +78,10 @@ const fill = list => [...list, ...Array(MOST_JOINTS - list.length).fill(0)]
 const split = faces => faces.flatMap(([a, b, c, d]) => [a, b, c, a, c, d])
 
 /** The surface of one body on its own joints. With `suited`, it wears the suit and has no skin under it. */
-export function makeBody({ mesh, weights, joints, metresPerUnit, suited }) {
+export function makeBody({ mesh, weights, joints, suited }) {
   const numbers = new Map(joints.map(({ joint }, i) => [joint, i]))
   const ours = Object.fromEntries(joints.map(({ joint, place }) => [joint, vector(place)]))
-  const { at, joints: theirs, crown } = placed(mesh, metresPerUnit)
+  const { at, joints: theirs, crown } = placed(mesh)
   addTrunk(theirs, ours)
   theirs.hinge = Object.fromEntries(SIDES.map(side => [side, bentHinge(theirs, side)]))
   ours.hinge = Object.fromEntries(SIDES.map(side => [side, HINGE]))

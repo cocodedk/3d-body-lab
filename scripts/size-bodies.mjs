@@ -1,21 +1,19 @@
 // Writes core/sizes.blood: our neutral skeleton sized to each of the other bodies. The first step of `npm run body`.
 import { writeFileSync } from 'node:fs'
 import { meshOf } from './lib/body-source.mjs'
-import { bodyNames, neutralOffsets } from './lib/resting-joints.mjs'
+import { bodies, neutralOffsets } from './lib/resting-joints.mjs'
 import { sizedOffsets } from './lib/size-skeleton.mjs'
-import { placed, scaleOf } from './lib/stand-body.mjs'
+import { placed } from './lib/stand-body.mjs'
 
 const DECIMALS = 4 // A tenth of a millimetre.
 
-const ours = await neutralOffsets()
-const neutralMesh = await meshOf('neutral')
-const scale = scaleOf(neutralMesh)
-const neutral = placed(neutralMesh, scale)
-const [, ...others] = await bodyNames()
+const ours = neutralOffsets()
+const neutral = placed(await meshOf('neutral'))
+const [, ...others] = bodies
 
-const rows = async name => Object.entries(sizedOffsets(ours, neutral, placed(await meshOf(name), scale)))
+const rows = async id => Object.entries(sizedOffsets(ours, neutral, placed(await meshOf(id))))
   .map(([part, offset]) => `            ("${part}", v3(${offset.toArray().map(value => (Number(value.toFixed(DECIMALS)) + 0).toFixed(DECIMALS)).join(', ')}))`)
-const arms = await Promise.all(others.map(async (name, i) => `        // ${name}\n        ${i + 1} => [\n${(await rows(name)).join('\n')}\n        ],`))
+const arms = await Promise.all(others.map(async ({ id }, i) => `        // ${id}\n        ${i + 1} => [\n${(await rows(id)).join('\n')}\n        ],`))
 
 writeFileSync('core/sizes.blood', `namespace limb
 

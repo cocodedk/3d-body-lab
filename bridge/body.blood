@@ -12,6 +12,10 @@ pub fn open_body(kind: u32, bytes: [u8]) -> u64 {
     }
 }
 
+/// Gives back the room of a body the page has copied.
+@export("studio_close_body")
+pub fn close_body(body: u64) { let _ = std.hot.try_box_drop<limb.Body>(body) }
+
 /// Writes how many points the body has, then how many corners its skin, its eyes and its suit have.
 @export("studio_body_sizes")
 pub fn body_sizes(body: u64, mut out: [f64]) -> i32 {

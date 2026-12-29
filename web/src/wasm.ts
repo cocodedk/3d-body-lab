@@ -19,7 +19,6 @@ export interface Exports extends WebAssembly.Exports {
   studio_choose_ranges(handle: bigint, extended: number): number
   studio_body(handle: bigint): number
   studio_choose_body(handle: bigint, kind: number): number
-  studio_ranges(handle: bigint, out: number, count: number): number
   studio_unverified(handle: bigint, motion: number): number
   studio_bend(handle: bigint, motion: number, degrees: number, out: number, count: number): number
   studio_reshape(handle: bigint, control: number, metres: number, out: number, count: number): number
@@ -31,6 +30,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_save(handle: bigint, out: number, bytes: number): number
   studio_load(handle: bigint, text: number, bytes: number): number
   studio_open_body(kind: number, file: number, bytes: number): bigint
+  studio_close_body(body: bigint): void
   studio_body_sizes(body: bigint, out: number, count: number): number
   studio_body_corners(body: bigint, corners: number, count: number): number
   studio_body_points(body: bigint, points: number, count: number): number

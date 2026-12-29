@@ -4,8 +4,8 @@ namespace limb
 // the thighs, thumbs forward, feet flat. Metres, +Y up, facing +Z. Sided joints are given for the left, which is +X.
 // The resulting places are written out in docs/body.md.
 
-/// The bodies to choose from, by their place in this list. A project stores the name.
-pub const BODIES: [str; 5] = ["neutral", "woman", "man", "girl", "boy"]
+/// The bodies to choose from, by their place in this list, and whether each is a child. A project stores the name.
+pub const BODIES: [(str, bool); 5] = [("neutral", false), ("woman", false), ("man", false), ("girl", true), ("boy", true)]
 pub const NEUTRAL: u64 = 0
 
 /// The other bodies have these offsets sized to them, in sizes.blood.
@@ -65,7 +65,7 @@ pub fn template(kind: u64) -> Vec<Bone> {
     for side in SIDES {
         let parent: Option<u64> = .Some(numbers.get("Elbow$side") ?? 0)
         for (name, halved) in [("ForearmMiddle", true), ("ForearmEnd", false)] {
-            let offset = v3(0.0, 0.0 - forearm_metres(kind) * (if halved { 0.5 } else { 1.0 }), 0.0)
+            let offset = (places.get("Wrist$side") ?? v3(std.f64.NAN, 0.0, 0.0)).times(if halved { 0.5 } else { 1.0 })
             bones.push(Bone { joint: "$name$side", parent, offset, follows: "Wrist$side", turns: FIRST_TURN, halved })
         }
     }

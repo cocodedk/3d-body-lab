@@ -17,7 +17,7 @@ pub fn Editor.save(e: Editor) -> str {
     std.json.encode(Project {
         schema: SCHEMA
         extended: .Some(e.doc.extended)
-        body: .Some(BODIES[e.doc.kind].clone())
+        body: .Some(BODIES[e.doc.kind].0.clone())
         angles: [Value { id: e.motions[i].id.clone(), value: e.doc.angles[i] } for i in 0..e.motions.len()]
         shape: [Value { id: controls[i].id.clone(), value: e.doc.shape[i] } for i in 0..controls.len()]
     })
@@ -26,18 +26,18 @@ pub fn Editor.save(e: Editor) -> str {
 @derive(Eq, Show, std.Json)
 priv struct BoneName { joint: str, parent: Option<u64> }
 
-/// A measurement without its range, which depends on the body.
+/// A body with the measurements an artist can change in it. The page needs to know which bodies are children.
 @derive(Eq, Show, std.Json)
-priv struct ControlName { id: str, joint: str }
+priv struct BodyFacts { id: str, child: bool, controls: Vec<ShapeControl> }
 
 @derive(Eq, Show, std.Json)
-priv struct Catalogue { bodies: Vec<str>, bones: Vec<BoneName>, motions: Vec<Motion>, controls: Vec<ControlName>, rules: Vec<str> }
+priv struct Catalogue { bodies: Vec<BodyFacts>, bones: Vec<BoneName>, motions: Vec<Motion>, rules: Vec<str> }
 
 /// Everything an artist can choose or change, with the sources of the movements, in the order the editor numbers them.
 pub fn catalogue() -> str {
-    let controls = [ControlName { id: c.id.clone(), joint: c.joint.clone() } for c in shape_controls(NEUTRAL)]
+    let bodies = [BodyFacts { id: BODIES[kind].0.clone(), child: BODIES[kind].1, controls: shape_controls(kind) } for kind in 0..BODIES.len()]
     let bones = [BoneName { joint: b.joint.clone(), parent: b.parent } for b in template(NEUTRAL)]
-    std.json.encode(Catalogue { bodies: [b.clone() for b in BODIES], bones, motions: movements(), controls, rules: [r.id.clone() for r in posture_rules()] })
+    std.json.encode(Catalogue { bodies, bones, motions: movements(), rules: [r.id.clone() for r in posture_rules()] })
 }
 
 /// Reads a saved project into the editor. On any problem the open project stays as it was.
@@ -47,7 +47,7 @@ pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
     let fresh = Editor.new()
     fresh.doc.extended = project.extended == .Some(true)
     if project.body is .Some(name) {
-        let .Some(kind) = BODIES.find_index({ b => b == name }) else { fail .UnknownId { id: name.clone() } }
+        let .Some(kind) = BODIES.find_index({ b => b.0 == name }) else { fail .UnknownId { id: name.clone() } }
         let _ = fresh.choose_body(kind)
     }
     for v in project.angles {

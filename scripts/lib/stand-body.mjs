@@ -1,6 +1,7 @@
 // Sets the MakeHuman mesh on the floor in metres, with the joints it marks.
 import * as THREE from 'three'
 import { markers } from './body-names.mjs'
+import { meshOf } from './body-source.mjs'
 
 export const SKIN = 'body'
 const NEUTRAL_METRES = 1.76
@@ -8,14 +9,14 @@ const NEUTRAL_METRES = 1.76
 const HIP_BAND_METRES = 0.06
 const HIP_REACH_METRES = 0.3
 
-const vector = numbers => new THREE.Vector3(...numbers)
+export const vector = numbers => new THREE.Vector3(...numbers)
 const box = ({ points, groups }) => new THREE.Box3().setFromPoints(groups[SKIN].flat().map(i => vector(points[i])))
 
 /** The neutral mesh is made as tall as our neutral body. The other bodies keep that scale, and so their own height. */
-export const scaleOf = neutral => NEUTRAL_METRES / box(neutral).getSize(new THREE.Vector3()).y
+const metresPerUnit = NEUTRAL_METRES / box(await meshOf('neutral')).getSize(new THREE.Vector3()).y
 
 /** Where every point and joint is and how wide the hips are to one side, with the soles on the floor and the pelvis over the origin, and how tall it is. */
-export function placed(mesh, metresPerUnit) {
+export function placed(mesh) {
   const { min, max } = box(mesh)
   const start = new THREE.Vector3(0, min.y, mesh.middle(markers.Pelvis)[2])
   const metres = numbers => vector(numbers).sub(start).multiplyScalar(metresPerUnit)

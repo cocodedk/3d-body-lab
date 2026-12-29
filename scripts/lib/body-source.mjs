@@ -20,10 +20,10 @@ async function source({ url, sha256 }) {
   return bytes.toString()
 }
 
-/** The mesh of one body. The neutral one is the mesh as it comes. */
+/** The mesh of one body. The neutral one has no shape files: it is the mesh as it comes. */
 export async function meshOf(body) {
   const mesh = readMesh(await source(files.mesh))
-  reshape(mesh, await Promise.all((shapes[body] ?? []).map(source)))
+  reshape(mesh, await Promise.all(shapes[body].map(source)))
   return mesh
 }
 

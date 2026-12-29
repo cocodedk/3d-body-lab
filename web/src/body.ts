@@ -1,4 +1,5 @@
 // The surfaces of the bodies: a file each, fetched when its body is first needed and checked by the core.
+import type { BodyFacts } from './editor'
 import type { Wasm } from './wasm'
 
 /** Numbers in a row of `points`: place, four bones, their four shares. */
@@ -12,28 +13,30 @@ function openBody({ core, lend, read }: Wasm, kind: number, file: Uint8Array) {
   if (!sizes) throw Error('The core refused the body')
   const [points = 0, ...parts] = sizes
   const corners = parts.reduce((sum, count) => sum + count, 0)
-  return {
+  const copied = {
     points: lend(Float32Array, points * BODY_ROW, at => { core.studio_body_points(handle, at, points * BODY_ROW) }),
     /** Three for each triangle, one part after the other. */
     corners: lend(Uint32Array, corners, at => { core.studio_body_corners(handle, at, corners) }),
     /** How many corners the skin, the eyes and the suit have. */
     parts,
   }
+  core.studio_close_body(handle)
+  return copied
 }
 
-export function makeBodies(wasm: Wasm, names: string[]) {
+export function makeBodies(wasm: Wasm, all: BodyFacts[]) {
   const ready = new Map<number, ReturnType<typeof openBody>>()
   return {
     async load(kind: number) {
       if (ready.has(kind)) return
-      const answer = await fetch(`/bodies/${names[kind]}.bin`)
+      const answer = await fetch(`/bodies/${all[kind]!.id}.bin`)
       if (!answer.ok) throw Error(`The body did not load: ${answer.status}`)
       ready.set(kind, openBody(wasm, kind, new Uint8Array(await answer.arrayBuffer())))
     },
     /** A body that was loaded before. */
     get(kind: number) {
       const body = ready.get(kind)
-      if (!body) throw Error(`${names[kind]} is not loaded`)
+      if (!body) throw Error(`${all[kind]?.id} is not loaded`)
       return body
     },
   }

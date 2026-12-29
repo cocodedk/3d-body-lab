@@ -6,7 +6,7 @@ import { BODIES } from './words'
 
 export function makeBodyChoice(list: HTMLSelectElement, bodies: Bodies, session: Session, failed: () => void) {
   const { editor } = session
-  const names = editor.bodies
+  const names = editor.bodies.map(({ id }) => id)
   const chosen = () => names[editor.body()]!
   let wanted = editor.body()
 
