@@ -8,6 +8,7 @@
     "setup": "scripts/toolchain.sh install && scripts/install-hooks.sh",
     "core": "scripts/build-core.sh",
     "dev": "npm run core && vite web",
+    "body": "npm run core && node scripts/build-body.mjs",
     "build": "npm run core && tsc -p web && vite build web",
     "test": "scripts/check.sh"
   },

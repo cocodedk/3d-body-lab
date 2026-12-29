@@ -12,7 +12,7 @@ The core stores each joint from its parent. These places are worked out from the
 | Left sole | (0.09, 0, 0.05) | Middle of the left foot on the floor |
 | Right sole | (−0.09, 0, 0.05) | Middle of the right foot on the floor |
 | Left side marker | (0.19, 1.42, 0) | The left shoulder. A mirrored body puts it at −0.19 |
-| Front marker | (0.032, 1.66, 0.085) | The left eye. A body turned around puts it at −0.085 |
+| Front marker | (0.033, 1.625, 0.115) | The left eye. A body turned around puts it at −0.115 |
 | Metre scale | (0, 0, 0) to (0, 1, 0) | One metre from the floor. The top lies 0.04 m above the pelvis |
 
 ## Joints
@@ -26,7 +26,7 @@ The right side has the same Y and Z, with X negated.
 | Chest | (0, 1.24, −0.01) |
 | Neck | (0, 1.49, −0.02) |
 | Head | (0, 1.59, 0) |
-| Eye.L | (0.032, 1.66, 0.085) |
+| Eye.L | (0.033, 1.625, 0.115) |
 | Shoulder.L | (0.19, 1.42, 0) |
 | Elbow.L | (0.19, 1.12, 0) |
 | Wrist.L | (0.19, 0.82, 0) |
@@ -41,8 +41,8 @@ The right side has the same Y and Z, with X negated.
 | BigToe2.L | (0.068, 0.015, 0.15) |
 | Toe23.L | (0.086, 0.012, 0.16) |
 | Toe33.L | (0.102, 0.013, 0.147) |
-| Toe43.L | (0.116, 0.012, 0.132) |
-| Toe53.L | (0.128, 0.013, 0.112) |
+| Toe43.L | (0.116, 0.012, 0.138) |
+| Toe53.L | (0.128, 0.013, 0.126) |
 
 The last joint of each finger and toe stands for its whole chain: a slip in an earlier joint moves it too.
 
@@ -62,8 +62,25 @@ Each eye turns about the centre in the table above. `EyeFront` lies 12 mm straig
 
 ## Where the surface comes from
 
-The body starts from the MakeHuman base mesh, version hm08. Its owners released it as CC0 in September 2020, so it may be changed, shared and sold in any form without asking. The [manifest](../assets/body-source.json) records the exact file, its checksum, its owners and the terms.
+The body starts from the MakeHuman base mesh, version hm08, and its skin weights. Their owners released both as CC0, so they may be changed, shared and sold in any form without asking. The [manifest](../assets/body-source.json) records the exact files, their checksums, their owners and the terms.
 
 - **Why this one.** It is a single closed skin, exactly mirrored, with separate fingers and toes, eyelids and eyes, and it marks where the joints sit. Contact checks need a closed skin.
 - **What is not used.** MakeHuman's program code has another license (AGPL). None of it is copied, read or run here.
-- **What still has to be done.** The mesh must be brought to our size and joints, and its eye sockets and eyelids checked against turning eyes.
+
+## How the surface comes to stand on our joints
+
+`npm run body` makes `web/public/body.bin` from the two source files and the skeleton in the core. Run it after a change to the skeleton: the core refuses a body whose joints are not exactly where the skeleton has them.
+
+1. The mesh is scaled to 0.1059 m a unit, which makes it 1.76 m tall, and set on the floor with its pelvis over the origin.
+2. Each of our joints gets one transform. It takes the mesh's joint to ours, turns the bone to our direction and stretches it to our length. The arms come down from half raised, the legs come together, and the palms turn to the thighs.
+3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one.
+
+Some choices are ours:
+
+- The hips and thighs are made narrower, because our hip joints stand closer together. The hanging hands clear them.
+- The collarbones come down 35 mm at their outer ends. The mesh lifts its shoulders along with its arms.
+- The upper arm pulls only on skin near and beyond its joint, not as far in as the neck.
+- Hands and feet are as wide as their knuckles stand apart.
+- The eyes and the two outer toes of our skeleton moved to where this body has them.
+
+Still open: fitting the eyelids around turning eyes (M03) and the audit that freezes the point order (E18).

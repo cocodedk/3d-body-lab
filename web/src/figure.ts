@@ -1,8 +1,8 @@
 // Draws the body the core describes: skin on bones, the skeleton, and the arc and handle of the selected movement.
 import * as THREE from 'three'
-import type { Editor } from './editor'
+import { BODY_ROW, type Editor } from './editor'
 
-const COLOURS = { skin: 0xd8c3b0, bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
+const COLOURS = { skin: 0xd8c3b0, eye: 0xf4f2ec, bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
 const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
@@ -13,7 +13,8 @@ const matrixOf = (frame: number[], to = new THREE.Matrix4()) =>
 
 export function makeFigure(editor: Editor) {
   const group = new THREE.Group()
-  const material = new THREE.MeshStandardMaterial({ color: COLOURS.skin, roughness: 0.75 })
+  // In the order of the groups in `reshape`.
+  const materials = [new THREE.MeshStandardMaterial({ color: COLOURS.skin, roughness: 0.75 }), new THREE.MeshStandardMaterial({ color: COLOURS.eye, roughness: 0.3 })]
   const bones = editor.frames().map(() => {
     const bone = new THREE.Bone()
     // The core gives world frames, so three.js must not work them out again.
@@ -40,23 +41,22 @@ export function makeFigure(editor: Editor) {
 
   /** Rebuilds the skin. Needed after a change of shape, not after a bend. */
   function reshape() {
-    const { rows, rowLength, triangles } = editor.skin()
-    const table = new THREE.InterleavedBuffer(rows, rowLength)
-    const count = rows.length / rowLength
-    const four = (fill: (row: number) => number[]) =>
-      Array.from({ length: count }, (_, i) => [...fill(i * rowLength), 0, 0]).flat()
+    const table = new THREE.InterleavedBuffer(editor.bodyPoints(), BODY_ROW)
+    const column = (size: number, start: number) => new THREE.InterleavedBufferAttribute(table, size, start)
     const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', new THREE.InterleavedBufferAttribute(table, 3, 0))
-    geometry.setAttribute('normal', new THREE.InterleavedBufferAttribute(table, 3, 3))
-    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(four(at => [rows[at + 6]!, rows[at + 7]!]), 4))
-    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(four(at => [1 - rows[at + 8]!, rows[at + 8]!]), 4))
-    geometry.setIndex(new THREE.BufferAttribute(triangles, 1))
+    geometry.setAttribute('position', column(3, 0))
+    geometry.setAttribute('skinIndex', column(4, 3))
+    geometry.setAttribute('skinWeight', column(4, 7))
+    geometry.setIndex(new THREE.BufferAttribute(editor.corners, 1))
+    geometry.addGroup(0, editor.skinCorners, 0)
+    geometry.addGroup(editor.skinCorners, editor.corners.length - editor.skinCorners, 1)
+    geometry.computeVertexNormals()
     if (body) {
       group.remove(body)
       body.geometry.dispose()
       body.skeleton.dispose()
     }
-    body = new THREE.SkinnedMesh(geometry, material)
+    body = new THREE.SkinnedMesh(geometry, materials)
     body.frustumCulled = false
     const inverses = editor.frames(true).map(frame => matrixOf(frame).invert())
     body.bind(new THREE.Skeleton(bones, inverses), new THREE.Matrix4())

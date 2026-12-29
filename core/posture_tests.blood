@@ -49,20 +49,3 @@ test "a file with a pose that breaks a rule is refused, whatever the order of it
     assert (try opened.load(turn_only)).err() == .Some(.BrokenRule { id: "arm-turn.L" })
     assert opened.doc == e.doc
 }
-
-priv fn forearm_width(points: [Vec3], step: u64) -> f64 {
-    let ring = (SLEEVE_STEPS + 1 + step) * SLEEVE_SIDES
-    points[ring].minus(points[ring + SLEEVE_SIDES / 2]).length()
-}
-
-test "the forearm twists evenly and keeps its width" {
-    let e = Editor.new()
-    let still = posed_sleeves(e)
-    turn(mut e, "forearm-turn.L", 80.0)
-    let turned = posed_sleeves(e)
-    for step in 0..=SLEEVE_STEPS { assert forearm_width(turned, step) > 0.93 * forearm_width(still, step) }
-    let last = (2 * SLEEVE_STEPS + 1) * SLEEVE_SIDES
-    let wrist = place(e, "Wrist.L").at
-    let angle = degrees_between(turned[last].minus(wrist), still[last].minus(wrist), v3(0.0, 1.0, 0.0))
-    assert (angle - 80.0).abs() < HUNDREDTH_DEGREE
-}

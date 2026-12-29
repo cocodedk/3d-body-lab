@@ -105,6 +105,4 @@ pub fn Editor.open(mut e: Editor, move doc: Doc) {
     e.undone.clear()
 }
 
-pub fn Editor.skin(e: Editor) -> Skin { sleeves(bones(e.doc.shape)) }
-
 pub fn Editor.frames(e: Editor) -> Vec<Frame> { world_frames(bones(e.doc.shape), e.motions, e.doc.angles) }

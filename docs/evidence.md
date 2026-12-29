@@ -27,7 +27,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | B14 | Test `cancel restores the start and keeps redo; a new edit clears it` |
 | B08 | Tests `a saved project opens the same` and `a bad file is refused and the open project stays` |
 | B09 | Browser test `the studio starts and answers` reloads a 73 degree bend |
-| B10 | Test `the sleeve stays joined at the elbow while it bends` |
+| B10 | Test `the sleeve stays joined at the elbow while it bends`, until the real body replaced the sleeve (issue 13) |
 | B11 | Test `a longer forearm moves the wrist out and leaves the elbow` |
 | B12 | Same test, 100 rounds, under 0.1 mm. Frame times 2026-12-29 on the A08 machine at 1920 × 1060: median 33.3 ms under headless Chrome’s own cap, 0.1 ms with the cap off. Neither is a speed result; K01 needs a visible window |
 | L01 | core/contact/contact_tests.blood and drag_tests.blood: boxes with hand-worked results, an edge through an edge, and fast passes with clear ends |
@@ -54,7 +54,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | C07 | Test `a movement leaves its joint and everything it does not carry where they were`; in Chrome 159 the left elbow went to 130 while the right stayed at 40 |
 | C08 | core/end_cases_tests.blood: both shoulder movements reach both ends in the hand-worked direction on both sides |
 | C09 | core/posture_tests.blood: a level arm stops at 135 outward, a hanging one at 165; the upper arm turns only while it points forward; a refused pose changes nothing |
-| C10 | The index knuckle reaches -80 and +80 on both sides with the elbow fixed; test `the forearm twists evenly and keeps its width` |
+| C10 | The index knuckle reaches -80 and +80 on both sides with the elbow fixed; core/skin_tests.blood: the forearm twists evenly from elbow to wrist |
 | C11 | core/end_cases_tests.blood: radial takes the knuckle toward the thumb on both sides |
 | C12 | core/end_cases_tests.blood, both sides; the pelvis and the other leg keep their places |
 | C13 | core/combined_tests.blood: a level thigh stops at 35 outward, a standing leg at 65 and still turns 35 |
@@ -78,3 +78,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | M01 | core/eye_tests.blood: a 40 degree head turn carries both eye centres and lines of sight once, against numbers worked out from docs/body.md |
 | M02 | Locked in NASA only, labelled as chosen by Limb Studio in Extended, centres fixed, oval kept also when a file is opened. Seen in Chrome 159 |
 | E01 | assets/body-source.json: MakeHuman hm08, CC0, read from its own license file and header on 2026-12-29, checksum compared; closed, mirrored, one piece |
+| E16 | web/public/body.bin, made by scripts/build-body.mjs from the two files in assets/body-source.json: 13,380 skin points and two eyes; separate fingers and toes, eyelids and sockets, seen close up in Chrome |
+| E17 | docs/body.md says how each joint is carried over. The core refuses a body whose joints are more than 2 micrometres from the skeleton. Crown at 1.76 m, soles at 0, no hand or arm point inside hips or thighs |

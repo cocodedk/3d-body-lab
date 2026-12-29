@@ -2,7 +2,7 @@ import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
 import { dragHandle } from './drag'
 import { editTools } from './edit-tools'
-import { openEditor, type Editor } from './editor'
+import { openBody, openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
@@ -42,11 +42,17 @@ async function openSaved(editor: Editor) {
   }
 }
 
+async function loadBody() {
+  const answer = await fetch('/body.bin')
+  if (!answer.ok) throw Error(`The body did not load: ${answer.status}`)
+  return new Uint8Array(await answer.arrayBuffer())
+}
+
 async function start() {
   if (!document.createElement('canvas').getContext('webgl2')) return say(NO_WEBGL)
   const wasm = await loadWasm()
   const core = makeCore(wasm)
-  const editor = openEditor(wasm)
+  const editor = openEditor(wasm, openBody(wasm, await loadBody()))
   const { store, unreadable } = await openSaved(editor)
 
   const viewport = makeViewport(element<HTMLCanvasElement>('#view'), core)

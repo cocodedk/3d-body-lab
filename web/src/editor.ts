@@ -16,10 +16,10 @@ export interface Control { id: string; joint: string; low: number; high: number;
 export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose' | 'locked'; rule?: string }
 
 const FRAME_VALUES = 7
-const POINT_VALUES = 9
 const APPLIED_VALUES = 3
 const POSE_STOP = 2
 const LOCKED_STOP = 3
+export const BODY_ROW = 11
 
 function applied(numbers: number[] | null, rules: string[]): Applied | null {
   if (!numbers) return null
@@ -29,7 +29,18 @@ function applied(numbers: number[] | null, rules: string[]): Applied | null {
   return { value, stop: stop < 0 ? 'low' : stop > 0 ? 'high' : 'free' }
 }
 
-export function openEditor({ core, lend, read, readText }: Wasm) {
+/** Hands the body's surface to the core, which checks it. */
+export function openBody({ core, lend, read }: Wasm, file: Uint8Array) {
+  let handle = 0n
+  lend(Uint8Array, file.length, at => { handle = core.studio_open_body(at, file.length) }, file)
+  const sizes = handle && read(3, (out, count) => core.studio_body_sizes(handle, out, count))
+  if (!sizes) throw Error('The core refused the body')
+  const [points = 0, skinCorners = 0, eyeCorners = 0] = sizes
+  const count = skinCorners + eyeCorners
+  return { handle, points, skinCorners, corners: lend(Uint32Array, count, at => { core.studio_body_corners(handle, at, count) }) }
+}
+
+export function openEditor({ core, lend, read, readText }: Wasm, body: ReturnType<typeof openBody>) {
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
   const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bones: Bone[]; motions: Motion[]; controls: Control[]; rules: string[] }
@@ -78,14 +89,10 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     arc(motion: number, radius: number, steps: number) {
       return read((steps + 2) * 3, (out, count) => core.studio_arc(handle, motion, radius, out, count)) ?? []
     },
-    skin() {
-      const [points = 0, corners = 0] = read(2, (out, count) => core.studio_skin_size(handle, out, count)) ?? []
-      let triangles = new Uint32Array()
-      const rows = lend(Float32Array, points * POINT_VALUES, address => {
-        triangles = lend(Uint32Array, corners, to => core.studio_skin(handle, address, points * POINT_VALUES, to, corners))
-      })
-      return { rows, rowLength: POINT_VALUES, triangles }
-    },
+    /** The skin's points for the current shape: place, four bones and their shares, `BODY_ROW` numbers each. */
+    bodyPoints: () => lend(Float32Array, body.points * BODY_ROW, at => { core.studio_body_points(handle, body.handle, at, body.points * BODY_ROW) }),
+    corners: body.corners,
+    skinCorners: body.skinCorners,
     save: () => readText((out, bytes) => core.studio_save(handle, out, bytes)),
     /** False when the text is not a project this version can open; the open project then stays. */
     load(text: string) {
