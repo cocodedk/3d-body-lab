@@ -2,8 +2,11 @@
 import * as THREE from 'three'
 import { follows, SIDES } from './body-names.mjs'
 import { carriers } from './fit-body.mjs'
+import { EYE_PARTS, globe } from './globe.mjs'
 import { placed, SKIN, vector } from './stand-body.mjs'
+import { stitch } from './stitch.mjs'
 import { dress, plain } from './suit.mjs'
+import { untangle } from './untangle.mjs'
 
 const MOST_JOINTS = 4
 const WHOLE = 255 // The shares of a point are whole numbers that add up to exactly this.
@@ -75,10 +78,13 @@ function rounded(own) {
 }
 
 const fill = list => [...list, ...Array(MOST_JOINTS - list.length).fill(0)]
-const split = faces => faces.flatMap(([a, b, c, d]) => [a, b, c, a, c, d])
+const split = faces => faces.flatMap(([a, b, c, d]) => [[a, b, c], [a, c, d]])
 
-/** The surface of one body on its own joints. With `suited`, it wears the suit and has no skin under it. */
-export function makeBody({ mesh, weights, joints, suited }) {
+/**
+ * The surface of one body on its own joints. With a `pattern`, it wears the suit and has no skin under it. The pattern is
+ * the mesh the suit is cut and stitched on: bodies that share one also share the order of their triangles.
+ */
+export function makeBody({ mesh, weights, joints, pattern }) {
   const numbers = new Map(joints.map(({ joint }, i) => [joint, i]))
   const ours = Object.fromEntries(joints.map(({ joint, place }) => [joint, vector(place)]))
   const { at, joints: theirs, crown } = placed(mesh)
@@ -99,14 +105,22 @@ export function makeBody({ mesh, weights, joints, suited }) {
       place: place.toArray(), bones: fill(pulls.map(([joint]) => numbers.get(joint))), weights: fill(pulls.map(([, share]) => share)),
     }) - 1)
   }
-  const cover = suited ? dress(mesh, point => following.get(point)) : { skin: mesh.groups[SKIN], suit: [] }
-  const [skin, suit] = [split(cover.skin), split(cover.suit)]
-  for (const point of [...new Set([...skin, ...suit])].toSorted((a, b) => a - b)) add(point, following.get(point))
-  if (suited) plain(cover.suit, point => points[places.get(point)].place, point => following.get(point))
-  const eyes = SIDES.flatMap(side => {
-    const corners = split(mesh.groups[`helper-${side.toLowerCase()}-eye`])
-    for (const point of new Set(corners)) add(point, new Map([[`Eye.${side}`, 1]]))
-    return corners
-  })
-  return { points, parts: [skin, eyes, suit].map(corners => corners.map(i => places.get(i))) }
+  const cover = pattern ? dress(pattern, point => following.get(point)) : { skin: mesh.groups[SKIN], suit: [], seams: [] }
+  const triangles = [cover.skin, cover.suit].map(split)
+  for (const point of [...new Set(triangles.flat(2))].toSorted((a, b) => a - b)) add(point, following.get(point))
+  const placeOf = point => points[places.get(point)].place
+  if (pattern) plain(cover.suit, placeOf, point => following.get(point))
+  for (const [edge, cut] of cover.seams) triangles[0].push(...stitch(edge, cut, point => pattern.points[point]))
+  const [skin, suit] = triangles.map(part => part.map(triangle => triangle.map(point => places.get(point))))
+  untangle(points.map(({ place }) => place), [...skin, ...suit], [...places.keys()].map(point => mesh.points[point]))
+
+  const eyes = Object.fromEntries(EYE_PARTS.map(part => [part, []]))
+  for (const side of SIDES) {
+    const eye = ours[`Eye.${side}`]
+    const { points: ball, parts } = globe(eye.toArray(), ours[`EyeFront.${side}`].distanceTo(eye))
+    const first = points.length
+    for (const place of ball) points.push({ place, bones: fill([numbers.get(`Eye.${side}`)]), weights: fill([WHOLE]) })
+    for (const part of EYE_PARTS) eyes[part].push(...parts[part].map(triangle => triangle.map(point => first + point)))
+  }
+  return { points, parts: [skin, ...EYE_PARTS.map(part => eyes[part]), suit] }
 }

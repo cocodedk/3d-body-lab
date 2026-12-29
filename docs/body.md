@@ -58,7 +58,7 @@ The torso turns at `Spine` and `Chest`, the neck at `Neck` and `Head`. Each join
 
 Each finger and toe ends in a point named after it, such as `IndexTip`. It lies beyond the last joint by 80% of the bone before it. That is a choice of this studio.
 
-Each eye turns about the centre in the table above. `EyeFront` lies 12 mm straight ahead of it, so the skeleton shows where the eye looks.
+Each eye turns about the centre in the table above. `EyeFront` lies straight ahead of it, on the surface of the eyeball, so the skeleton shows where the eye looks.
 
 ## Where the surface comes from
 
@@ -99,4 +99,29 @@ Some choices are ours:
 - **Changing body.** The pose stays. A changed forearm keeps its share of the new body's length. It is one undo step, and the project remembers it.
 - **Limits.** NASA measured adults. The same limits hold for the children, and the page says that they are only a guide there.
 
-Still open: fitting the eyelids around turning eyes (M03) and the audit that freezes the point order (E18).
+## The eyes
+
+MakeHuman's eyeballs are 15 to 17 mm in radius and stick through the eyelids. Each body has a round eyeball of our own instead, with a white, an iris and a pupil, in the middle of the socket.
+
+- **Size.** 12 mm in radius for the neutral body and the man, 11 mm for the woman, the girl and the boy. These are the largest whole millimetres that stay at least 0.3 mm clear of every lid and socket.
+- **Turning.** A ball that turns about its own centre fills the same space all the time. So what is clear at rest is clear at every angle, and the range of the eyes did not have to shrink.
+- **Lids.** They do not follow the eye. Looking far down shows the white above the iris.
+
+## The frozen version
+
+`npm run body` ends with an audit of each body and stops at the first flaw. It asks for:
+
+- no holes: every edge is shared by exactly two triangles, also where the suit meets the skin of the neck and hands
+- no triangle without area, and none that goes through another
+- both eyes at least 0.3 mm clear of the lids and sockets
+
+Where the fit pressed skin through skin, such as a small toe into the next one, the points were pushed apart again.
+
+Shapes and corrections are stored by point number, so the order of the points and triangles is frozen. [body-order.json](../assets/body-order.json) holds its SHA-256 for each body, and the build refuses another order. The neutral body, the woman and the man share one order, and so do the girl and the boy, whose suits are cut on the same mesh.
+
+Known exceptions:
+
+- The woman's toes differ from left to right by up to 0.4 mm.
+- There are no texture coordinates, because nothing uses a texture yet.
+
+![Front, side, back, hand and foot of the neutral body](views/neutral.webp)

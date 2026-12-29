@@ -4,19 +4,22 @@ namespace limb
 @derive(Eq, Show)
 pub struct SkinPoint { pub at: Vec3, pub bones: [u64; 4], pub shares: [f64; 4] }
 
-/// The body's surface: triangles over one list of points. `parts` counts the corners of the skin, the two eyes and the
-/// suit, which follow each other in that order. A body without a suit has none of the last.
+pub const BODY_PARTS: u64 = 5
+
+/// The body's surface: triangles over one list of points. `parts` counts the corners of the skin, the
+/// white, the iris and the pupil of both eyes, and the suit, which follow each other in that order. A body without a
+/// suit has none of the last.
 @derive(Eq, Show)
-pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: [u64; 3] }
+pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64> }
 
 @derive(Copy, Eq, Show)
 pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 } }
 
-// The file, all little-endian: six u32 (magic, bones, points, then the corners of each part), the place of every bone, the
+// The file, all little-endian: eight u32 (magic, bones, points, then the corners of each part), the place of every bone, the
 // points (a place, four u8 bone numbers, four u8 shares), then every corner as u16. A place is three i32 in micrometres.
 // scripts/build-body.mjs writes it.
 priv const BODY_MAGIC: u32 = 0x59444F42
-priv const HEAD_BYTES: u64 = 24
+priv const HEAD_BYTES: u64 = 32
 priv const PLACE_BYTES: u64 = 12
 priv const POINT_BYTES: u64 = 20
 priv const CORNER_BYTES: u64 = 2
@@ -33,8 +36,12 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
     let r = std.bytes.Reader.new(bytes)
     if next_u32(mut r)? != BODY_MAGIC.to_u64() { fail .NotABody }
     let (bones, points) = (next_u32(mut r)?, next_u32(mut r)?)
-    let parts = [next_u32(mut r)?, next_u32(mut r)?, next_u32(mut r)?]
-    let corners = parts[0] + parts[1] + parts[2]
+    let parts: Vec<u64> = []
+    let corners: u64 = 0
+    for i in 0..BODY_PARTS {
+        parts.push(next_u32(mut r)?)
+        corners += parts[i]
+    }
     if bytes.len() != HEAD_BYTES + bones * PLACE_BYTES + points * POINT_BYTES + corners * CORNER_BYTES { fail .WrongLength }
     let rest = world_frames(template(kind), [], [])
     if bones != rest.len() || parts.any({ count => count % 3 != 0 }) { fail .WrongLength }

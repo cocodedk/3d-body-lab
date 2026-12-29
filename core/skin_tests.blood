@@ -12,7 +12,7 @@ priv fn push_place(mut out: Vec<u8>, at: Vec3) {
 priv fn small_body(moved: Vec3, shares: [u8; 4], bone: u64, corner: u8) -> Vec<u8> {
     let out: Vec<u8> = []
     let rest = world_frames(template(NEUTRAL), [], [])
-    let head: Vec<u64> = [0x59444F42, rest.len(), 4, 3, 3, 0]
+    let head: Vec<u64> = [0x59444F42, rest.len(), 4, 3, 3, 0, 0, 0]
     for n in head { out.push_u32_le(n.to_u32()) }
     for i in 0..rest.len() { push_place(mut out, if i == 0 { rest[i].at.plus(moved) } else { rest[i].at }) }
     let (elbow, middle, end) = (number("Elbow.L"), number("ForearmMiddle.L"), number("ForearmEnd.L"))
@@ -35,7 +35,7 @@ priv fn good_body() -> Vec<u8> { small_body(STILL, [128, 127, 0, 0], 0, 3) }
 
 test "a sound body is read, and a damaged one is refused with the place that is wrong" {
     let body = read_body(NEUTRAL, good_body())?
-    assert body.points.len() == 4 && body.corners == [0, 1, 2, 1, 2, 3] && body.parts == [3, 3, 0]
+    assert body.points.len() == 4 && body.corners == [0, 1, 2, 1, 2, 3] && body.parts == [3, 3, 0, 0, 0]
     assert (body.points[3].shares[0] - 128.0 / 255.0).abs() < 0.000001 && near(body.points[3].at, v3(0.23, 0.895, 0.0))
     let bones = template(NEUTRAL).len()
     let bad: Vec<(Vec<u8>, BadBody)> = [

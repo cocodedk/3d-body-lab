@@ -79,12 +79,13 @@ pub fn template(kind: u64) -> Vec<Bone> {
     }
     // The front of each eye, so the skeleton shows where it looks.
     for side in SIDES {
-        bones.push(own_bone("EyeFront$side", .Some(numbers.get("Eye$side") ?? 0), v3(0.0, 0.0, EYE_RADIUS_METRES)))
+        bones.push(own_bone("EyeFront$side", .Some(numbers.get("Eye$side") ?? 0), v3(0.0, 0.0, EYE_RADIUS_METRES[kind])))
     }
     bones
 }
 
-priv const EYE_RADIUS_METRES: f64 = 0.012
+/// A ball this size fits each body's sockets around the fixed centre of its eye.
+priv const EYE_RADIUS_METRES: [f64; 5] = [0.012, 0.011, 0.012, 0.011, 0.011]
 /// A tip lies this share of the bone before it beyond the last joint.
 priv const TIP_SHARE: f64 = 0.8
 priv const DIGIT_ENDS: [(str, str); 10] = [

@@ -1,6 +1,6 @@
 namespace bridge
 
-priv const BODY_SIZES: u64 = 4
+priv const BODY_SIZES: u64 = 1 + limb.BODY_PARTS
 
 /// Opens the surface of one of the bodies and returns its handle, 0 when the core refuses the file or has no room.
 @export("studio_open_body")
@@ -16,16 +16,17 @@ pub fn open_body(kind: u32, bytes: [u8]) -> u64 {
 @export("studio_close_body")
 pub fn close_body(body: u64) { let _ = std.hot.try_box_drop<limb.Body>(body) }
 
-/// Writes how many points the body has, then how many corners its skin, its eyes and its suit have.
+/// Writes how many points the body has, then how many corners each of its parts has.
 @export("studio_body_sizes")
 pub fn body_sizes(body: u64, mut out: [f64]) -> i32 {
     if out.len() != BODY_SIZES { return BAD_REQUEST }
-    let .Some(sizes) = std.hot.try_with_box<limb.Body, [u64; 4]>(body) { b => [b.points.len(), b.parts[0], b.parts[1], b.parts[2]] } else { return NO_PROJECT }
-    for i in 0..BODY_SIZES { out[i] = sizes[i].to_f64() }
+    let .Some((points, parts)) = std.hot.try_with_box<limb.Body, (u64, Vec<u64>)>(body) { b => (b.points.len(), b.parts.clone()) } else { return NO_PROJECT }
+    out[0] = points.to_f64()
+    for i in 0..limb.BODY_PARTS { out[1 + i] = parts[i].to_f64() }
     OK
 }
 
-/// Writes the triangle corners: those of the skin, the eyes, then the suit.
+/// Writes the triangle corners: one part after the other.
 @export("studio_body_corners")
 pub fn body_corners(body: u64, mut out: [u32]) -> i32 {
     let .Some(corners) = std.hot.try_with_box<limb.Body, Vec<u32>>(body) { b => b.corners.clone() } else { return NO_PROJECT }
