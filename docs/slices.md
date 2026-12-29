@@ -113,7 +113,7 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ L06 | L12 E03 | Refit bounds and test the complete posed mesh | Compare with exhaustive small-mesh checks. Every finger, toe and moving region is included |
 | ☑ L07 | L06 | Gate rendering and history on verified motion | A delayed or failed check cannot publish a stale frame, undo entry or save |
 | ☑ L08 | L07 E15 | Compare the corrected render surface with collision geometry | Shape extremes and corrective peaks pass the surface cases in [contact tests](verification.md#contact-tests) |
-| ☐ L09 | L08 F08 | Check target drags, pins and shape changes together | Stop at the first obstruction. No alternate route, unrequested joint edit or silent release |
+| ☑ L09 | L08 F08 | Check target drags, pins and shape changes together | Stop at the first obstruction. No alternate route, unrequested joint edit or silent release |
 | ☐ L10 | L09 G09 | Gate project load, recovery and migration | An intersecting saved pose cannot replace an open project |
 | ☐ L11 | L10 H16 H11 | Inspect decoded rigged and baked outputs | A safe source whose exported surface penetrates cannot be downloaded as a character |
 

@@ -112,3 +112,4 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | F07 | On the page on 2026-12-29: both hands and both feet by typed place, arrow key and pointer, each moving only its own limb, in all five bodies |
 | F08 | core/keep_tests.blood: kept hands and a foot hold within 5 mm through torso turns, changed lengths and another body; a drag stops with the arm straight. On the page on 2026-12-29 in all five bodies |
 | F14 | core/keep_tests.blood: a released hand and its bend are one step and the other ends stay kept; a blocked bend after the release keeps every end. On the page on 2026-12-29: typed, dragged, mirrored, ranges, Cancel and undo |
+| L09 | core/combined_contact_tests.blood: a led hand stops in front of a plate and does not go around; with a kept hand a leaning torso and a wider chest stop at the first touch, the hand stays kept and no other movement changes |
