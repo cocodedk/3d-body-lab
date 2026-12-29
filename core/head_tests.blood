@@ -1,0 +1,43 @@
+namespace limb
+
+// Parts of the head that turn with a finger in the way. The arm hangs, but the block on its fingertip stands beside the face.
+
+priv fn face_and_finger(on_face: str, face: (Vec3, Vec3), finger: (Vec3, Vec3)) -> Editor {
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
+    add_box(mut body, on_face, face.0, face.1)
+    add_box(mut body, "Index3.L", finger.0, finger.1)
+    let e = extended()
+    e.wear(NEUTRAL, body)
+    e
+}
+
+test "a larger head stops its nose at a finger that the head as it was passes" {
+    // The tip of the nose is 17 cm in front of the neck, and 19 cm when the head is 15% larger. The finger is 18.5 cm away.
+    let e = face_and_finger("Head", (v3(-0.005, 1.595, 0.13), v3(0.005, 1.605, 0.15)), (v3(0.118, 1.55, 0.122), v3(0.126, 1.66, 0.13)))
+    let turned = e.movement("neck-turn") ?? 0
+    turn(mut e, "neck-turn", 72.0)
+    assert e.doc.angles[turned] == 72.0
+    turn(mut e, "neck-turn", 0.0)
+    let size = e.control("head-size") ?? 0
+    let _ = e.reshape(size, e.controls()[size].high, false)
+    let before = e.doc.clone()
+    // At 72 degrees the nose is clear of the finger again, but the way there is not.
+    let .Some(typed) = e.bend(turned, 72.0, false) else { assert false; return }
+    assert typed.value == 0.0 && e.doc == before
+    e.begin()
+    let .Some(dragged) = e.bend(turned, 72.0, false) else { assert false; return }
+    assert touches(dragged.stop) && dragged.value > 25.0 && dragged.value < 45.0
+    e.cancel()
+    e.doc.angles[turned] = 72.0
+    assert e.clash().is_none()
+}
+
+test "an eye stops at a finger beside it, and its centre stays where it is" {
+    let e = face_and_finger("Eye.L", (v3(0.031, 1.623, 0.125), v3(0.035, 1.627, 0.127)), (v3(0.038, 1.6, 0.115), v3(0.042, 1.65, 0.135)))
+    let centre = place(e, "Eye.L").at
+    e.begin()
+    let .Some(out) = e.bend(e.movement("eye-side.L") ?? 0, 35.0, false) else { assert false; return }
+    assert touches(out.stop) && out.value > 5.0 && out.value < 30.0 && place(e, "Eye.L").at == centre
+    let .Some(back) = e.bend(e.movement("eye-side.L") ?? 0, -35.0, false) else { assert false; return }
+    assert back.stop == .Free && back.value == -35.0
+}
