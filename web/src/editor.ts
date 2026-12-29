@@ -105,6 +105,8 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     /** Where a pointer takes the point it drags. */
     dragPoint: (ray: number[], through: number[]) =>
       ask([ray, through], PLACE_VALUES, ([from = 0, held = 0], out, count) => core.studio_drag_point(from, RAY_VALUES, held, PLACE_VALUES, out, count)),
+    /** Takes every movement back to zero and lets go of what is kept. The measurements stay. */
+    resetPose: () => stopped(read(STOP_VALUES, (out, count) => core.studio_reset_pose(handle, out, count))!, catalogue),
     /** Gives each side the pose of the other. `shortened` are the movements that go less far to the other side. */
     mirror() {
       const [code = 0, first = 0, second = 0, count = 0, ...motions] = read(STOP_VALUES + 1 + catalogue.motions.length, (out, room) => core.studio_mirror(handle, out, room))!

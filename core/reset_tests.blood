@@ -1,0 +1,57 @@
+namespace limb
+
+test "resetting the pose keeps the shape, lets go of every end and is one step to undo" {
+    let e = keeping(["Wrist.L", "Ankle.L"])
+    let c = e.control("torso-length") ?? 0
+    let _ = e.reshape(c, e.controls()[c].low, false)
+    let before = e.doc.clone()
+    assert e.reset_pose() == .Free
+    assert e.doc.angles.all({ degrees => degrees == 0.0 }) && e.doc.kept.all({ place => place.is_none() })
+    assert e.doc.shape == before.shape && e.doc.extended == before.extended && e.doc.lift == before.lift
+    assert e.undo() && e.doc == before && e.redo() && e.reset_pose() == .Free
+    // The second reset changed nothing, so it is no step of its own.
+    assert e.undo() && e.doc == before
+}
+
+test "when parts would touch in the reset pose, nothing changes and every end stays kept" {
+    let e = Editor.new()
+    turn(mut e, "elbow-bend.L", 90.0)
+    assert e.keep("Wrist.L", true) == .Some(.Free)
+    // With the arm hanging, the block on the wrist would stand in this one.
+    let body = Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [] }
+    add_box(mut body, "Wrist.L", v3(0.18, 0.81, -0.01), v3(0.2, 0.83, 0.01))
+    add_box(mut body, "Chest", v3(0.185, 0.7, -0.005), v3(0.195, 0.9, 0.005))
+    e.wear(NEUTRAL, body)
+    let before = e.doc.clone()
+    let blocked = match e.reset_pose() { .Blocked { .. } => true, _ => false }
+    assert blocked && e.doc == before && e.doc.kept[0].is_some()
+}
+
+test "each undo takes back one linked, kept, mirrored, reshaped or released change, and redo brings each back" {
+    let e = extended()
+    let states: Vec<Doc> = [e.doc.clone()]
+    let _ = e.bend(e.movement("elbow-bend.L") ?? 0, 70.0, true)
+    states.push(e.doc.clone())
+    turn(mut e, "shoulder-side.R", 30.0)
+    states.push(e.doc.clone())
+    let _ = e.mirror()
+    states.push(e.doc.clone())
+    let _ = e.keep("Wrist.L", true)
+    states.push(e.doc.clone())
+    // The kept arm bends along with the longer one, in the same step.
+    let c = e.control("upper-arm-length.L") ?? 0
+    let _ = e.reshape(c, e.controls()[c].high, true)
+    states.push(e.doc.clone())
+    turn(mut e, "torso-turn", 10.0)
+    states.push(e.doc.clone())
+    assert release_and_bend(mut e, "Wrist.L", "elbow-bend.L", 20.0) == .Free
+    states.push(e.doc.clone())
+    let _ = e.choose_body(1)
+    states.push(e.doc.clone())
+    for i in 1..states.len() { assert states[i] != states[i - 1] }
+    for back in 1..states.len() { assert e.undo() && e.doc == states[states.len() - 1 - back] }
+    // What is left is the choice of Extended at the start.
+    assert e.undo() && !e.doc.extended && !e.can_undo() && e.redo()
+    for i in 1..states.len() { assert e.redo() && e.doc == states[i] }
+    assert !e.can_redo()
+}

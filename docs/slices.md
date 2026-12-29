@@ -159,8 +159,8 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 | ☑ F14 | F08 | Resolve manual edits on [pinned chains](studio.md#pinned-limbs) | Release and apply affects only named pins. Cancel and invalid edits preserve every pin |
 | ☑ F09 | L09 F14 | Explain a stop beside the active control | Name both touching parts, distinguish limits from pins and contact, and offer a hint without changing the pose |
 | ☑ F15 | F09 | Test reachability of controls at desktop widths and zoom | [Control checks](verification.md#control-checks) pass for keyboard, pointer, focus and visibility |
-| ☐ F11 | F15 | Validate history across linked edits | One undo restores pinned, mirrored and profile edits individually |
-| ☐ F12 | F11 | Reset complete pose | A clear reset removes pins, keeps shape and reverses in one undo. A blocked reset preserves every pin |
+| ☑ F11 | F15 | Validate history across linked edits | One undo restores pinned, mirrored and profile edits individually |
+| ☑ F12 | F11 | Reset complete pose | A clear reset removes pins, keeps shape and reverses in one undo. A blocked reset preserves every pin |
 
 ## M Eye movement
 

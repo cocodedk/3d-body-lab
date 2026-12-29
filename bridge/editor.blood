@@ -117,6 +117,13 @@ pub fn mirror(handle: u64, mut out: [f64]) -> i32 {
     OK
 }
 
+/// Takes every movement back to zero and lets go of what is kept. Writes what stopped that.
+@export("studio_reset_pose")
+pub fn reset_pose(handle: u64, mut out: [f64]) -> i32 {
+    let stop = std.hot.try_with_box_mut<limb.Editor, limb.Stop>(handle) { mut e => e.reset_pose() } ?? return NO_PROJECT
+    done(.Some(write_stop(stop, mut out)))
+}
+
 /// The place of the open project's body in the catalogue, -1 when the handle is unknown.
 @export("studio_body")
 pub fn body(handle: u64) -> i32 { std.hot.try_with_box<limb.Editor, i32>(handle) { e => e.doc.kind.to_i32() } ?? -1 }

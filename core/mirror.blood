@@ -22,3 +22,12 @@ pub fn Editor.mirror(mut e: Editor) -> Mirrored {
     let stop = e.reach(move to, false)
     Mirrored { stop, shortened }
 }
+
+/// Takes every movement back to zero and lets go of every kept end. The rest of the project stays. Like a mirrored pose it is a
+/// new pose and no movement, and all or nothing.
+pub fn Editor.reset_pose(mut e: Editor) -> Stop {
+    let to = e.doc.clone()
+    to.angles = [0.0 for _m in e.motions]
+    to.kept = [.None for _e in ENDS]
+    e.reach(move to, false)
+}
