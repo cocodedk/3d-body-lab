@@ -121,7 +121,7 @@ Start with two moving triangles and a synthetic fingertip after B04. Prove the [
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ E01 | D09 P05 | Select original creation or a licensed asset and document rights | Manifest permits intended redistribution |
+| ☑ E01 | D09 P05 | Select original creation or a licensed asset and document rights | Manifest permits intended redistribution |
 | ☐ E16 | E01 | Create or acquire the neutral mesh under E01 terms | Reusable mesh has distinct digits, eyelids and socket cavities |
 | ☐ E17 | E16 | Align mesh and mark landmarks | Matching joint centres, metre scale and bind-to-zero transform recorded |
 | ☐ E18 | E17 M03 | Audit topology and freeze template | Steps 1–3 of the [base body workflow](studio.md#base-body-workflow) pass with indexed mesh hash and reference views |
@@ -168,8 +168,8 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ M01 | A11 C03 | Define anatomical left and right eye frames | Rotating the head transforms each optical axis and pivot once |
-| ☐ M02 | M01 D08 | Register supplemental eye limits | Strict mode stays locked. Enabling gaze uses labelled bounds and zero translation |
+| ☑ M01 | A11 C03 | Define anatomical left and right eye frames | Rotating the head transforms each optical axis and pivot once |
+| ☑ M02 | M01 D08 | Register supplemental eye limits | Strict mode stays locked. Enabling gaze uses labelled bounds and zero translation |
 | ☐ M03 | M02 E17 L03 | Fit both globes to the neutral head | Socket cavities and lid surfaces pass the static check with both pivots fixed |
 | ☐ M04 | M03 L08 | Test swept rotations on the shaped head | Stop before any penetration including contact with a finger |
 | ☐ M05 | M04 F13 | Start in Together and add Reset gaze | Direct edits rotate both eyes. Reset and undo preserve the body |

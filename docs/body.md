@@ -54,6 +54,16 @@ Each forearm has two extra bones, `ForearmMiddle` halfway and `ForearmEnd` at th
 
 The torso turns at `Spine` and `Chest`, the neck at `Neck` and `Head`. Each joint takes half of the whole turn, about the same line, so the chest and the head end up at exactly the angle the artist set.
 
-## Finger and toe tips
+## Finger, toe and eye ends
 
 Each finger and toe ends in a point named after it, such as `IndexTip`. It lies beyond the last joint by 80% of the bone before it. That is a choice of this studio.
+
+Each eye turns about the centre in the table above. `EyeFront` lies 12 mm straight ahead of it, so the skeleton shows where the eye looks.
+
+## Where the surface comes from
+
+The body starts from the MakeHuman base mesh, version hm08. Its owners released it as CC0 in September 2020, so it may be changed, shared and sold in any form without asking. The [manifest](../assets/body-source.json) records the exact file, its checksum, its owners and the terms.
+
+- **Why this one.** It is a single closed skin, exactly mirrored, with separate fingers and toes, eyelids and eyes, and it marks where the joints sit. Contact checks need a closed skin.
+- **What is not used.** MakeHuman's program code has another license (AGPL). None of it is copied, read or run here.
+- **What still has to be done.** The mesh must be brought to our size and joints, and its eye sockets and eyelids checked against turning eyes.

@@ -6,6 +6,7 @@ priv const POSE_DEGREES: f64 = 10.0
 priv const SLACK_DEGREES: f64 = 0.000001
 /// A limb is swung by its first two turns; a later one only twists it.
 priv const SWINGS: u64 = 2
+priv const SLACK_SHARE: f64 = 0.00000001
 priv const HANGING: Vec3 = Vec3 { x: 0.0, y: -1.0, z: 0.0 }
 
 @derive(Eq, Show)
@@ -14,10 +15,12 @@ pub enum Condition {
     Level { inward: f64, outward: f64 }
     /// This movement may leave zero only while the limb points straight ahead.
     OnlyAhead { motion: str }
+    /// The joint's movements together stay inside an oval through the ends of their ranges.
+    Oval
 }
 
-/// A measurement NASA took in one set pose. It limits what the other movements of the joint add up to, and gives no
-/// extra range of its own.
+/// A limit on what the movements of one joint add up to. It gives no extra range of its own. NASA took most of them in
+/// one set pose; the page is 0 for a rule of this studio.
 @derive(Eq, Show)
 pub struct PostureRule { pub id: str, pub joint: str, pub condition: Condition, pub page: u64 }
 
@@ -27,6 +30,7 @@ pub fn posture_rules() -> Vec<PostureRule> {
         all.push(PostureRule { id: "level-arm$side", joint: "Shoulder$side", condition: .Level { inward: 45.0, outward: 135.0 }, page: 342 })
         all.push(PostureRule { id: "arm-turn$side", joint: "Shoulder$side", condition: .OnlyAhead { motion: "shoulder-turn$side" }, page: 342 })
         all.push(PostureRule { id: "level-thigh$side", joint: "Hip$side", condition: .Level { inward: 30.0, outward: 35.0 }, page: 344 })
+        all.push(PostureRule { id: "eye-oval$side", joint: "Eye$side", condition: .Oval, page: NO_PAGE })
     }
     all
 }
@@ -48,6 +52,16 @@ priv fn PostureRule.allows(r: PostureRule, motions: [Motion], angles: [f64]) -> 
         .OnlyAhead { motion } => {
             let at = motions.find_index({ m => m.id == motion }) ?? return true
             angles[at] == 0.0 || arc_degrees(flat(limb.x, limb.y), limb.z) <= POSE_DEGREES
+        }
+        .Oval => {
+            let used = 0.0
+            for i in 0..motions.len() {
+                let m = motions[i]
+                if m.joint != r.joint { continue }
+                let share = angles[i] / (if angles[i] < 0.0 { m.low.degrees } else { m.high.degrees })
+                used = used + share * share
+            }
+            used <= 1.0 + SLACK_SHARE
         }
     }
 }

@@ -1,0 +1,45 @@
+namespace limb
+
+priv fn looking(e: Editor, side: str) -> Vec3 {
+    place(e, "EyeFront$side").at.minus(place(e, "Eye$side").at).times(1.0 / 0.012)
+}
+
+priv fn yawed(degrees: f64) -> Vec3 {
+    let r = degrees * std.f64.PI / 180.0
+    v3(r.sin(), 0.0, r.cos())
+}
+
+test "a turned head carries each eye and its line of sight once" {
+    let e = Editor.new()
+    assert e.choose_ranges(true)
+    turn(mut e, "neck-turn", 40.0)
+    // The neck takes 20 degrees and the head 20 more, all toward +X.
+    let head = v3(0.0, 1.49, -0.02).plus(yawed(20.0).times(0.02)).plus(v3(0.0, 0.1, 0.0))
+    let eyes: Vec<(str, f64)> = [(".L", 0.032), (".R", -0.032)]
+    for (side, x) in eyes {
+        let across = v3(yawed(40.0).z, 0.0, 0.0 - yawed(40.0).x).times(x)
+        let pivot = head.plus(across).plus(yawed(40.0).times(0.085)).plus(v3(0.0, 0.07, 0.0))
+        assert near(place(e, "Eye$side").at, pivot) && near(looking(e, side), yawed(40.0))
+    }
+    turn(mut e, "eye-side.L", 15.0)
+    turn(mut e, "eye-side.R", 15.0)
+    // Both eyes turn away from the nose, about centres that stay where they were.
+    assert near(looking(e, ".L"), yawed(55.0)) && near(looking(e, ".R"), yawed(25.0))
+    assert near(place(e, "Eye.L").at.minus(place(e, "Eye.R").at), v3(yawed(40.0).z, 0.0, 0.0 - yawed(40.0).x).times(0.064))
+}
+
+test "an eye cannot reach two ends at once, and a file cannot make it" {
+    let e = Editor.new()
+    assert e.choose_ranges(true)
+    let lift = e.movement("eye-lift.L") ?? 0
+    turn(mut e, "eye-side.L", 28.0)
+    // 28 of 35 is four fifths, which leaves three fifths of 22 upward and of 35 downward.
+    assert (e.bend(lift, 13.2) ?? hold_none()).stop == .Free
+    assert (e.bend(lift, 13.3) ?? hold_none()).value == 13.2
+    assert (e.bend(lift, -21.0) ?? hold_none()).stop == .Free
+    assert (e.bend(lift, -21.1) ?? hold_none()).value == -21.0
+    let far = r#"{"schema":1,"extended":true,"angles":[{"id":"eye-side.L","value":30.0},{"id":"eye-lift.L","value":20.0}],"shape":[]}"#
+    assert (try e.load(far)).err() == .Some(.BrokenRule { id: "eye-oval.L" })
+}
+
+priv fn hold_none() -> Applied { Applied { requested: 0.0, value: std.f64.NAN, stop: .Low } }
