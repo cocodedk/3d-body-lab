@@ -73,7 +73,7 @@ dialog h2 { margin: 0; font-size: 18px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .row[hidden] { display: none; }
 .name { flex: 1; }
-input[type="number"], input[type="search"] {
+input[type="number"], input[type="search"], input[type="text"] {
   width: 76px;
   min-height: var(--target);
   padding: 4px 8px;
@@ -112,4 +112,10 @@ summary { padding: 4px 0; cursor: pointer; }
 .badge { display: block; color: #ffd69c; font-size: 12px; }
 dialog { max-width: 420px; padding: 18px 20px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 dialog ul { max-height: 40vh; overflow: auto; }
+#projects-dialog { width: 420px; }
+#projects-dialog ul { padding: 0; }
+#projects-dialog li { margin-bottom: 6px; }
+#projects-dialog li .hint { display: block; }
+#projects-dialog input[type="text"] { width: 180px; }
+#projects-dialog form { display: inline; }
 dialog::backdrop { background: rgb(0 0 0 / 0.6); }

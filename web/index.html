@@ -15,8 +15,7 @@
     <button type="button" id="mirror" title="Gives each side of the body the pose of the other side.">Mirror pose</button>
     <button type="button" id="reset" title="Takes every movement back to 0° and turns Keep in place off. The measurements stay.">Reset pose</button>
     <button type="button" id="download" title="Saves this project as a file, so you can keep it or open it on another computer.">Download</button>
-    <button type="button" id="open" title="Opens a project file in place of this project. You are asked first.">Open…</button>
-    <input type="file" id="file" accept=".limb" hidden>
+    <button type="button" id="projects" title="Shows the projects this browser keeps. Begin a new one or open a file there.">Projects…</button>
     <label>Body <select id="body"></select></label>
     <label>Ranges
       <select id="ranges">
@@ -62,12 +61,22 @@
       <button value="nasa">Go back to NASA only</button>
     </form>
   </dialog>
-  <dialog id="open-dialog" aria-labelledby="open-title">
+  <dialog id="projects-dialog" aria-labelledby="projects-title">
+    <h2 id="projects-title">Projects in this browser</h2>
+    <label class="row"><span class="name">Name of the open project</span><input type="text" maxlength="80"></label>
+    <ul></ul>
+    <p class="stop" role="status"></p>
+    <button type="button" id="new">New project</button>
+    <button type="button" id="open">Open a file…</button>
+    <input type="file" id="file" accept=".limb" hidden>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="unsaved-dialog" aria-labelledby="unsaved-title">
     <form method="dialog">
-      <h2 id="open-title">Open this project?</h2>
-      <p><strong></strong> replaces the project you have open, and you cannot undo that. To keep the open one, choose Cancel and download it first.</p>
+      <h2 id="unsaved-title">Leave this project?</h2>
+      <p>The project you have open is not saved, so leaving it loses your latest changes. To keep them, choose Cancel, then Download.</p>
       <button value="cancel" autofocus>Cancel</button>
-      <button value="open">Open and replace</button>
+      <button value="leave">Leave without saving</button>
     </form>
   </dialog>
   <script type="module" src="/src/main.ts"></script>
