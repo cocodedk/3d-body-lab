@@ -12,7 +12,7 @@ priv fn posed_project() -> Editor {
 
 test "a project file gives back the project and the surface" {
     let e = posed_project()
-    let back = unpack(e.pack(some_surface()))?
+    let back = unpack(e.pack(some_surface())?)?
     assert back.surface == some_surface()
     let other = Editor.new()
     other.load(back.text)?
@@ -20,7 +20,7 @@ test "a project file gives back the project and the surface" {
 }
 
 test "a file that was cut or changed anywhere is refused" {
-    let packed = posed_project().pack(some_surface())
+    let packed = posed_project().pack(some_surface())?
     for length in 0..packed.len() { assert (try unpack(packed[0..length])).is_err() }
     // The dates and versions mean nothing to us, so a change there may pass, but never with another project or surface.
     let good = unpack(packed)?
@@ -48,4 +48,14 @@ test "a compressed, unknown, repeated or swapped entry is refused, and so is a f
     assert (try unpack(packed)).err() == .Some(.Compressed)
     let huge: Vec<u8> = Vec.filled(MOST_FILE_BYTES + 1, 0)
     assert (try unpack(huge)).err() == .Some(.TooLarge)
+}
+
+test "a file of exactly the limit opens again, and one byte more is refused" {
+    let e = posed_project()
+    let around = e.pack([])?.len()
+    let surface: Vec<u8> = Vec.filled(MOST_FILE_BYTES - around, 7)
+    let file = e.pack(surface)?
+    assert file.len() == MOST_FILE_BYTES && unpack(file)?.surface.len() == surface.len()
+    surface.push(7)
+    assert (try e.pack(surface)).err() == .Some(.TooLarge)
 }

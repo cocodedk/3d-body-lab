@@ -167,7 +167,10 @@ export function makeProjects({ dialog, unsaved, pose, choose }: Parts, blank: st
     {
       name: 'download_project',
       description: 'Downloads the open project as one file that opens on any computer, and returns its name and size.',
-      execute: async () => ({ ok: true, ...save() }),
+      async execute() {
+        const file = save()
+        return typeof file === 'string' ? refuse(file) : { ok: true, ...file }
+      },
     },
     {
       name: 'export_pose',

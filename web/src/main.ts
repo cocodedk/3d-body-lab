@@ -108,7 +108,7 @@ async function start() {
   const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), choose: element('#file') }, blank, bodies, session, viewport, store)
   if (problem) store.begin(await projects.nextName())
   element('#projects').addEventListener('click', projects.open)
-  element('#download').addEventListener('click', projects.save)
+  element('#download').addEventListener('click', () => { const file = projects.save(); if (typeof file === 'string') panel.tell(file) })
   offerExport(element('#export'), element('#export-dialog'), projects.savePose)
   element('#panel').hidden = false
   grab(stage, viewport, session, [handleGrip(session, panel, selection.movement, () => figure.handle.position.toArray()), pointGrip(session, point)])
