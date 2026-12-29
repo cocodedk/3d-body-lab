@@ -58,5 +58,20 @@ pub fn template() -> Vec<Bone> {
             bones.push(Bone { joint: "$name$side", parent, offset, follows: "Wrist$side", turns: FIRST_TURN, halved })
         }
     }
+    // The end of each finger and toe, so the last joint has something to move.
+    for side in SIDES {
+        for (digit, last) in DIGIT_ENDS {
+            let joint = "$digit$last$side"
+            let offset = (places.get(joint) ?? v3(std.f64.NAN, 0.0, 0.0)).times(TIP_SHARE)
+            bones.push(own_bone("${digit}Tip$side", .Some(numbers.get(joint) ?? 0), offset))
+        }
+    }
     bones
 }
+
+/// A tip lies this share of the bone before it beyond the last joint.
+priv const TIP_SHARE: f64 = 0.8
+priv const DIGIT_ENDS: [(str, str); 10] = [
+    ("Thumb", "3"), ("Index", "3"), ("Middle", "3"), ("Ring", "3"), ("Little", "3")
+    ("BigToe", "2"), ("Toe2", "3"), ("Toe3", "3"), ("Toe4", "3"), ("Toe5", "3")
+]

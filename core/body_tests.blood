@@ -17,7 +17,7 @@ priv fn places() -> Vec<(str, Vec3)> {
 test "every joint stands where the body reference puts it" {
     let bones = template()
     let frames = world_frames(bones, [], [])
-    assert body_joints().len() == 77 && bones.len() == 81
+    assert body_joints().len() == 77 && bones.len() == 101
     for f in frames { assert f.at.length().is_finite() && f.at.y > 0.0 }
     for (joint, place) in places() {
         assert near(frames[bone_number(bones, joint) ?? 0].at, place)

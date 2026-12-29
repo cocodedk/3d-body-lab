@@ -6,6 +6,7 @@ import { openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
 import { makeFigure } from './figure'
 import { makePanel } from './panel'
+import { makeRanges } from './ranges'
 import { makeSession } from './session'
 import { makeSelection } from './selection'
 import { openStore } from './store'
@@ -56,6 +57,7 @@ async function start() {
   const panel = makePanel(element('#panel'), session)
   const rows = allRows(editor)
   const selection = makeSelection(element<HTMLSelectElement>('#part'), rows, session, figure, panel, viewport.draw)
+  const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session)
   element('#panel').hidden = false
   dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
 
@@ -100,9 +102,10 @@ async function start() {
       name: 'describe',
       description: 'Says what is on the page right now: the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', selected: selection.joint(), joints: selection.joints, notes: panel.notes(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', selected: selection.joint(), joints: selection.joints, notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
     selection.tool,
+    ranges.tool,
     ...editTools(session, rows),
     ...cameraTools(viewport, core, frameSelected),
     display.tool,

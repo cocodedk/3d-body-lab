@@ -1,8 +1,9 @@
 namespace limb
 
-/// What the artist authored: one angle per movement, one value per shape control.
+/// What the artist authored: one angle per movement, one value per shape control, and whether ranges from outside NASA
+/// may be used.
 @derive(Eq, Show)
-pub struct Doc { pub angles: Vec<f64>, pub shape: Vec<f64> }
+pub struct Doc { pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool }
 
 /// The open project with its history. A drag is one gesture and becomes one undo step.
 pub struct Editor {
@@ -18,7 +19,7 @@ pub struct Editor {
 pub fn Editor.new() -> Editor {
     let motions = movements()
     let controls = shape_controls()
-    let doc = Doc { angles: [0.0 for _m in motions], shape: [c.start for c in controls] }
+    let doc = Doc { angles: [0.0 for _m in motions], shape: [c.start for c in controls], extended: false }
     Editor { motions, controls, rules: posture_rules(), doc, before: .None, undone: [], done: [] }
 }
 
@@ -36,6 +37,7 @@ pub fn Editor.begin(mut e: Editor) {
 /// None for an unknown movement or a number that is not finite.
 pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> {
     if motion >= e.motions.len() { return .None }
+    if e.locked(motion) { return .Some(Applied { requested: degrees, value: e.doc.angles[motion], stop: .Locked }) }
     let applied = hold(degrees, e.motions[motion].low.degrees, e.motions[motion].high.degrees)
     let .Some(a) = applied else { return .None }
     let before = e.doc.angles[motion]
@@ -43,6 +45,16 @@ pub fn Editor.bend(mut e: Editor, motion: u64, degrees: f64) -> Option<Applied> 
     let .Some(rule) = broken_rule(e.rules, e.motions, e.doc.angles) else { return applied }
     e.doc.angles[motion] = before
     .Some(Applied { requested: degrees, value: before, stop: .Pose { rule } })
+}
+
+pub fn Editor.locked(e: Editor, motion: u64) -> bool { !e.doc.extended && e.motions[motion].basis != .Nasa }
+
+/// Opens or locks the ranges from outside NASA, as one undo step. Locking takes every movement that uses one back to zero.
+pub fn Editor.choose_ranges(mut e: Editor, extended: bool) -> bool {
+    e.begin()
+    e.doc.extended = extended
+    for i in 0..e.motions.len() { if e.locked(i) { e.doc.angles[i] = 0.0 } }
+    e.commit()
 }
 
 pub fn Editor.reshape(mut e: Editor, control: u64, metres: f64) -> Option<Applied> {

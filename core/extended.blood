@@ -1,0 +1,56 @@
+namespace limb
+
+// Movements NASA gives no range for, for the left side. They stay locked until the artist chooses Extended.
+
+pub const PUBLISHED_DOCUMENT: str = "Principles of Goniometry (McGraw-Hill, 2009)"
+priv const HAND_TABLE: str = "Active range of motion norms for the hand and fingers"
+priv const TOE_TABLE: str = "Normal ranges of motion, and end feels, for the toes"
+priv const FOOT_TABLE: str = "Active ranges of motion of the larger joints"
+priv const NO_PAGE: u64 = 0
+
+priv const CURL_DOWN: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }
+/// Along the first bone of the thumb.
+priv const THUMB_LINE: Vec3 = Vec3 { x: -0.01, y: -0.035, z: 0.022 }
+
+/// Where the table prints a span, such as 85-90, the smaller number is used. It gives one row for all fingers and one
+/// for the four small toes.
+priv fn extended_movements() -> Vec<Motion> {
+    let all: Vec<Motion> = []
+    // Spreading takes a finger away from the middle one, which itself may go either way.
+    let fingers: Vec<(str, str, Vec3, f64)> = [
+        ("index", "Index", SWING_FORWARD, 0.0), ("middle", "Middle", SWING_FORWARD, -20.0)
+        ("ring", "Ring", CURL_DOWN, 0.0), ("little", "Little", CURL_DOWN, 0.0)
+    ]
+    for (id, joint, away, least) in fingers {
+        all.push(published("$id-base-bend", "${joint}1", 0, SWING_INWARD, end("extension", -30.0), end("flexion", 85.0), HAND_TABLE))
+        all.push(published("$id-base-spread", "${joint}1", 1, away, end("adduction", least), end("abduction", 20.0), HAND_TABLE))
+        all.push(published("$id-middle-bend", "${joint}2", 0, SWING_INWARD, end("extension", 0.0), end("flexion", 100.0), HAND_TABLE))
+        all.push(published("$id-tip-bend", "${joint}3", 0, SWING_INWARD, end("extension", -20.0), end("flexion", 80.0), HAND_TABLE))
+    }
+    all.push(published("thumb-base-bend", "Thumb1", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 45.0), HAND_TABLE))
+    all.push(published("thumb-base-spread", "Thumb1", 1, SWING_INWARD, end("adduction", 0.0), end("abduction", 60.0), HAND_TABLE))
+    all.push(Motion {
+        basis: .Studio, source: Source { document: "Limb Studio", table: "docs/coverage.md", page: NO_PAGE, study: "" }
+        ..published("thumb-base-opposition", "Thumb1", 2, THUMB_LINE, end("rest", 0.0), end("opposition", 45.0), HAND_TABLE)
+    })
+    all.push(published("thumb-knuckle-bend", "Thumb2", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 50.0), HAND_TABLE))
+    all.push(published("thumb-tip-bend", "Thumb3", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 85.0), HAND_TABLE))
+
+    all.push(published("foot-roll", "Ankle", 1, SWING_INWARD, end("eversion", -20.0), end("inversion", 30.0), FOOT_TABLE))
+    all.push(published("big-toe-base-bend", "BigToe1", 0, CURL_DOWN, end("extension", -70.0), end("flexion", 45.0), TOE_TABLE))
+    all.push(published("big-toe-tip-bend", "BigToe2", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 90.0), TOE_TABLE))
+    for toe in ["2", "3", "4", "5"] {
+        all.push(published("toe$toe-base-bend", "Toe${toe}1", 0, CURL_DOWN, end("extension", -40.0), end("flexion", 40.0), TOE_TABLE))
+        all.push(published("toe$toe-middle-bend", "Toe${toe}2", 0, CURL_DOWN, end("extension", 0.0), end("flexion", 35.0), TOE_TABLE))
+        all.push(published("toe$toe-tip-bend", "Toe${toe}3", 0, CURL_DOWN, end("extension", -30.0), end("flexion", 60.0), TOE_TABLE))
+    }
+    all
+}
+
+priv fn published(id: str, joint: str, order: u64, axis: Vec3, move low: End, move high: End, table: str) -> Motion {
+    Motion {
+        id: id.clone(), joint: joint.clone(), axis, order, low, high, neutral: "as the body stands in docs/body.md"
+        posture: ANY_POSTURE.clone(), condition: "active movement", basis: .Published
+        source: Source { document: PUBLISHED_DOCUMENT.clone(), table: table.clone(), page: NO_PAGE, study: "" }, review: .Reviewed
+    }
+}

@@ -3,7 +3,8 @@ import type { Figure } from './figure'
 import type { Panel } from './panel'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
-import { jointName, type Row } from './words'
+import { jointName, regionOf } from './names'
+import type { Row } from './words'
 
 const FIRST_JOINT = 'Elbow.R'
 
@@ -30,7 +31,12 @@ export function makeSelection(list: HTMLSelectElement, rows: Row[], session: Ses
     use(movements.find(row => row.joint === joint)!)
   }
 
-  list.append(...joints.map(joint => new Option(jointName(joint), joint)))
+  for (const joint of joints) {
+    const label = regionOf(joint)
+    let region = [...list.querySelectorAll('optgroup')].find(group => group.label === label)
+    if (!region) list.append((region = Object.assign(document.createElement('optgroup'), { label })))
+    region.append(new Option(jointName(joint), joint))
+  }
   list.addEventListener('change', () => select(list.value))
   select(FIRST_JOINT)
 

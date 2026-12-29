@@ -86,6 +86,7 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       session.finish()
       return applied
     },
+    chooseRanges: (extended: boolean) => step(editor.chooseRanges(extended)),
     undo: () => step(editor.undo()),
     redo: () => step(editor.redo()),
   }

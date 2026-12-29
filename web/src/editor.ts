@@ -6,23 +6,26 @@ export interface Motion {
   joint: string
   low: { name: string; degrees: number }
   high: { name: string; degrees: number }
+  basis: 'Nasa' | 'Published' | 'Studio'
   source: { document: string; table: string; page: number; study: string }
 }
 /** `parent` is a place in the list of bones; the root has none. */
 export interface Bone { joint: string; parent: number | null }
 export interface Control { id: string; joint: string; low: number; high: number; start: number }
 /** `rule` names what refused a whole pose; the joint then stays where it was. */
-export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose'; rule?: string }
+export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose' | 'locked'; rule?: string }
 
 const FRAME_VALUES = 7
 const POINT_VALUES = 9
 const APPLIED_VALUES = 3
 const POSE_STOP = 2
+const LOCKED_STOP = 3
 
 function applied(numbers: number[] | null, rules: string[]): Applied | null {
   if (!numbers) return null
   const [value = 0, stop = 0, rule = 0] = numbers
   if (stop === POSE_STOP) return { value, stop: 'pose', rule: rules[rule] }
+  if (stop === LOCKED_STOP) return { value, stop: 'locked' }
   return { value, stop: stop < 0 ? 'low' : stop > 0 ? 'high' : 'free' }
 }
 
@@ -46,6 +49,10 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
       applied(read(APPLIED_VALUES, (out, count) => core.studio_bend(handle, motion, degrees, out, count)), catalogue.rules),
     reshape: (control: number, metres: number) =>
       applied(read(APPLIED_VALUES, (out, count) => core.studio_reshape(handle, control, metres, out, count)), catalogue.rules),
+    /** True when ranges from outside NASA are open. */
+    extended: () => core.studio_extended(handle) === OK,
+    /** Opens or locks them as one undo step. Locking takes every movement that uses one back to zero. */
+    chooseRanges: (extended: boolean) => core.studio_choose_ranges(handle, Number(extended)) === OK,
     /** True when the joint of a movement uses movements together that were only measured one at a time. */
     unverified: (motion: number) => core.studio_unverified(handle, motion) === OK,
     values() {

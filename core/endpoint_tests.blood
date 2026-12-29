@@ -7,14 +7,14 @@ priv fn seen_from(side: str, v: Vec3) -> Vec3 { v3(if side == ".R" { 0.0 - v.x }
 priv fn on_side(c: EndCase, side: str) -> EndCase {
     EndCase {
         id: "${c.id}$side", from: "${c.from}$side", to: "${c.to}$side", pose: [("$id$side", degrees) for (id, degrees) in c.pose]
-        low_way: seen_from(side, c.low_way), high_way: seen_from(side, c.high_way), page: c.page, about: c.about, low: c.low, high: c.high
+        low_way: seen_from(side, c.low_way), high_way: seen_from(side, c.high_way), page: c.page, about: seen_from(side, c.about), low: c.low, high: c.high
     }
 }
 
 priv fn end_cases() -> Vec<EndCase> {
     let all: Vec<EndCase> = []
-    for c in sided_cases() {
-        for side in SIDES { all.push(on_side(c, side)) }
+    for cases in [sided_cases(), extended_cases()] {
+        for c in cases { for side in SIDES { all.push(on_side(c, side)) } }
     }
     for c in midline_cases() { all.push(c.clone()) }
     all
@@ -22,6 +22,7 @@ priv fn end_cases() -> Vec<EndCase> {
 
 priv fn start_of(c: EndCase) -> Editor {
     let e = Editor.new()
+    let _opened = e.choose_ranges(true)
     for (id, degrees) in c.pose { turn(mut e, id, degrees) }
     e
 }

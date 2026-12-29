@@ -86,17 +86,17 @@ If P05 proceeds with an unavailable tool, append “Deferred P03 — reason” o
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ D01 | C19 | Inventory missing independent axes | Every digit and unsupported motion has a register entry |
-| ☐ D02 | D01 | Research supplemental ranges per missing axis | Each entry has a reviewed source or explicit gap |
-| ☐ D03 | D02 | Build one index finger chain | Knuckle motion carries its descendants |
-| ☐ D04 | D03 | Expand fingers across both hands | Each finger bends independently with labelled Extended test bounds |
-| ☐ D05 | D04 | Build opposed thumb frames | Thumb movement mirrors anatomically |
-| ☐ D06 | D05 | Build individual toe chains | Each toe moves without its neighbour |
-| ☐ D10 | D06 | Bind individual finger and toe controls | Every listed segment can move under its allowed profile or has an explicit locked reason |
-| ☐ D11 | D10 | Bind finger spread and thumb opposition | Check direction, bounds and isolation on each side |
-| ☐ D07 | D11 | Expose reviewed or artist-defined foot roll | Unsupported roll locks in NASA only |
-| ☐ D08 | D07 | Add source badges and profile switching | Preview changes before resetting unsupported axes |
-| ☐ D09 | D08 | Audit coverage on both sides | Report unverified axes separately from verified ones |
+| ☑ D01 | C19 | Inventory missing independent axes | Every digit and unsupported motion has a register entry |
+| ☑ D02 | D01 | Research supplemental ranges per missing axis | Each entry has a reviewed source or explicit gap |
+| ☑ D03 | D02 | Build one index finger chain | Knuckle motion carries its descendants |
+| ☑ D04 | D03 | Expand fingers across both hands | Each finger bends independently with labelled Extended test bounds |
+| ☑ D05 | D04 | Build opposed thumb frames | Thumb movement mirrors anatomically |
+| ☑ D06 | D05 | Build individual toe chains | Each toe moves without its neighbour |
+| ☑ D10 | D06 | Bind individual finger and toe controls | Every listed segment can move under its allowed profile or has an explicit locked reason |
+| ☑ D11 | D10 | Bind finger spread and thumb opposition | Check direction, bounds and isolation on each side |
+| ☑ D07 | D11 | Expose reviewed or artist-defined foot roll | Unsupported roll locks in NASA only |
+| ☑ D08 | D07 | Add source badges and profile switching | Preview changes before resetting unsupported axes |
+| ☑ D09 | D08 | Audit coverage on both sides | Report unverified axes separately from verified ones |
 
 ## L Body contact
 

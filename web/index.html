@@ -13,6 +13,12 @@
     <button type="button" id="undo" disabled>Undo</button>
     <button type="button" id="redo" disabled>Redo</button>
     <label>Body part <select id="part"></select></label>
+    <label>Ranges
+      <select id="ranges">
+        <option value="nasa">NASA only</option>
+        <option value="extended">Extended</option>
+      </select>
+    </label>
     <span class="hint" id="status" role="status"></span>
   </header>
   <main>
@@ -34,6 +40,15 @@
       <span class="hint">One grid square is one metre.</span>
     </nav>
   </main>
+  <dialog id="ranges-dialog" aria-labelledby="ranges-title">
+    <form method="dialog">
+      <h2 id="ranges-title">Go back to NASA only?</h2>
+      <p>NASA gives no range for these movements, so they would go back to 0°. You can undo this.</p>
+      <ul></ul>
+      <button value="extended" autofocus>Keep Extended</button>
+      <button value="nasa">Go back to NASA only</button>
+    </form>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

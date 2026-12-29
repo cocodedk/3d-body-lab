@@ -1,0 +1,46 @@
+namespace limb
+
+priv fn extended() -> Editor {
+    let e = Editor.new()
+    assert e.choose_ranges(true)
+    e
+}
+
+test "nothing without a NASA range moves until the artist chooses Extended" {
+    let e = Editor.new()
+    let before = e.frames()
+    let locked: u64 = 0
+    for i in 0..e.motions.len() {
+        let m = e.motions[i]
+        if m.basis == .Nasa { continue }
+        locked = locked + 1
+        assert (e.bend(i, m.high.degrees) ?? Applied { requested: 0.0, value: 1.0, stop: .Free }) == Applied { requested: m.high.degrees, value: 0.0, stop: .Locked }
+    }
+    assert locked == 72 && e.motions.len() - locked == 29
+    assert e.frames() == before
+}
+
+test "going back to NASA only resets the other movements in one step that undo takes back" {
+    let e = extended()
+    turn(mut e, "index-tip-bend.L", 60.0)
+    turn(mut e, "elbow-bend.L", 50.0)
+    let posed = e.doc.clone()
+    assert e.choose_ranges(false)
+    assert e.doc.angles[e.movement("index-tip-bend.L") ?? 0] == 0.0
+    assert e.doc.angles[e.movement("elbow-bend.L") ?? 0] == 50.0
+    assert e.undo() && e.doc == posed
+    assert !e.choose_ranges(true)
+}
+
+test "a file remembers the choice, and one that hides a locked movement is refused" {
+    let e = extended()
+    turn(mut e, "thumb-tip-bend.R", 40.0)
+    let opened = Editor.new()
+    opened.load(e.save())?
+    assert opened.doc == e.doc && opened.doc.extended
+    let hidden = r#"{"schema":1,"angles":[{"id":"thumb-tip-bend.R","value":40.0}],"shape":[]}"#
+    assert (try opened.load(hidden)).err() == .Some(.NeedsExtended { id: "thumb-tip-bend.R" })
+    let old = r#"{"schema":1,"angles":[{"id":"elbow-bend.R","value":40.0}],"shape":[]}"#
+    opened.load(old)?
+    assert !opened.doc.extended
+}

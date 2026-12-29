@@ -6,9 +6,10 @@ One row for every movement an artist will be able to control, with its NASA page
 |---|---|
 | Requested | 102 |
 | With a NASA range | 30 |
-| Reviewed and in use | 29 |
-| With a NASA range, still locked | 1 |
-| Without a NASA range, locked in NASA only | 72 |
+| Reviewed NASA range, in use | 29 |
+| NASA range that contradicts itself, locked in both choices | 1 |
+| No NASA range, open in Extended from a published table | 70 |
+| No range found, open in Extended with one chosen by Limb Studio | 2 |
 
 **Reviewed** means the printed diagram was compared with the control and its direction was tested. **Pending: frame not calibrated** means the numbers are known but the control’s direction and starting pose are not tested yet. Both kinds of pending stay locked in both profiles.
 
@@ -36,6 +37,20 @@ These rows describe a movement the body already has, seen from another starting 
 The hip’s own turn on page 341 is a twist of a standing leg. It is a different movement from the level swing on page 344, even though both include 35°.
 
 NASA gives no tolerance for these poses. The studio counts a limb as level, or as pointing straight forward, within 10°. That number is a choice of this studio.
+
+## Extended ranges
+
+NASA gives no range for 72 movements. They are locked in **NASA only** and open in **Extended**, where each one names its source beside the control.
+
+The numbers come from *Principles of Goniometry*, the companion page of a McGraw-Hill orthopaedics textbook, 2009, read on 29 December 2026: https://highered.mheducation.com/sites/0071474013/student_view0/chapter8/goniometry.html
+
+- **What the source is.** A table for clinicians. It reports no study, people or spread. Only the toe table names older papers.
+- **One row for many.** All four long fingers share one row, and so do the four small toes. No number is measured for one finger alone.
+- **Spans.** Where the table prints a span, such as 85–90, the smaller number is used.
+- **Middle finger spread.** The table gives 20–30 away from the middle finger. The middle finger itself may go 20° either way.
+- **Foot roll.** The table says inversion 30 and eversion 20, and does not say whether it means the ankle or the whole foot.
+- **Thumb opposition.** No page that could be opened gives a number. The 45° is a choice of Limb Studio, not a medical limit.
+- **Not read.** Four other pages, among them a study of 390 hands, refused to open for an automated reader. They could replace these numbers later.
 
 ## Left out
 
@@ -80,75 +95,75 @@ NASA gives no tolerance for these poses. The studio counts a limb as level, or a
 | hip-turn.R | Thigh turn in / out | +35 / −35 | 341 | Reviewed |
 | knee-bend.R | Knee bend / straighten | −125 / 0 | 340 | Reviewed |
 | ankle-bend.R | Foot up / down | +25 / −50 | 340 | Reviewed |
-| foot-roll.L | Foot roll in / out | — | — | No NASA row |
-| index-base-bend.L | Index finger, knuckle bend | — | — | No NASA row |
-| index-base-spread.L | Index finger, spread | — | — | No NASA row |
-| index-middle-bend.L | Index finger, middle joint | — | — | No NASA row |
-| index-tip-bend.L | Index finger, tip joint | — | — | No NASA row |
-| middle-base-bend.L | Middle finger, knuckle bend | — | — | No NASA row |
-| middle-base-spread.L | Middle finger, spread | — | — | No NASA row |
-| middle-middle-bend.L | Middle finger, middle joint | — | — | No NASA row |
-| middle-tip-bend.L | Middle finger, tip joint | — | — | No NASA row |
-| ring-base-bend.L | Ring finger, knuckle bend | — | — | No NASA row |
-| ring-base-spread.L | Ring finger, spread | — | — | No NASA row |
-| ring-middle-bend.L | Ring finger, middle joint | — | — | No NASA row |
-| ring-tip-bend.L | Ring finger, tip joint | — | — | No NASA row |
-| little-base-bend.L | Little finger, knuckle bend | — | — | No NASA row |
-| little-base-spread.L | Little finger, spread | — | — | No NASA row |
-| little-middle-bend.L | Little finger, middle joint | — | — | No NASA row |
-| little-tip-bend.L | Little finger, tip joint | — | — | No NASA row |
-| thumb-base-opposition.L | Thumb, base across the palm | — | — | No NASA row |
-| thumb-base-spread.L | Thumb, base spread | — | — | No NASA row |
-| thumb-base-bend.L | Thumb, base bend | — | — | No NASA row |
-| thumb-knuckle-bend.L | Thumb, knuckle | — | — | No NASA row |
-| thumb-tip-bend.L | Thumb, tip | — | — | No NASA row |
-| big-toe-base-bend.L | Big toe, base | — | — | No NASA row |
-| big-toe-tip-bend.L | Big toe, its only other joint | — | — | No NASA row |
-| toe2-base-bend.L | Second toe, base | — | — | No NASA row |
-| toe2-middle-bend.L | Second toe, middle joint | — | — | No NASA row |
-| toe2-tip-bend.L | Second toe, tip joint | — | — | No NASA row |
-| toe3-base-bend.L | Third toe, base | — | — | No NASA row |
-| toe3-middle-bend.L | Third toe, middle joint | — | — | No NASA row |
-| toe3-tip-bend.L | Third toe, tip joint | — | — | No NASA row |
-| toe4-base-bend.L | Fourth toe, base | — | — | No NASA row |
-| toe4-middle-bend.L | Fourth toe, middle joint | — | — | No NASA row |
-| toe4-tip-bend.L | Fourth toe, tip joint | — | — | No NASA row |
-| toe5-base-bend.L | Little toe, base | — | — | No NASA row |
-| toe5-middle-bend.L | Little toe, middle joint | — | — | No NASA row |
-| toe5-tip-bend.L | Little toe, tip joint | — | — | No NASA row |
-| foot-roll.R | Foot roll in / out | — | — | No NASA row |
-| index-base-bend.R | Index finger, knuckle bend | — | — | No NASA row |
-| index-base-spread.R | Index finger, spread | — | — | No NASA row |
-| index-middle-bend.R | Index finger, middle joint | — | — | No NASA row |
-| index-tip-bend.R | Index finger, tip joint | — | — | No NASA row |
-| middle-base-bend.R | Middle finger, knuckle bend | — | — | No NASA row |
-| middle-base-spread.R | Middle finger, spread | — | — | No NASA row |
-| middle-middle-bend.R | Middle finger, middle joint | — | — | No NASA row |
-| middle-tip-bend.R | Middle finger, tip joint | — | — | No NASA row |
-| ring-base-bend.R | Ring finger, knuckle bend | — | — | No NASA row |
-| ring-base-spread.R | Ring finger, spread | — | — | No NASA row |
-| ring-middle-bend.R | Ring finger, middle joint | — | — | No NASA row |
-| ring-tip-bend.R | Ring finger, tip joint | — | — | No NASA row |
-| little-base-bend.R | Little finger, knuckle bend | — | — | No NASA row |
-| little-base-spread.R | Little finger, spread | — | — | No NASA row |
-| little-middle-bend.R | Little finger, middle joint | — | — | No NASA row |
-| little-tip-bend.R | Little finger, tip joint | — | — | No NASA row |
-| thumb-base-opposition.R | Thumb, base across the palm | — | — | No NASA row |
-| thumb-base-spread.R | Thumb, base spread | — | — | No NASA row |
-| thumb-base-bend.R | Thumb, base bend | — | — | No NASA row |
-| thumb-knuckle-bend.R | Thumb, knuckle | — | — | No NASA row |
-| thumb-tip-bend.R | Thumb, tip | — | — | No NASA row |
-| big-toe-base-bend.R | Big toe, base | — | — | No NASA row |
-| big-toe-tip-bend.R | Big toe, its only other joint | — | — | No NASA row |
-| toe2-base-bend.R | Second toe, base | — | — | No NASA row |
-| toe2-middle-bend.R | Second toe, middle joint | — | — | No NASA row |
-| toe2-tip-bend.R | Second toe, tip joint | — | — | No NASA row |
-| toe3-base-bend.R | Third toe, base | — | — | No NASA row |
-| toe3-middle-bend.R | Third toe, middle joint | — | — | No NASA row |
-| toe3-tip-bend.R | Third toe, tip joint | — | — | No NASA row |
-| toe4-base-bend.R | Fourth toe, base | — | — | No NASA row |
-| toe4-middle-bend.R | Fourth toe, middle joint | — | — | No NASA row |
-| toe4-tip-bend.R | Fourth toe, tip joint | — | — | No NASA row |
-| toe5-base-bend.R | Little toe, base | — | — | No NASA row |
-| toe5-middle-bend.R | Little toe, middle joint | — | — | No NASA row |
-| toe5-tip-bend.R | Little toe, tip joint | — | — | No NASA row |
+| foot-roll.L | Foot roll in / out | +30 / −20 | — | Extended: published |
+| index-base-bend.L | Index finger, knuckle bend | +85 / −30 | — | Extended: published |
+| index-base-spread.L | Index finger, spread | +20 / 0 | — | Extended: published |
+| index-middle-bend.L | Index finger, middle joint | +100 / 0 | — | Extended: published |
+| index-tip-bend.L | Index finger, tip joint | +80 / −20 | — | Extended: published |
+| middle-base-bend.L | Middle finger, knuckle bend | +85 / −30 | — | Extended: published |
+| middle-base-spread.L | Middle finger, spread | +20 / −20 | — | Extended: published |
+| middle-middle-bend.L | Middle finger, middle joint | +100 / 0 | — | Extended: published |
+| middle-tip-bend.L | Middle finger, tip joint | +80 / −20 | — | Extended: published |
+| ring-base-bend.L | Ring finger, knuckle bend | +85 / −30 | — | Extended: published |
+| ring-base-spread.L | Ring finger, spread | +20 / 0 | — | Extended: published |
+| ring-middle-bend.L | Ring finger, middle joint | +100 / 0 | — | Extended: published |
+| ring-tip-bend.L | Ring finger, tip joint | +80 / −20 | — | Extended: published |
+| little-base-bend.L | Little finger, knuckle bend | +85 / −30 | — | Extended: published |
+| little-base-spread.L | Little finger, spread | +20 / 0 | — | Extended: published |
+| little-middle-bend.L | Little finger, middle joint | +100 / 0 | — | Extended: published |
+| little-tip-bend.L | Little finger, tip joint | +80 / −20 | — | Extended: published |
+| thumb-base-opposition.L | Thumb, base across the palm | +45 / 0 | — | Extended: chosen by Limb Studio |
+| thumb-base-spread.L | Thumb, base spread | +60 / 0 | — | Extended: published |
+| thumb-base-bend.L | Thumb, base bend | +45 / 0 | — | Extended: published |
+| thumb-knuckle-bend.L | Thumb, knuckle | +50 / 0 | — | Extended: published |
+| thumb-tip-bend.L | Thumb, tip | +85 / 0 | — | Extended: published |
+| big-toe-base-bend.L | Big toe, base | +45 / −70 | — | Extended: published |
+| big-toe-tip-bend.L | Big toe, its only other joint | +90 / 0 | — | Extended: published |
+| toe2-base-bend.L | Second toe, base | +40 / −40 | — | Extended: published |
+| toe2-middle-bend.L | Second toe, middle joint | +35 / 0 | — | Extended: published |
+| toe2-tip-bend.L | Second toe, tip joint | +60 / −30 | — | Extended: published |
+| toe3-base-bend.L | Third toe, base | +40 / −40 | — | Extended: published |
+| toe3-middle-bend.L | Third toe, middle joint | +35 / 0 | — | Extended: published |
+| toe3-tip-bend.L | Third toe, tip joint | +60 / −30 | — | Extended: published |
+| toe4-base-bend.L | Fourth toe, base | +40 / −40 | — | Extended: published |
+| toe4-middle-bend.L | Fourth toe, middle joint | +35 / 0 | — | Extended: published |
+| toe4-tip-bend.L | Fourth toe, tip joint | +60 / −30 | — | Extended: published |
+| toe5-base-bend.L | Little toe, base | +40 / −40 | — | Extended: published |
+| toe5-middle-bend.L | Little toe, middle joint | +35 / 0 | — | Extended: published |
+| toe5-tip-bend.L | Little toe, tip joint | +60 / −30 | — | Extended: published |
+| foot-roll.R | Foot roll in / out | +30 / −20 | — | Extended: published |
+| index-base-bend.R | Index finger, knuckle bend | +85 / −30 | — | Extended: published |
+| index-base-spread.R | Index finger, spread | +20 / 0 | — | Extended: published |
+| index-middle-bend.R | Index finger, middle joint | +100 / 0 | — | Extended: published |
+| index-tip-bend.R | Index finger, tip joint | +80 / −20 | — | Extended: published |
+| middle-base-bend.R | Middle finger, knuckle bend | +85 / −30 | — | Extended: published |
+| middle-base-spread.R | Middle finger, spread | +20 / −20 | — | Extended: published |
+| middle-middle-bend.R | Middle finger, middle joint | +100 / 0 | — | Extended: published |
+| middle-tip-bend.R | Middle finger, tip joint | +80 / −20 | — | Extended: published |
+| ring-base-bend.R | Ring finger, knuckle bend | +85 / −30 | — | Extended: published |
+| ring-base-spread.R | Ring finger, spread | +20 / 0 | — | Extended: published |
+| ring-middle-bend.R | Ring finger, middle joint | +100 / 0 | — | Extended: published |
+| ring-tip-bend.R | Ring finger, tip joint | +80 / −20 | — | Extended: published |
+| little-base-bend.R | Little finger, knuckle bend | +85 / −30 | — | Extended: published |
+| little-base-spread.R | Little finger, spread | +20 / 0 | — | Extended: published |
+| little-middle-bend.R | Little finger, middle joint | +100 / 0 | — | Extended: published |
+| little-tip-bend.R | Little finger, tip joint | +80 / −20 | — | Extended: published |
+| thumb-base-opposition.R | Thumb, base across the palm | +45 / 0 | — | Extended: chosen by Limb Studio |
+| thumb-base-spread.R | Thumb, base spread | +60 / 0 | — | Extended: published |
+| thumb-base-bend.R | Thumb, base bend | +45 / 0 | — | Extended: published |
+| thumb-knuckle-bend.R | Thumb, knuckle | +50 / 0 | — | Extended: published |
+| thumb-tip-bend.R | Thumb, tip | +85 / 0 | — | Extended: published |
+| big-toe-base-bend.R | Big toe, base | +45 / −70 | — | Extended: published |
+| big-toe-tip-bend.R | Big toe, its only other joint | +90 / 0 | — | Extended: published |
+| toe2-base-bend.R | Second toe, base | +40 / −40 | — | Extended: published |
+| toe2-middle-bend.R | Second toe, middle joint | +35 / 0 | — | Extended: published |
+| toe2-tip-bend.R | Second toe, tip joint | +60 / −30 | — | Extended: published |
+| toe3-base-bend.R | Third toe, base | +40 / −40 | — | Extended: published |
+| toe3-middle-bend.R | Third toe, middle joint | +35 / 0 | — | Extended: published |
+| toe3-tip-bend.R | Third toe, tip joint | +60 / −30 | — | Extended: published |
+| toe4-base-bend.R | Fourth toe, base | +40 / −40 | — | Extended: published |
+| toe4-middle-bend.R | Fourth toe, middle joint | +35 / 0 | — | Extended: published |
+| toe4-tip-bend.R | Fourth toe, tip joint | +60 / −30 | — | Extended: published |
+| toe5-base-bend.R | Little toe, base | +40 / −40 | — | Extended: published |
+| toe5-middle-bend.R | Little toe, middle joint | +35 / 0 | — | Extended: published |
+| toe5-tip-bend.R | Little toe, tip joint | +60 / −30 | — | Extended: published |

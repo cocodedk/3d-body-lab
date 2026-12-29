@@ -1,6 +1,7 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
-import { jointName, LOCKED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
+import { jointName } from './names'
+import { LOCKED, NEEDS_EXTENDED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
@@ -18,6 +19,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
   const { editor } = session
   const stop = make('p', { className: 'stop', role: 'status' })
   const notice = make('p', { className: 'hint' }, UNVERIFIED)
+  const locked = make('p', { className: 'hint' }, NEEDS_EXTENDED)
   /** After Escape the pointer may still hold the slider; its moves are ignored until the next press. */
   let ignoring = false
   let stopped: { row: Row; value: number } | null = null
@@ -67,8 +69,9 @@ export function makePanel(panel: HTMLElement, session: Session) {
       slider,
       make('details', {}, make('summary', {}, 'Range details'), make('p', {}, row.details)),
     )
+    if (row.badge) group.prepend(make('span', { className: 'badge' }, row.badge))
     group.addEventListener('focusin', () => use(row))
-    return { row, slider, number, group }
+    return { row, slider, number, reset, group }
   }
   let inputs: ReturnType<typeof makeRow>[] = []
 
@@ -77,14 +80,17 @@ export function makePanel(panel: HTMLElement, session: Session) {
     stopped = null
     say('')
     inputs = rows.map(row => makeRow(row, use))
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), notice, stop)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, stop)
     refresh()
   }
 
   function refresh() {
     const { angles, shape } = editor.values()
     notice.hidden = !inputs.some(({ row }) => row.kind === 'motion' && editor.unverified(row.index))
-    for (const { row, slider, number } of inputs) {
+    const extended = editor.extended()
+    locked.hidden = extended || !inputs.some(({ row }) => row.badge)
+    for (const { row, slider, number, reset } of inputs) {
+      slider.disabled = number.disabled = reset.disabled = Boolean(row.badge) && !extended
       const value = round((row.kind === 'motion' ? angles : shape)[row.index]! * row.scale)
       slider.value = String(value)
       number.value = String(value)

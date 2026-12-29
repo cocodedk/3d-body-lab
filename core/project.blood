@@ -5,16 +5,17 @@ pub const SCHEMA: u64 = 1
 @derive(Eq, Show, std.Json)
 priv struct Value { id: str, value: f64 }
 
-/// The saved form. Every number carries the name of what it sets, so the order can change later.
+/// The saved form. `extended` is missing in files from before there was a choice, and then means no. Every number carries the name of what it sets, so the order can change later.
 @derive(Eq, Show, std.Json)
-priv struct Project { schema: u64, angles: Vec<Value>, shape: Vec<Value> }
+priv struct Project { schema: u64, extended: Option<bool>, angles: Vec<Value>, shape: Vec<Value> }
 
 @derive(Eq, Show)
-pub enum BadProject { Unreadable, OtherSchema { schema: u64 }, UnknownId { id: str }, OutOfRange { id: str }, BrokenRule { id: str } }
+pub enum BadProject { Unreadable, OtherSchema { schema: u64 }, UnknownId { id: str }, OutOfRange { id: str }, BrokenRule { id: str }, NeedsExtended { id: str } }
 
 pub fn Editor.save(e: Editor) -> str {
     std.json.encode(Project {
         schema: SCHEMA
+        extended: .Some(e.doc.extended)
         angles: [Value { id: e.motions[i].id.clone(), value: e.doc.angles[i] } for i in 0..e.motions.len()]
         shape: [Value { id: e.controls[i].id.clone(), value: e.doc.shape[i] } for i in 0..e.controls.len()]
     })
@@ -39,9 +40,11 @@ pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
     let project = std.json.decode<Project>(text) catch { std.json.Bad { .. } => fail .Unreadable }
     if project.schema != SCHEMA { fail .OtherSchema { schema: project.schema } }
     let fresh = Editor.new()
+    fresh.doc.extended = project.extended == .Some(true)
     for v in project.angles {
         let .Some(at) = fresh.movement(v.id) else { fail .UnknownId { id: v.id.clone() } }
         take(hold(v.value, fresh.motions[at].low.degrees, fresh.motions[at].high.degrees), v)?
+        if fresh.locked(at) && v.value != 0.0 { fail .NeedsExtended { id: v.id.clone() } }
         fresh.doc.angles[at] = v.value
     }
     // Only the whole pose can be judged: on the way there an angle may wait for another one.

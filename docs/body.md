@@ -53,3 +53,7 @@ Each forearm has two extra bones, `ForearmMiddle` halfway and `ForearmEnd` at th
 ## Shared turns
 
 The torso turns at `Spine` and `Chest`, the neck at `Neck` and `Head`. Each joint takes half of the whole turn, about the same line, so the chest and the head end up at exactly the angle the artist set.
+
+## Finger and toe tips
+
+Each finger and toe ends in a point named after it, such as `IndexTip`. It lies beyond the last joint by 80% of the bone before it. That is a choice of this studio.

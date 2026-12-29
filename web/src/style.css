@@ -43,7 +43,7 @@ button, select {
 }
 button:hover, select:hover { border-color: var(--light); }
 button[aria-pressed="true"] { border-color: var(--light); background: #2c4742; }
-button:disabled { opacity: 0.42; cursor: default; }
+button:disabled, input:disabled { opacity: 0.42; cursor: default; }
 :focus-visible { outline: 3px solid #ffcf82; outline-offset: 2px; }
 
 #panel {
@@ -76,3 +76,8 @@ input[type="range"] { width: 100%; height: var(--target); margin: 0; accent-colo
 details { margin-bottom: 8px; color: var(--muted); font-size: 13px; }
 summary { cursor: pointer; }
 .stop { min-height: 22px; color: #ffd69c; }
+.badge { display: block; color: #ffd69c; font-size: 12px; }
+dialog { max-width: 420px; padding: 18px 20px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+dialog h2 { margin: 0; font-size: 18px; }
+dialog ul { max-height: 40vh; overflow: auto; }
+dialog::backdrop { background: rgb(0 0 0 / 0.6); }

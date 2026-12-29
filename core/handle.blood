@@ -15,17 +15,18 @@ priv fn Editor.hinge(e: Editor, motion: u64) -> Option<Hinge> {
     // The turns after this one have moved the limb away from where it rests.
     let own = Quat.about(m.axis, e.doc.angles[motion]) ?? NO_TURN
     let after = before.times(own).back().times(joint_turn(m.joint, e.motions, e.doc.angles, ALL_TURNS))
-    let limb = across(after.turn(middle_child(bones, at)), m.axis)
-    let resting = if limb.length() < MIN_ACROSS_METRES { across(after.turn(FACING), m.axis) } else { limb }
+    let way = after.turn(middle_child(bones, at))
+    let limb = across(way, m.axis)
+    let resting = if limb.length() < MIN_ACROSS_SHARE * way.length() { across(after.turn(FACING), m.axis) } else { limb }
     .Some(Hinge { joint, axis: m.axis, resting })
 }
 
 /// A limb almost in line with the axis shows no turning; the way the body faces does.
-priv const MIN_ACROSS_METRES: f64 = 0.02
+priv const MIN_ACROSS_SHARE: f64 = 0.2
 priv const FACING: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 }
 
-/// The part of `way` at a right angle to a unit axis.
-priv fn across(way: Vec3, axis: Vec3) -> Vec3 { way.minus(axis.times(way.dot(axis))) }
+/// The part of `way` at a right angle to an axis.
+priv fn across(way: Vec3, axis: Vec3) -> Vec3 { way.minus(axis.times(way.dot(axis) / axis.dot(axis))) }
 
 /// Toward the middle one of the bones that hang from a joint: the middle finger, the middle toe.
 priv fn middle_child(bones: [Bone], at: u64) -> Vec3 {

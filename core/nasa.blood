@@ -73,6 +73,6 @@ priv fn source(page: u64, study: str) -> Source {
 priv fn nasa(id: str, joint: str, order: u64, axis: Vec3, move low: End, move high: End, page: u64, neutral: str) -> Motion {
     Motion {
         id: id.clone(), joint: joint.clone(), axis, order, low, high, neutral: neutral.clone()
-        posture: ANY_POSTURE.clone(), condition: UNSUITED.clone(), source: source(page, STUDY_2008), review: .Reviewed
+        posture: ANY_POSTURE.clone(), condition: UNSUITED.clone(), basis: .Nasa, source: source(page, STUDY_2008), review: .Reviewed
     }
 }
