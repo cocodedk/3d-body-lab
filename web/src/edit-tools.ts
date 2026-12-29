@@ -27,7 +27,7 @@ export function editTools(session: Session, panel: Panel, rows: Row[]): Tool[] {
     },
     {
       name: 'set_value',
-      description: 'Bends a joint or changes a measurement as one undoable edit, and returns the value the body really took and why it stopped; a value that would push two parts of the body into each other changes nothing. With linked, the other side changes by the same amount, except for the eyes.',
+      description: 'Bends a joint or changes a measurement as one undoable edit, and returns the value the body really took and why it stopped; a value that would push two parts of the body into each other changes nothing. With linked, the other side changes by the same amount. The eyes follow join_eyes instead.',
       inputSchema: {
         type: 'object',
         properties: { id: { type: 'string', enum: ids }, value: { type: 'number' }, linked: { type: 'boolean' } },

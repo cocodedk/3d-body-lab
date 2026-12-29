@@ -1,0 +1,21 @@
+namespace bridge
+
+/// Takes the eyes apart when `together` is 0. Otherwise joins them, looking the way the left eye does when `eye` is 0 and the
+/// right one when it is 1. Writes what stopped that.
+@export("studio_join_eyes")
+pub fn join_eyes(handle: u64, together: u32, eye: u32, mut out: [f64]) -> i32 {
+    if eye.to_u64() >= limb.SIDES.len() { return BAD_REQUEST }
+    let stop = std.hot.try_with_box_mut<limb.Editor, limb.Stop>(handle) { mut e => e.join_eyes(together != 0, limb.SIDES[eye.to_u64()]) } ?? return NO_PROJECT
+    done(.Some(write_stop(stop, mut out)))
+}
+
+/// Makes both eyes look straight ahead and turn together. Writes what stopped that.
+@export("studio_look_ahead")
+pub fn look_ahead(handle: u64, mut out: [f64]) -> i32 {
+    let stop = std.hot.try_with_box_mut<limb.Editor, limb.Stop>(handle) { mut e => e.look_ahead() } ?? return NO_PROJECT
+    done(.Some(write_stop(stop, mut out)))
+}
+
+/// OK when the eyes turn together, BAD_REQUEST when each turns alone.
+@export("studio_eyes_together")
+pub fn eyes_together(handle: u64) -> i32 { done(std.hot.try_with_box<limb.Editor, bool>(handle) { e => !e.doc.eyes_apart }) }

@@ -64,6 +64,8 @@ test "a movement leaves its joint and everything it does not carry where they we
     let bones = template(NEUTRAL)
     for c in end_cases() {
         let e = start_of(c)
+        // Together, the other eye would come along.
+        e.doc.eyes_apart = true
         let still = e.frames()
         turn(mut e, c.id, if c.high == 0.0 { c.low } else { c.high })
         let moved = e.frames()

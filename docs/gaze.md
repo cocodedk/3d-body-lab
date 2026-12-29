@@ -29,7 +29,7 @@ For a target T, compute d = T − centre for each eye separately. With +Z forwar
 
 ## In the studio
 
-Each eye has two movements in its own panel, with the oval limit above. They are locked in **NASA only** and open in **Extended**, where they are marked as chosen by Limb Studio. The eyes turn about fixed centres and follow the head. Turning both together, aiming at a point and stopping at the eyelids come with later steps of [group M](slices.md#m-eye-movement).
+Each eye has two movements in its own panel, with the oval limit above. They are locked in **NASA only** and open in **Extended**, where they are marked as chosen by Limb Studio. The eyes turn about fixed centres and follow the head. They turn together, until the artist turns **Eyes together** off; turning it on again gives the other eye the direction of the selected one. **Look straight ahead** takes both to the middle and joins them. Aiming at a point and stopping at the eyelids come with later steps of [group M](slices.md#m-eye-movement).
 
 ## Full project and exchange
 

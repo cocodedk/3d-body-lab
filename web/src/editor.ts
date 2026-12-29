@@ -107,6 +107,10 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
       ask([ray, through], PLACE_VALUES, ([from = 0, held = 0], out, count) => core.studio_drag_point(from, RAY_VALUES, held, PLACE_VALUES, out, count)),
     /** Takes every movement back to zero and lets go of what is kept. The measurements stay. */
     resetPose: () => stopped(read(STOP_VALUES, (out, count) => core.studio_reset_pose(handle, out, count))!, catalogue),
+    /** Lets each eye turn alone, or joins them: both then look the way eye 0, the left one, or 1 does. */
+    joinEyes: (together: boolean, eye: number) => stopped(read(STOP_VALUES, (out, count) => core.studio_join_eyes(handle, Number(together), eye, out, count))!, catalogue),
+    lookAhead: () => stopped(read(STOP_VALUES, (out, count) => core.studio_look_ahead(handle, out, count))!, catalogue),
+    eyesTogether: () => core.studio_eyes_together(handle) === OK,
     /** Gives each side the pose of the other. `shortened` are the movements that go less far to the other side. */
     mirror() {
       const [code = 0, first = 0, second = 0, count = 0, ...motions] = read(STOP_VALUES + 1 + catalogue.motions.length, (out, room) => core.studio_mirror(handle, out, room))!
