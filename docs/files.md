@@ -13,7 +13,7 @@ Use a portable ZIP container named `.limb`. Keep the authoring state authoritati
 | assets/ | Redistributable mesh, morphs, textures and optional original import, addressed by content hash |
 | view.json | Camera and display options, optional |
 
-**Today** a `.limb` file has two entries, both stored without compression: `project.json`, the same text that is saved in the browser, and `assets/<SHA-256>.bin`, the surface of the body. `core/archive.blood` and `core/portable.blood` write and read it. The other entries come when something needs them.
+**Today** a `.limb` file has two entries, both stored without compression: `project.json`, the same text that is saved in the browser, and `assets/<SHA-256>.bin`, the surface of the body. `core/archive.blood` and `core/portable.blood` write and read it. `project.json` holds values only: limits, sources and rules always come from the studio that opens it, and any written there are ignored. A file with any other entry, such as `profile.json`, is refused. The other entries come when something needs them.
 
 The browser keeps a list of projects, each with its name and the time of its last save. Every finished change is saved at once. A tab writes only over what it last read or wrote itself, so two tabs never replace each other's work. A project that cannot be opened stays in the list as it is.
 

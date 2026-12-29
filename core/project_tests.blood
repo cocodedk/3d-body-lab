@@ -47,3 +47,18 @@ test "a file from the first version opens as it was, and one from a later versio
     let later = r#"{"schema":2,"angles":[{"id":"elbow-bend.R","value":10}],"shape":[],"tail":{"length":1}}"#
     assert (try e.load(later)).err() == .Some(.OtherSchema { schema: 2 }) && e.doc == before && e.undo()
 }
+
+test "limits, sources and rules that a file brings along change none of ours" {
+    let e = Editor.new()
+    turn(mut e, "elbow-bend.L", 40.0)
+    let theirs = r#"{"motions":[{"id":"elbow-bend.L","high":{"name":"Bend","degrees":170},"basis":"Nasa"}],"rules":[],"profile":{"reviewed":true},"#
+    let saved = e.save()
+    let altered = theirs.clone()
+    altered.push(saved[1..saved.len()])
+    let other = Editor.new()
+    other.load(altered)?
+    assert other.doc == e.doc && other.motions == Editor.new().motions && other.rules == Editor.new().rules
+    // Only their own limit would allow this.
+    theirs.push(r#""schema":1,"angles":[{"id":"elbow-bend.L","value":150}],"shape":[]}"#)
+    assert (try other.load(theirs)).err() == .Some(.OutOfRange { id: "elbow-bend.L" }) && other.doc == e.doc
+}
