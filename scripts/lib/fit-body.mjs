@@ -3,11 +3,13 @@
 import * as THREE from 'three'
 import { fingers, SIDES, toes } from './body-names.mjs'
 
-export const CROWN_METRES = 1.76
 // Our hip joints stand closer together than the mesh's, so its hips and thighs are made narrower. The hanging hands then
 // clear the thighs.
 const WIDTHS = { Pelvis: 0.82, Spine: 0.88, Chest: 1, Neck: 1 }
+const HIPS = ['Pelvis', 'Spine']
 const THIGH_WIDTH = 0.83
+// A body whose hips would still reach further out than this share of its shoulders gets them narrower yet.
+const MOST_HIP_SHARE = 0.77
 // The mesh lifts its shoulders along with its arms. Ours hang, so the outer end of each collarbone comes down this far.
 const SHOULDER_DROP = new THREE.Vector3(0, -0.035, 0)
 const UP = new THREE.Vector3(0, 1, 0)
@@ -58,20 +60,26 @@ function limbPieces(at, side) {
   return { straight: { ...arms, ...legs }, feet }
 }
 
-/** One matrix for every joint of ours that has skin, from the mesh's joints to ours. */
-export function carriers(theirs, ours) {
+/** How much taller our head is than the mesh's above its joint, once the crowns are level. */
+export const headStretch = (theirs, ours, crown) => (crown - ours.Head.y) / (crown - theirs.Head.y)
+
+/** One matrix for every joint of ours that has skin, from the mesh's joints to ours. Both are `crown` metres tall. */
+export function carriers(theirs, ours, crown) {
   const all = {}
   // The trunk stands the same way in both, so it does not turn.
-  for (const name in WIDTHS) all[name] = shift(from(theirs[name], ours[name])).multiply(new THREE.Matrix4().makeScale(WIDTHS[name], 1, 1))
-  const taller = (CROWN_METRES - ours.Head.y) / (CROWN_METRES - theirs.Head.y)
-  all.Head = shift(ours.Head).multiply(new THREE.Matrix4().makeScale(1, taller, 1)).multiply(shift(theirs.Head.clone().negate()))
+  const room = Math.min(1, (MOST_HIP_SHARE * ours['Shoulder.L'].x) / (theirs.hipWidth * WIDTHS.Pelvis))
+  for (const name in WIDTHS) {
+    const width = WIDTHS[name] * (HIPS.includes(name) ? room : 1)
+    all[name] = shift(from(theirs[name], ours[name])).multiply(new THREE.Matrix4().makeScale(width, 1, 1))
+  }
+  all.Head = shift(ours.Head).multiply(new THREE.Matrix4().makeScale(1, headStretch(theirs, ours, crown), 1)).multiply(shift(theirs.Head.clone().negate()))
   for (const side of SIDES) {
     all[`Eye.${side}`] = shift(from(theirs[`Eye.${side}`], ours[`Eye.${side}`]))
     const collar = { at: theirs[`Collar.${side}`], along: from(theirs[`Collar.${side}`], theirs[`Shoulder.${side}`]), side: UP }
     const lowered = collar.along.clone().add(SHOULDER_DROP).setLength(collar.along.length())
     all[`Collar.${side}`] = carry(collar, { at: collar.at.clone().applyMatrix4(all.Chest), along: lowered, side: UP })
     const [a, b] = [limbPieces(theirs, side), limbPieces(ours, side)]
-    for (const name in a.straight) all[`${name}.${side}`] = carry(a.straight[name], b.straight[name], 1, name === 'Hip' ? THIGH_WIDTH : undefined)
+    for (const name in a.straight) all[`${name}.${side}`] = carry(a.straight[name], b.straight[name], 1, name === 'Hip' ? THIGH_WIDTH * room : undefined)
     // A foot's height is scaled from the floor up, so its sole stays on the floor.
     for (const name in a.feet) all[`${name}.${side}`] = carry(a.feet[name], b.feet[name], b.feet[name].at.y / a.feet[name].at.y)
   }

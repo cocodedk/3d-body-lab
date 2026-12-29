@@ -15,7 +15,7 @@ priv fn places() -> Vec<(str, Vec3)> {
 }
 
 test "every joint stands where the body reference puts it" {
-    let bones = template()
+    let bones = template(NEUTRAL)
     let frames = world_frames(bones, [], [])
     assert body_joints().len() == 77 && bones.len() == 103
     for f in frames { assert f.at.length().is_finite() && f.at.y > 0.0 }
@@ -27,7 +27,7 @@ test "every joint stands where the body reference puts it" {
 }
 
 test "moving and turning the pelvis carries every joint once" {
-    let bones = template()
+    let bones = template(NEUTRAL)
     let still = world_frames(bones, [], [])
     let pelvis = bones[0].offset
     let turn = Motion { id: "test-turn", joint: "Pelvis", axis: v3(0.0, 1.0, 0.0), ..movements()[0].clone() }

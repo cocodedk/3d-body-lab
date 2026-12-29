@@ -17,6 +17,10 @@ pub fn movements() -> Vec<Motion> {
 @derive(Eq, Show, std.Json)
 pub struct ShapeControl { pub id: str, pub joint: str, pub low: f64, pub high: f64, pub start: f64 }
 
-pub fn shape_controls() -> Vec<ShapeControl> {
-    [ShapeControl { id: "forearm-length$side", joint: "Elbow$side", low: 0.24, high: 0.36, start: FOREARM_METRES } for side in SIDES]
+priv const LEAST_SHARE: f64 = 0.8
+priv const MOST_SHARE: f64 = 1.2
+
+pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
+    let start = forearm_metres(kind)
+    [ShapeControl { id: "forearm-length$side", joint: "Elbow$side", low: start * LEAST_SHARE, high: start * MOST_SHARE, start } for side in SIDES]
 }

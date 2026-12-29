@@ -1,26 +1,17 @@
 // The body we use, made from the MakeHuman mesh: which joints each point follows, and where it stands on our joints.
 import * as THREE from 'three'
-import { follows, markers, SIDES } from './body-names.mjs'
-import { carriers, CROWN_METRES } from './fit-body.mjs'
+import { follows, SIDES } from './body-names.mjs'
+import { carriers } from './fit-body.mjs'
+import { placed, SKIN } from './stand-body.mjs'
+import { dress, plain } from './suit.mjs'
 
 const MOST_JOINTS = 4
 const WHOLE = 255 // The shares of a point are whole numbers that add up to exactly this.
-const SKIN = 'body'
 // Measured outward from the shoulder joint: where the upper arm starts to pull, and where it pulls in full.
 const SHOULDER_BLEND_METRES = [-0.03, 0.08]
 
 const vector = numbers => new THREE.Vector3(...numbers)
 const addTo = (map, key, value) => map.set(key, (map.get(key) ?? 0) + value)
-
-/** The mesh in metres, as tall as our neutral body, standing on the floor with its pelvis over the origin. */
-function placed({ points, groups, middle }) {
-  const { min, max } = new THREE.Box3().setFromPoints(groups[SKIN].flat().map(i => vector(points[i])))
-  const metresPerUnit = CROWN_METRES / (max.y - min.y)
-  const start = new THREE.Vector3(0, min.y, middle(markers.Pelvis)[2])
-  const metres = numbers => vector(numbers).sub(start).multiplyScalar(metresPerUnit)
-  const joints = Object.fromEntries(Object.entries(markers).map(([ours, theirs]) => [ours, metres(middle(theirs))]))
-  return { at: i => metres(points[i]), joints }
-}
 
 /** Spine and chest sit at other heights in the mesh, so their places there are found between its pelvis and neck. */
 function addTrunk(theirs, ours) {
@@ -87,14 +78,15 @@ function rounded(own) {
 const fill = list => [...list, ...Array(MOST_JOINTS - list.length).fill(0)]
 const split = faces => faces.flatMap(([a, b, c, d]) => [a, b, c, a, c, d])
 
-export function makeBody(mesh, weights, joints) {
+/** The surface of one body on its own joints. With `suited`, it wears the suit and has no skin under it. */
+export function makeBody({ mesh, weights, joints, metresPerUnit, suited }) {
   const numbers = new Map(joints.map(({ joint }, i) => [joint, i]))
   const ours = Object.fromEntries(joints.map(({ joint, place }) => [joint, vector(place)]))
-  const { at, joints: theirs } = placed(mesh)
+  const { at, joints: theirs, crown } = placed(mesh, metresPerUnit)
   addTrunk(theirs, ours)
   theirs.hinge = Object.fromEntries(SIDES.map(side => [side, bentHinge(theirs, side)]))
   ours.hinge = Object.fromEntries(SIDES.map(side => [side, HINGE]))
-  const carry = carriers(theirs, ours)
+  const carry = carriers(theirs, ours, crown)
   const following = shares(weights, at, theirs)
 
   const points = []
@@ -108,12 +100,14 @@ export function makeBody(mesh, weights, joints) {
       place: place.toArray(), bones: fill(pulls.map(([joint]) => numbers.get(joint))), weights: fill(pulls.map(([, share]) => share)),
     }) - 1)
   }
-  const skin = split(mesh.groups[SKIN])
-  for (const point of [...new Set(skin)].toSorted((a, b) => a - b)) add(point, following.get(point))
+  const cover = suited ? dress(mesh, point => following.get(point)) : { skin: mesh.groups[SKIN], suit: [] }
+  const [skin, suit] = [split(cover.skin), split(cover.suit)]
+  for (const point of [...new Set([...skin, ...suit])].toSorted((a, b) => a - b)) add(point, following.get(point))
+  if (suited) plain(cover.suit, point => points[places.get(point)].place, point => following.get(point))
   const eyes = SIDES.flatMap(side => {
     const corners = split(mesh.groups[`helper-${side.toLowerCase()}-eye`])
     for (const point of new Set(corners)) add(point, new Map([[`Eye.${side}`, 1]]))
     return corners
   })
-  return { points, skin: skin.map(i => places.get(i)), eyes: eyes.map(i => places.get(i)) }
+  return { points, parts: [skin, eyes, suit].map(corners => corners.map(i => places.get(i))) }
 }

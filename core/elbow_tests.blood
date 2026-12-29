@@ -2,7 +2,7 @@ namespace limb
 
 priv const TENTH_MM: f64 = 0.0001
 
-priv fn place(e: Editor, joint: str) -> Frame { e.frames()[bone_number(template(), joint) ?? 0] }
+priv fn place(e: Editor, joint: str) -> Frame { e.frames()[bone_number(template(NEUTRAL), joint) ?? 0] }
 
 /// Bends a movement by name. An unknown name must not pass as a body at rest.
 priv fn turn(mut e: Editor, id: str, degrees: f64) {

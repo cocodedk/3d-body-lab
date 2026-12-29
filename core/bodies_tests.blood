@@ -1,0 +1,33 @@
+namespace limb
+
+test "another body keeps the pose and the share of a changed length, as one step that undo takes back" {
+    let e = Editor.new()
+    turn(mut e, "elbow-bend.L", 50.0)
+    let _ = e.reshape(0, 0.36)
+    let before = e.doc.clone()
+    assert e.choose_body(3) && !e.choose_body(3) && !e.choose_body(BODIES.len())
+    assert e.doc.angles == before.angles
+    assert e.doc.shape == [forearm_metres(3) * 1.2, forearm_metres(3)]
+    let opened = Editor.new()
+    opened.load(e.save())?
+    assert opened.doc == e.doc
+    assert e.undo() && e.doc == before
+    let old = r#"{"schema":1,"angles":[],"shape":[]}"#
+    opened.load(old)?
+    assert opened.doc.kind == NEUTRAL
+    let unknown = r#"{"schema":1,"body":"giant","angles":[],"shape":[]}"#
+    assert (try opened.load(unknown)).err() == .Some(.UnknownId { id: "giant" })
+}
+
+test "every body has all its joints, stands on the floor and has its own height" {
+    let heads: Vec<f64> = []
+    for kind in 0..BODIES.len() {
+        let bones = template(kind)
+        let frames = world_frames(bones, [], [])
+        for f in frames { assert f.at.length().is_finite() && f.at.y > 0.0 }
+        assert frames[bone_number(bones, "BigToeTip.L") ?? 0].at.y < 0.03
+        heads.push(frames[bone_number(bones, "Head") ?? 0].at.y)
+    }
+    let (neutral, woman, man, girl, boy) = (heads[0], heads[1], heads[2], heads[3], heads[4])
+    assert girl < boy && boy < woman && woman < neutral && neutral < man
+}

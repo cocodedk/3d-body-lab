@@ -4,13 +4,16 @@ namespace limb
 // the thighs, thumbs forward, feet flat. Metres, +Y up, facing +Z. Sided joints are given for the left, which is +X.
 // The resulting places are written out in docs/body.md.
 
-pub const FOREARM_METRES: f64 = 0.3
+/// The bodies to choose from, by their place in this list. A project stores the name.
+pub const BODIES: [str; 5] = ["neutral", "woman", "man", "girl", "boy"]
+pub const NEUTRAL: u64 = 0
 
-priv fn left_offsets() -> Vec<(str, Vec3)> {
+/// The other bodies have these offsets sized to them, in sizes.blood.
+priv fn neutral_offsets() -> Vec<(str, Vec3)> {
     [
         ("Pelvis", v3(0.0, 0.96, 0.0)), ("Spine", v3(0.0, 0.11, -0.01)), ("Chest", v3(0.0, 0.17, 0.0))
         ("Neck", v3(0.0, 0.25, -0.01)), ("Head", v3(0.0, 0.1, 0.02)), ("Eye", v3(0.033, 0.035, 0.115))
-        ("Shoulder", v3(0.19, 0.18, 0.01)), ("Elbow", v3(0.0, -0.3, 0.0)), ("Wrist", v3(0.0, 0.0 - FOREARM_METRES, 0.0))
+        ("Shoulder", v3(0.19, 0.18, 0.01)), ("Elbow", v3(0.0, -0.3, 0.0)), ("Wrist", v3(0.0, -0.3, 0.0))
         ("Thumb1", v3(-0.015, -0.03, 0.025)), ("Thumb2", v3(-0.01, -0.035, 0.022)), ("Thumb3", v3(-0.004, -0.028, 0.012))
         ("Index1", v3(0.0, -0.092, 0.028)), ("Index2", v3(0.0, -0.043, 0.003)), ("Index3", v3(0.0, -0.026, 0.001))
         ("Middle1", v3(0.0, -0.095, 0.008)), ("Middle2", v3(0.0, -0.047, 0.0)), ("Middle3", v3(0.0, -0.03, 0.0))
@@ -28,10 +31,18 @@ priv fn left_offsets() -> Vec<(str, Vec3)> {
 /// Two joints that share one measured movement, half each, so together they turn by exactly the total.
 priv const SHARED: [(str, str); 2] = [("Spine", "Chest"), ("Neck", "Head")]
 
+priv fn left_offsets(kind: u64) -> Vec<(str, Vec3)> { if kind == NEUTRAL { neutral_offsets() } else { sized_offsets(kind) } }
+
+/// How long the forearm of a body is before anyone changes it.
+pub fn forearm_metres(kind: u64) -> f64 {
+    for (part, offset) in left_offsets(kind) { if part == "Wrist" { return 0.0 - offset.y } }
+    std.f64.NAN
+}
+
 /// The whole body in neutral, in the order of `body_joints`, then the helper bones. The right side is the left one mirrored.
-pub fn template() -> Vec<Bone> {
+pub fn template(kind: u64) -> Vec<Bone> {
     let places: Map<str, Vec3> = Map.new()
-    for (part, offset) in left_offsets() {
+    for (part, offset) in left_offsets(kind) {
         let (x, y, z) = (offset.x, offset.y, offset.z)
         for (name, place) in [("$part", offset), ("$part.L", offset), ("$part.R", v3(0.0 - x, y, z))] {
             let _ = places.insert(name.clone(), place)
@@ -54,7 +65,7 @@ pub fn template() -> Vec<Bone> {
     for side in SIDES {
         let parent: Option<u64> = .Some(numbers.get("Elbow$side") ?? 0)
         for (name, halved) in [("ForearmMiddle", true), ("ForearmEnd", false)] {
-            let offset = v3(0.0, 0.0 - FOREARM_METRES * (if halved { 0.5 } else { 1.0 }), 0.0)
+            let offset = v3(0.0, 0.0 - forearm_metres(kind) * (if halved { 0.5 } else { 1.0 }), 0.0)
             bones.push(Bone { joint: "$name$side", parent, offset, follows: "Wrist$side", turns: FIRST_TURN, halved })
         }
     }

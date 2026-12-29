@@ -78,5 +78,5 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | M01 | core/eye_tests.blood: a 40 degree head turn carries both eye centres and lines of sight once, against numbers worked out from docs/body.md |
 | M02 | Locked in NASA only, labelled as chosen by Limb Studio in Extended, centres fixed, oval kept also when a file is opened. Seen in Chrome 159 |
 | E01 | assets/body-source.json: MakeHuman hm08, CC0, read from its own license file and header on 2026-12-29, checksum compared; closed, mirrored, one piece |
-| E16 | web/public/body.bin, made by scripts/build-body.mjs from the two files in assets/body-source.json: 13,380 skin points and two eyes; separate fingers and toes, eyelids and sockets, seen close up in Chrome |
+| E16 | web/public/bodies/neutral.bin, made by scripts/build-body.mjs from the mesh and the weights in assets/body-source.json: 13,380 skin points and two eyes; separate fingers and toes, eyelids and sockets, seen close up in Chrome |
 | E17 | docs/body.md says how each joint is carried over. The core refuses a body whose joints are more than 2 micrometres from the skeleton. Crown at 1.76 m, soles at 0, no hand or arm point inside hips or thighs |

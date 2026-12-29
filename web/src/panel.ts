@@ -1,7 +1,7 @@
 // The controls beside the selected joint: slider, number, reset and the reason for a stop.
 import type { Session } from './session'
 import { jointName } from './names'
-import { LOCKED, NEEDS_EXTENDED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
+import { ADULT_LIMITS, CHILDREN, LOCKED, NEEDS_EXTENDED, rowLabel, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 const DECIMALS = 1
@@ -20,11 +20,12 @@ export function makePanel(panel: HTMLElement, session: Session) {
   const stop = make('p', { className: 'stop', role: 'status' })
   const notice = make('p', { className: 'hint' }, UNVERIFIED)
   const locked = make('p', { className: 'hint' }, NEEDS_EXTENDED)
+  const adults = make('p', { className: 'hint' }, ADULT_LIMITS)
   /** After Escape the pointer may still hold the slider; its moves are ignored until the next press. */
   let ignoring = false
   /** The body as it was when the stop notice came up. Any other body, after Undo or an edit from elsewhere, ends the notice. */
   let stoppedAt = ''
-  const snapshot = () => JSON.stringify([editor.values(), editor.extended()])
+  const snapshot = () => JSON.stringify([editor.values(), editor.extended(), editor.body()])
 
   function ask(row: Row, shown: number, via: 'set' | 'edit') {
     const applied = session[via](row.kind, row.index, shown / row.scale)
@@ -40,9 +41,8 @@ export function makePanel(panel: HTMLElement, session: Session) {
 
   function makeRow(row: Row, use: (row: Row) => void) {
     const label = rowLabel(row)
-    const range = { min: String(row.low), max: String(row.high), step: String(STEP) }
-    const slider = make('input', { type: 'range', ...range, ariaLabel: `${label} slider` })
-    const number = make('input', { type: 'number', step: range.step, ariaLabel: `${label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
+    const slider = make('input', { type: 'range', step: String(STEP), ariaLabel: `${label} slider` })
+    const number = make('input', { type: 'number', step: String(STEP), ariaLabel: `${label} in ${row.unit === '°' ? 'degrees' : 'centimetres'}` })
     const reset = make('button', { type: 'button', ariaLabel: `Reset ${label.toLowerCase()}` }, 'Reset')
 
     slider.addEventListener('pointerdown', () => { ignoring = false })
@@ -64,16 +64,17 @@ export function makePanel(panel: HTMLElement, session: Session) {
     number.addEventListener('keydown', event => { if (event.key === 'Escape') refresh() })
     reset.addEventListener('click', () => ask(row, row.start, 'edit'))
 
+    const details = make('p', {})
     const group = make(
       'section',
       { className: 'movement' },
       make('div', { className: 'row' }, make('span', { className: 'name' }, label), number, make('span', {}, row.unit), reset),
       slider,
-      make('details', {}, make('summary', {}, 'Range details'), make('p', {}, row.details)),
+      make('details', {}, make('summary', {}, 'Range details'), details),
     )
     if (row.badge) group.prepend(make('span', { className: 'badge' }, row.badge))
     group.addEventListener('focusin', () => use(row))
-    return { row, slider, number, reset, group }
+    return { row, slider, number, reset, details, group }
   }
   let inputs: ReturnType<typeof makeRow>[] = []
 
@@ -81,19 +82,23 @@ export function makePanel(panel: HTMLElement, session: Session) {
   function show(joint: string, rows: Row[], use: (row: Row) => void) {
     say('')
     inputs = rows.map(row => makeRow(row, use))
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, stop)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...inputs.map(({ group }) => group), make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, stop)
     refresh()
   }
 
   function refresh() {
     const { angles, shape } = editor.values()
     notice.hidden = !inputs.some(({ row }) => row.kind === 'motion' && editor.unverified(row.index))
+    adults.hidden = !CHILDREN.includes(editor.bodies[editor.body()]!) || !inputs.some(({ row }) => row.kind === 'motion' && editor.motions[row.index]!.basis === 'Nasa')
     if (stop.textContent && stoppedAt !== snapshot()) say('')
     const extended = editor.extended()
     locked.hidden = extended || !inputs.some(({ row }) => row.badge)
-    for (const { row, slider, number, reset } of inputs) {
+    for (const { row, slider, number, reset, details } of inputs) {
       slider.disabled = number.disabled = reset.disabled = Boolean(row.badge) && !extended
       const value = round((row.kind === 'motion' ? angles : shape)[row.index]! * row.scale)
+      slider.min = String(row.low)
+      slider.max = String(row.high)
+      details.textContent = row.details
       slider.value = String(value)
       number.value = String(value)
     }

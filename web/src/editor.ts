@@ -11,12 +11,13 @@ export interface Motion {
 }
 /** `parent` is a place in the list of bones; the root has none. */
 export interface Bone { joint: string; parent: number | null }
-export interface Control { id: string; joint: string; low: number; high: number; start: number }
+export interface Control { id: string; joint: string }
 /** `rule` names what refused a whole pose; the joint then stays where it was. */
 export interface Applied { value: number; stop: 'low' | 'free' | 'high' | 'pose' | 'locked'; rule?: string }
 
 const FRAME_VALUES = 7
 const APPLIED_VALUES = 3
+const RANGE_VALUES = 3
 const POSE_STOP = 2
 const LOCKED_STOP = 3
 
@@ -31,7 +32,7 @@ function applied(numbers: number[] | null, rules: string[]): Applied | null {
 export function openEditor({ core, lend, read, readText }: Wasm) {
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
-  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bones: Bone[]; motions: Motion[]; controls: Control[]; rules: string[] }
+  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: string[]; bones: Bone[]; motions: Motion[]; controls: Control[]; rules: string[] }
   const boneCount = catalogue.bones.length
 
   return {
@@ -52,6 +53,16 @@ export function openEditor({ core, lend, read, readText }: Wasm) {
     extended: () => core.studio_extended(handle) === OK,
     /** Opens or locks them as one undo step. Locking takes every movement that uses one back to zero. */
     chooseRanges: (extended: boolean) => core.studio_choose_ranges(handle, Number(extended)) === OK,
+    /** The chosen body, by its place in `bodies`. */
+    body: () => core.studio_body(handle),
+    /** Puts another body in the same pose as one undo step. */
+    chooseBody: (kind: number) => core.studio_choose_body(handle, kind) === OK,
+    /** The range of a measurement in the chosen body, and the value it starts from. */
+    range(control: number) {
+      const all = read(catalogue.controls.length * RANGE_VALUES, (out, count) => core.studio_ranges(handle, out, count)) ?? []
+      const [low = 0, high = 0, start = 0] = all.slice(control * RANGE_VALUES)
+      return { low, high, start }
+    },
     /** True when the joint of a movement uses movements together that were only measured one at a time. */
     unverified: (motion: number) => core.studio_unverified(handle, motion) === OK,
     values() {

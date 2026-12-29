@@ -2,7 +2,7 @@ namespace limb
 
 priv const NO_BONE: u64 = 0
 
-priv fn number(joint: str) -> u64 { bone_number(template(), joint) ?? 0 }
+priv fn number(joint: str) -> u64 { bone_number(template(NEUTRAL), joint) ?? 0 }
 
 priv fn push_place(mut out: Vec<u8>, at: Vec3) {
     for value in [at.x, at.y, at.z] { out.push_u32_le((value * 1000000.0).round().to_i32().cast_unsigned()) }
@@ -11,8 +11,8 @@ priv fn push_place(mut out: Vec<u8>, at: Vec3) {
 /// A body file with four points beside the left forearm and one triangle for each kind.
 priv fn small_body(moved: Vec3, shares: [u8; 4], bone: u64, corner: u8) -> Vec<u8> {
     let out: Vec<u8> = []
-    let rest = world_frames(template(), [], [])
-    let head: Vec<u64> = [0x59444F42, rest.len(), 4, 3, 3]
+    let rest = world_frames(template(NEUTRAL), [], [])
+    let head: Vec<u64> = [0x59444F42, rest.len(), 4, 3, 3, 0]
     for n in head { out.push_u32_le(n.to_u32()) }
     for i in 0..rest.len() { push_place(mut out, if i == 0 { rest[i].at.plus(moved) } else { rest[i].at }) }
     let (elbow, middle, end) = (number("Elbow.L"), number("ForearmMiddle.L"), number("ForearmEnd.L"))
@@ -34,22 +34,22 @@ priv const STILL: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 0.0 }
 priv fn good_body() -> Vec<u8> { small_body(STILL, [128, 127, 0, 0], 0, 3) }
 
 test "a sound body is read, and a damaged one is refused with the place that is wrong" {
-    let body = read_body(good_body())?
-    assert body.points.len() == 4 && body.corners == [0, 1, 2, 1, 2, 3] && body.skin_corners == 3
+    let body = read_body(NEUTRAL, good_body())?
+    assert body.points.len() == 4 && body.corners == [0, 1, 2, 1, 2, 3] && body.parts == [3, 3, 0]
     assert (body.points[3].shares[0] - 128.0 / 255.0).abs() < 0.000001 && near(body.points[3].at, v3(0.23, 0.895, 0.0))
-    let bones = template().len()
+    let bones = template(NEUTRAL).len()
     let bad: Vec<(Vec<u8>, BadBody)> = [
         ([1, 2, 3], .WrongLength), ([0, 0, 0, 0], .NotABody), (good_body().slice(0, 1300), .WrongLength)
         (small_body(v3(0.0, 0.00001, 0.0), [255, 0, 0, 0], 0, 3), .WrongJoint { bone: 0 })
         (small_body(STILL, [128, 128, 0, 0], 0, 3), .WrongPoint { point: 3 }), (small_body(STILL, [128, 126, 0, 0], 0, 3), .WrongPoint { point: 3 })
         (small_body(STILL, [255, 0, 0, 0], bones, 3), .WrongPoint { point: 3 }), (small_body(STILL, [255, 0, 0, 0], 0, 4), .WrongCorner { corner: 5 })
     ]
-    for (bytes, reason) in bad { assert (try read_body(bytes)).err() == .Some(reason) }
+    for (bytes, reason) in bad { assert (try read_body(NEUTRAL, bytes)).err() == .Some(reason) }
 }
 
 /// Where every point is with the bones in `pose`: the sum the renderer does on the graphics card.
 priv fn posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
-    let rest = world_frames(template(), [], [])
+    let rest = world_frames(template(NEUTRAL), [], [])
     let out: Vec<Vec3> = []
     for p in body.points {
         let at = v3(0.0, 0.0, 0.0)
@@ -60,18 +60,18 @@ priv fn posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
 }
 
 test "an unposed body keeps its points, and a longer forearm stretches them evenly" {
-    let body = read_body(good_body())?
+    let body = read_body(NEUTRAL, good_body())?
     let e = Editor.new()
     let still = posed(body, e.frames())
     for i in 0..still.len() { assert near(still[i], body.points[i].at) }
-    let _ = e.reshape(0, FOREARM_METRES * 1.1)
+    let _ = e.reshape(0, forearm_metres(NEUTRAL) * 1.1)
     let long = posed(body, e.frames())
     let down: Vec<f64> = [0.0, 0.015, 0.03, 0.015 + 0.015 * 127.0 / 255.0]
     for i in 0..long.len() { assert near(long[i], body.points[i].at.minus(v3(0.0, down[i], 0.0))) }
 }
 
 test "the forearm twists evenly from elbow to wrist" {
-    let body = read_body(good_body())?
+    let body = read_body(NEUTRAL, good_body())?
     let e = Editor.new()
     turn(mut e, "forearm-turn.L", 80.0)
     let turned = posed(body, e.frames())

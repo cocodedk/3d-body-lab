@@ -1,9 +1,9 @@
 // Draws the body the core describes: skin on bones, the skeleton, and the arc and handle of the selected movement.
 import * as THREE from 'three'
-import { BODY_ROW, type Body } from './body'
+import { BODY_ROW, type Bodies } from './body'
 import type { Editor } from './editor'
 
-const COLOURS = { skin: 0xd8c3b0, eye: 0xf4f2ec, bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
+const COLOURS = { skin: 0xd8c3b0, eye: 0xf4f2ec, suit: 0x4d6b78, bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82 }
 const ARC_RADIUS_METRES = 0.2
 const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
@@ -12,10 +12,10 @@ const ONE = new THREE.Vector3(1, 1, 1)
 const matrixOf = (frame: number[], to = new THREE.Matrix4()) =>
   to.compose(new THREE.Vector3().fromArray(frame), new THREE.Quaternion().fromArray(frame, 3), ONE)
 
-export function makeFigure(editor: Editor, body: Body) {
+export function makeFigure(editor: Editor, bodies: Bodies) {
   const group = new THREE.Group()
-  // In the order of the groups of the geometry: skin, eyes.
-  const materials = [new THREE.MeshStandardMaterial({ color: COLOURS.skin, roughness: 0.75 }), new THREE.MeshStandardMaterial({ color: COLOURS.eye, roughness: 0.3 })]
+  // In the order of the parts of a body: skin, eyes, suit.
+  const materials = ([[COLOURS.skin, 0.75], [COLOURS.eye, 0.3], [COLOURS.suit, 0.85]] as const).map(([color, roughness]) => new THREE.MeshStandardMaterial({ color, roughness }))
   const bones = editor.frames().map(() => {
     const bone = new THREE.Bone()
     // The core gives world frames, so three.js must not work them out again.
@@ -39,23 +39,33 @@ export function makeFigure(editor: Editor, body: Body) {
   skeleton.frustumCulled = false
   group.add(arc, handle, skeleton)
 
-  const table = new THREE.InterleavedBuffer(body.points, BODY_ROW)
-  const column = (size: number, start: number) => new THREE.InterleavedBufferAttribute(table, size, start)
-  const geometry = new THREE.BufferGeometry()
-    .setAttribute('position', column(3, 0))
-    .setAttribute('skinIndex', column(4, 3))
-    .setAttribute('skinWeight', column(4, 7))
-    .setIndex(new THREE.BufferAttribute(body.corners, 1))
-  geometry.addGroup(0, body.skinCorners, 0)
-  geometry.addGroup(body.skinCorners, body.corners.length - body.skinCorners, 1)
-  geometry.computeVertexNormals()
-  const skin = new THREE.SkinnedMesh(geometry, materials)
+  const skin = new THREE.SkinnedMesh(new THREE.BufferGeometry(), materials)
   skin.frustumCulled = false
-  skin.bind(new THREE.Skeleton(bones, editor.frames(true).map(frame => matrixOf(frame).invert())), new THREE.Matrix4())
   group.add(skin)
+  let worn = -1
 
-  /** Moves the bones, the arc and the handle to the current pose and shape. The skin follows its bones. */
+  /** Puts the surface of one body on the bones, where they rest in that body. */
+  function wear(kind: number) {
+    const { points, corners, parts } = bodies.get(kind)
+    const table = new THREE.InterleavedBuffer(points, BODY_ROW)
+    const column = (size: number, start: number) => new THREE.InterleavedBufferAttribute(table, size, start)
+    const geometry = new THREE.BufferGeometry()
+      .setAttribute('position', column(3, 0))
+      .setAttribute('skinIndex', column(4, 3))
+      .setAttribute('skinWeight', column(4, 7))
+      .setIndex(new THREE.BufferAttribute(corners, 1))
+    parts.reduce((start, count, part) => (geometry.addGroup(start, count, part), start + count), 0)
+    geometry.computeVertexNormals()
+    skin.geometry.dispose()
+    skin.geometry = geometry
+    skin.skeleton?.dispose()
+    skin.bind(new THREE.Skeleton(bones, editor.frames(true).map(frame => matrixOf(frame).invert())), new THREE.Matrix4())
+    worn = kind
+  }
+
+  /** Moves the bones, the arc and the handle to the current body and pose. The skin follows its bones. */
   function bend() {
+    if (editor.body() !== worn) wear(editor.body())
     const frames = editor.frames()
     frames.forEach((frame, i) => {
       matrixOf(frame, bones[i]!.matrixWorld)

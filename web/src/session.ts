@@ -90,6 +90,11 @@ export function makeSession(editor: Editor, figure: Figure, store: Store | null,
       session.finish()
       return step(editor.chooseRanges(extended))
     },
+    /** Ends a drag first, like a choice of ranges. The body must be loaded. */
+    chooseBody(kind: number) {
+      session.finish()
+      return step(editor.chooseBody(kind))
+    },
     undo: () => step(editor.undo()),
     redo: () => step(editor.redo()),
   }

@@ -1,4 +1,5 @@
-import { loadBody, openBody } from './body'
+import { makeBodies } from './body'
+import { makeBodyChoice } from './body-choice'
 import { cameraTools, isView } from './camera-tools'
 import { makeCore, VIEWS } from './core'
 import { dragHandle } from './drag'
@@ -14,7 +15,7 @@ import { openStore } from './store'
 import { makeViewport } from './viewport'
 import { loadWasm } from './wasm'
 import { registerTools } from './webmcp'
-import { allRows, STATUS } from './words'
+import { allRows, NO_BODY, STATUS } from './words'
 
 const NO_WEBGL =
   'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
@@ -45,13 +46,15 @@ async function openSaved(editor: Editor) {
 
 async function start() {
   if (!document.createElement('canvas').getContext('webgl2')) return say(NO_WEBGL)
-  const [wasm, file] = await Promise.all([loadWasm(), loadBody()])
+  const wasm = await loadWasm()
   const core = makeCore(wasm)
   const editor = openEditor(wasm)
   const { store, unreadable } = await openSaved(editor)
+  const bodies = makeBodies(wasm, editor.bodies)
+  await bodies.load(editor.body())
 
   const viewport = makeViewport(element<HTMLCanvasElement>('#view'), core)
-  const figure = makeFigure(editor, openBody(wasm, file))
+  const figure = makeFigure(editor, bodies)
   viewport.scene.add(figure.group)
   const session = makeSession(editor, figure, store, viewport.draw)
   const stage = element('#stage')
@@ -59,6 +62,7 @@ async function start() {
   const rows = allRows(editor)
   const selection = makeSelection(element<HTMLSelectElement>('#part'), rows, session, figure, panel, viewport.draw)
   const ranges = makeRanges(element<HTMLSelectElement>('#ranges'), element<HTMLDialogElement>('#ranges-dialog'), rows, session)
+  const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, () => { element('#status').textContent = NO_BODY })
   element('#panel').hidden = false
   dragHandle(stage, viewport, session, panel, selection.movement, () => figure.handle.position.toArray())
 
@@ -101,10 +105,11 @@ async function start() {
   registerTools([
     {
       name: 'describe',
-      description: 'Says what is on the page right now: the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
+      description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for and what is shown.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', selected: selection.joint(), joints: selection.joints, notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
+      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown }),
     },
+    choice.tool,
     selection.tool,
     ranges.tool,
     ...editTools(session, rows),

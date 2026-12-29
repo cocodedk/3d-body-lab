@@ -1,41 +1,28 @@
-// Turns the MakeHuman base mesh into web/public/body.bin: our skin, standing on our joints in neutral.
-// Run by hand after a change to the skeleton: `npm run body`. The result is committed, so nobody else needs to.
-import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Turns the MakeHuman mesh and its body shapes into web/public/bodies/: each body's skin, standing on its own joints.
+// The last step of `npm run body`, run by hand after a change to the skeleton. The results are committed.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { meshOf, readWeights } from './lib/body-source.mjs'
 import { makeBody } from './lib/make-body.mjs'
-import { readMesh } from './lib/mesh-reader.mjs'
-import { restingJoints } from './lib/resting-joints.mjs'
+import { bodyNames, restingJoints } from './lib/resting-joints.mjs'
+import { scaleOf } from './lib/stand-body.mjs'
 
-const CACHE = 'build/body-source'
-const OUT = 'web/public/body.bin'
+const OUT = 'web/public/bodies'
+/** Children wear a suit that is part of them. */
+const SUITED = ['girl', 'boy']
 const MAGIC = 0x59444f42 // BODY
 const MICRONS_PER_METRE = 1e6
-const HEADER_BYTES = 20
+const HEADER_BYTES = 24
 const POINT_BYTES = 20
 const PLACE_BYTES = 12
 const CORNER_BYTES = 2
 
-async function source({ url, sha256 }) {
-  mkdirSync(CACHE, { recursive: true })
-  const file = `${CACHE}/${url.split('/').at(-1)}`
-  if (!existsSync(file)) {
-    const answer = await fetch(url)
-    if (!answer.ok) throw Error(`${url}: ${answer.status}`)
-    writeFileSync(file, Buffer.from(await answer.arrayBuffer()))
-  }
-  const bytes = readFileSync(file)
-  const found = createHash('sha256').update(bytes).digest('hex')
-  if (found !== sha256) throw Error(`${file} is not the file in assets/body-source.json: ${found}`)
-  return bytes.toString()
-}
-
 /** Whole numbers only, little-endian: the core reads them back without rounding. The layout is in core/body.blood. */
-function packed({ joints, points, skin, eyes }) {
-  const corners = [...skin, ...eyes]
+function packed({ joints, points, parts }) {
+  const corners = parts.flat()
   const out = Buffer.alloc(HEADER_BYTES + joints.length * PLACE_BYTES + points.length * POINT_BYTES + corners.length * CORNER_BYTES)
   let at = 0
   const place = metres => { for (const value of metres) at = out.writeInt32LE(Math.round(value * MICRONS_PER_METRE), at) }
-  for (const count of [MAGIC, joints.length, points.length, skin.length, eyes.length]) at = out.writeUInt32LE(count, at)
+  for (const count of [MAGIC, joints.length, points.length, ...parts.map(part => part.length)]) at = out.writeUInt32LE(count, at)
   joints.forEach(({ place: metres }) => place(metres))
   for (const { place: metres, bones, weights } of points) {
     place(metres)
@@ -45,9 +32,13 @@ function packed({ joints, points, skin, eyes }) {
   return out
 }
 
-const { mesh, weights } = JSON.parse(readFileSync('assets/body-source.json', 'utf8')).files
-const joints = await restingJoints('web/public/core.wasm')
-const body = makeBody(readMesh(await source(mesh)), JSON.parse(await source(weights)).weights, joints)
-const bytes = packed({ joints, ...body })
-writeFileSync(OUT, bytes)
-console.log(`${OUT}: ${body.points.length} points, ${body.skin.length / 3} skin and ${body.eyes.length / 3} eye triangles, ${bytes.length} bytes`)
+const weights = await readWeights()
+const metresPerUnit = scaleOf(await meshOf('neutral'))
+mkdirSync(OUT, { recursive: true })
+for (const [kind, name] of (await bodyNames()).entries()) {
+  const joints = await restingJoints(kind)
+  const body = makeBody({ mesh: await meshOf(name), weights, joints, metresPerUnit, suited: SUITED.includes(name) })
+  const bytes = packed({ joints, ...body })
+  writeFileSync(`${OUT}/${name}.bin`, bytes)
+  console.log(`${name}: ${body.points.length} points, ${body.parts.map(part => part.length / 3)} triangles of skin, eyes and suit, ${bytes.length} bytes`)
+}
