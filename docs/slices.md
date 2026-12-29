@@ -186,10 +186,10 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ G01 | F12 | Implement full project schema | Round-trip shape, pose, profile, camera, world targets and poles without a fresh solve |
 | ☑ G02 | G01 | Bundle assets with hashes | Offline reopen works in a clean browser profile |
 | ☑ G03 | G02 | Validate archive paths and budgets | Unsafe or oversized input leaves scene intact |
-| ☐ G04 | G03 | Add schema migration fixture | Old copy upgrades and future version fails safely |
-| ☐ G05 | G04 | Commit atomic autosave revisions | Interrupted write leaves previous revision loadable |
-| ☐ G13 | G05 | Serialize overlapping saves per project | A delayed 73° save cannot mark a later 95° edit clean or overwrite a newer revision |
-| ☐ G14 | G13 | Isolate pending saves across project switches | A late result for project A leaves project B and its dirty state untouched |
+| ☑ G04 | G03 | Add schema migration fixture | Old copy upgrades and future version fails safely |
+| ☑ G05 | G04 | Commit atomic autosave revisions | Interrupted write leaves previous revision loadable |
+| ☑ G13 | G05 | Serialize overlapping saves per project | A delayed 73° save cannot mark a later 95° edit clean or overwrite a newer revision |
+| ☑ G14 | G13 | Isolate pending saves across project switches | A late result for project A leaves project B and its dirty state untouched |
 | ☐ G06 | G14 | Handle conflicting tabs and quota | No silent overwrite and download remains available |
 | ☐ G07 | G06 | Add project picker and recovery copy | Recovery keeps original revision accessible |
 | ☐ G11 | G07 | Guard replacement of unsaved projects | Cancelling New or Open leaves edits and history intact |

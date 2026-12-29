@@ -126,3 +126,7 @@ One line per completed checklist row. “Test” names a test that runs in `npm 
 | M09 | core/aim_tests.blood: a point the eyes look at comes back equal with a larger head. core/gaze_tests.blood: eyes apart and eyes together come back. Undo and redo in both |
 | G02 | core/portable_tests.blood: the surface travels under its SHA-256 and comes back equal. On the page on 2026-12-29: a file with another body opened the same in a clean profile, offline after the page had loaded |
 | G03 | core/portable_tests.blood: a file cut at any length or changed in any byte is refused or gives the same project; unknown paths, compression, extra entries and more than 100 MiB are refused. On the page the open project stayed in each case |
+| G04 | core/project_tests.blood: a file saved by the first version (b41dd60) opens as it was and a later schema changes nothing. On 2026-12-29 projects saved by eleven older versions opened without a difference |
+| G05 | On 2026-12-29 Chromium was killed twelve times while saving and each time opened a saved state. A failed write says so and leaves the last one |
+| G13 | On 2026-12-29 with writes delayed by 1.5 s: after 73 and then 95 the page said Saving until 95 was stored |
+| G14 | On 2026-12-29 with a delayed write: a project opened meanwhile was the one stored, with its next edit |
