@@ -2,8 +2,6 @@
 import type { BodyFacts } from './editor'
 import type { Wasm } from './wasm'
 
-/** Numbers in a row of `points`: place, four bones, their four shares. */
-export const BODY_ROW = 11
 const SIZES = 6
 
 function openBody({ core, lend, read }: Wasm, kind: number, file: Uint8Array) {
@@ -13,19 +11,21 @@ function openBody({ core, lend, read }: Wasm, kind: number, file: Uint8Array) {
   if (!sizes) throw Error('The core refused the body')
   const [points = 0, ...parts] = sizes
   const corners = parts.reduce((sum, count) => sum + count, 0)
-  const copied = {
-    points: lend(Float32Array, points * BODY_ROW, at => { core.studio_body_points(handle, at, points * BODY_ROW) }),
+  return {
+    /** The core keeps the body under this number, and works out where its points are in a pose. */
+    handle,
+    points,
     /** Three for each triangle, one part after the other. */
     corners: lend(Uint32Array, corners, at => { core.studio_body_corners(handle, at, corners) }),
     /** How many corners the skin, the white, the iris and the pupil of the eyes, and the suit have. */
     parts,
   }
-  core.studio_close_body(handle)
-  return copied
 }
 
+export type Body = ReturnType<typeof openBody>
+
 export function makeBodies(wasm: Wasm, all: BodyFacts[]) {
-  const ready = new Map<number, ReturnType<typeof openBody>>()
+  const ready = new Map<number, Body>()
   return {
     async load(kind: number) {
       if (ready.has(kind)) return

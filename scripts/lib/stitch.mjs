@@ -4,6 +4,20 @@ export const distance = (a, b) => Math.hypot(...a.map((value, axis) => value - b
 /** Every edge of every face as [start, end], in the direction its face goes around. */
 export const edgesOf = faces => faces.flatMap(face => face.map((start, i) => [start, face[(i + 1) % face.length]]))
 
+/** The faces that hang together by their corners, piece by piece, as places in the list. */
+export function pieces(faces) {
+  const around = Map.groupBy(faces.flatMap((face, i) => face.map(corner => [corner, i])), ([corner]) => corner)
+  const left = new Set(faces.keys())
+  const found = []
+  while (left.size) {
+    const piece = [left.values().next().value]
+    left.delete(piece[0])
+    for (const i of piece) for (const corner of faces[i]) for (const [, next] of around.get(corner)) if (left.delete(next)) piece.push(next)
+    found.push(piece)
+  }
+  return found
+}
+
 /** The points around each opening, in the order of its faces: the edges that only one face uses. */
 export function openings(faces) {
   const edges = edgesOf(faces)

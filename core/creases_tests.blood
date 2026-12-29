@@ -1,0 +1,44 @@
+namespace limb
+
+/// Skin in front of the left elbow, from 5 cm above to 5 cm below it, all within reach of its crease.
+priv fn front_of_elbow(bones: [Bone]) -> Vec<SkinPoint> {
+    let (upper, lower) = (bone_number(bones, "Shoulder.L") ?? 0, bone_number(bones, "Elbow.L") ?? 0)
+    let points: Vec<SkinPoint> = []
+    for i in 0..11 {
+        let down = i.to_f64() * 0.01 - 0.05
+        let share = clamp01(0.5 + down / 0.04)
+        points.push(SkinPoint { at: v3(0.19, 1.12 - down, 0.035), bones: [upper, lower, 0, 0], shares: [1.0 - share, share, 0.0, 0.0] })
+    }
+    points
+}
+
+test "skin inside a bent elbow is squeezed in order and never reaches the other side" {
+    let bones = template(NEUTRAL)
+    let rest = world_frames(bones, [], [])
+    let points = front_of_elbow(bones)
+    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points) }
+    let e = Editor.new()
+    turn(mut e, "elbow-bend.L", 130.0)
+    let posed = body.posed(e.frames())
+    // The plane that halves the bend leans 65 degrees forward from level, through the elbow.
+    let half = 65.0 * RADIANS_PER_DEGREE
+    let normal = v3(0.0, 0.0 - std.f64.cos(half), std.f64.sin(half))
+    let sides = [p.minus(v3(0.19, 1.12, 0.0)).dot(normal) for p in posed]
+    let elbow = posed.len() / 2
+    for i in 0..elbow { assert sides[i] < -0.0001 }
+    for i in elbow + 1..posed.len() { assert sides[i] > 0.0001 }
+}
+
+test "a crease presses its own limb and the trunk it hangs from, not the finger beside it" {
+    let bones = template(NEUTRAL)
+    let rest = world_frames(bones, [], [])
+    let beside = bone_number(bones, "Middle2.L") ?? 0
+    let index = bone_number(bones, "Index2.L") ?? 0
+    let hand = bone_number(bones, "Index1.L") ?? 0
+    let near = rest[index].at.plus(v3(0.0, 0.001, 0.0))
+    let mixed = SkinPoint { at: near.plus(v3(0.0, 0.02, 0.0)), bones: [hand, index, 0, 0], shares: [0.5, 0.5, 0.0, 0.0] }
+    let other = SkinPoint { at: near, bones: [beside, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0] }
+    let all = creases(bones, rest, [mixed, other])
+    let .Some(c) = all.find_index({ c => c.joint == index }) else { assert false; return }
+    assert all[c].squeezed.len() == 1 && all[c].squeezed[0].point == 0
+}

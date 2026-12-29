@@ -31,8 +31,9 @@ export function untangle(points, triangles, before) {
       const push = facing(points, other).multiplyScalar(side)
       for (const point of one) pushes.set(point, (pushes.get(point) ?? new THREE.Vector3()).add(push))
     }
-    const crossed = pairs.map(([i]) => points[near[i][0]])
-    near = triangles.filter(([a]) => crossed.some(place => distance(place, points[a]) < REACH_METRES))
+    const crossed = [...pushes.keys()].map(point => points[point])
+    const reached = new Set(points.keys().filter(point => crossed.some(place => distance(place, points[point]) < REACH_METRES)))
+    near = triangles.filter(triangle => triangle.some(point => reached.has(point)))
     move(points, near, pushes)
   }
   throw Error(`Skin still crosses itself in ${crossings(points, triangles).length} places`)

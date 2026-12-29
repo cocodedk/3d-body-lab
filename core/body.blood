@@ -10,7 +10,7 @@ pub const BODY_PARTS: u64 = 5
 /// white, the iris and the pupil of both eyes, and the suit, which follow each other in that order. A body without a
 /// suit has none of the last.
 @derive(Eq, Show)
-pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64> }
+pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv rest: Vec<Frame>, priv creases: Vec<Crease> }
 
 @derive(Copy, Eq, Show)
 pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 } }
@@ -43,19 +43,31 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
         corners += parts[i]
     }
     if bytes.len() != HEAD_BYTES + bones * PLACE_BYTES + points * POINT_BYTES + corners * CORNER_BYTES { fail .WrongLength }
-    let rest = world_frames(template(kind), [], [])
+    let skeleton = template(kind)
+    let rest = world_frames(skeleton, [], [])
     if bones != rest.len() || parts.any({ count => count % 3 != 0 }) { fail .WrongLength }
     for bone in 0..bones {
         if next_place(mut r)?.minus(rest[bone].at).length() > ROUNDING_METRES { fail .WrongJoint { bone } }
     }
-    let body = Body { points: [], corners: [], parts }
-    for point in 0..points { body.points.push(next_point(mut r, point, bones)?) }
+    let skin: Vec<SkinPoint> = []
+    for point in 0..points { skin.push(next_point(mut r, point, bones)?) }
+    let folds = creases(skeleton, rest, skin)
+    let body = Body { points: skin, corners: [], parts, rest, creases: folds }
     for corner in 0..corners {
         let at = (r.u16_le() ?? 0).to_u32()
         if at.to_u64() >= points { fail .WrongCorner { corner } }
         body.corners.push(at)
     }
     body
+}
+
+/// Where every point is when the bones are at `pose`. This is the surface that is drawn and the one contact is checked on.
+pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
+    // At rest no bone is turned.
+    let moves = [Frame { at: pose[i].at.minus(pose[i].turn.turn(body.rest[i].at)), turn: pose[i].turn } for i in 0..pose.len()]
+    let posed = [carried(p, p.shares, moves) for p in body.points]
+    for crease in body.creases { crease.squeeze(body.points, pose, moves, mut posed) }
+    posed
 }
 
 priv fn next_u32(mut r: std.bytes.Reader) -> u64 fails { BadBody } {

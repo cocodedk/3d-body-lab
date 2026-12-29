@@ -73,7 +73,7 @@ The bodies start from the MakeHuman base mesh, version hm08, its skin weights an
 
 1. The neutral mesh is scaled to 1.76 m, our neutral height. The other bodies keep that scale, and so their own height. Each is set on the floor with its pelvis over the origin.
 2. Each of our joints gets one transform. It takes the mesh's joint to ours, turns the bone to our direction and stretches it to our length. The arms come down from half raised, the legs come together, and the palms turn to the thighs.
-3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one.
+3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one. The shares are evened out between neighbouring points, so the skin bends in a curve and not in steps.
 
 Some choices are ours:
 
@@ -82,6 +82,8 @@ Some choices are ours:
 - The upper arm pulls only on skin near and beyond its joint, not as far in as the neck.
 - Hands and feet are as wide as their knuckles stand apart.
 - The eyes and the two outer toes of our skeleton moved to where this body has them.
+- The legs keep at least 8 mm of air between them below the hips. Thighs that touch in neutral would block every movement of a leg.
+- The lining of the mouth is pulled toward the lips. In the mesh it reaches back to the skin of the neck.
 
 ## The other bodies
 
@@ -95,7 +97,7 @@ Some choices are ours:
 
 - **Shape.** Each is the average of the three shape files MakeHuman has for it. The points, triangles and skin weights are the same as in the neutral body.
 - **Skeleton.** Each bone keeps the direction it has in our neutral skeleton and takes the length it has in that body's mesh. `npm run body` writes the result to `core/sizes.blood`. Heights in the foot follow the ankle, so the soles stay on the floor.
-- **Children.** The girl and the boy are mannequins in a plain suit, from the neck to the wrists and over the feet. The suit replaces the skin, so there is no body under it in the file. Its front is one even curve.
+- **Children.** The girl and the boy are mannequins in a plain suit, from the neck to the wrists and the ankles. Their feet are bare, so the toes move as in the other bodies. The suit replaces the skin, so there is no body under it in the file. Its front is one even curve.
 - **Changing body.** The pose stays. A changed forearm keeps its share of the new body's length. It is one undo step, and the project remembers it.
 - **Limits.** NASA measured adults. The same limits hold for the children, and the page says that they are only a guide there.
 
@@ -107,11 +109,24 @@ MakeHuman's eyeballs are 15 to 17 mm in radius and stick through the eyelids. Ea
 - **Turning.** A ball that turns about its own centre fills the same space all the time. So what is clear at rest is clear at every angle, and the range of the eyes did not have to shrink.
 - **Lids.** They do not follow the eye. Looking far down shows the white above the iris.
 
+## Skin in a bend
+
+The core works out where every point is in a pose, and the page draws exactly those points. So the surface you see is also the one that a contact check can use.
+
+Skin that only follows its bones passes through itself on the inside of a deep bend. So each joint of the neck, limbs, fingers and toes has a crease: the plane that halves the bend. On the inside of the bend a point follows only the bones on its own side, and is squeezed toward the plane but never through it. In neutral a crease does nothing.
+
+These places still fold through themselves:
+
+- the throat, when the neck turns: from 11° in the girl, 41° in the boy, 47° in the neutral body; the woman and the man are clear
+- behind the knee, from about 102° to 113° of its 125°; the man is clear
+- between some toes of the woman, the girl and the boy
+- the armpit and the base of the thumb
+
 ## The frozen version
 
 `npm run body` ends with an audit of each body and stops at the first flaw. It asks for:
 
-- no holes: every edge is shared by exactly two triangles, also where the suit meets the skin of the neck and hands
+- no holes: every edge is shared by exactly two triangles, also where the suit meets the skin of the neck, hands and feet
 - no triangle without area, and none that goes through another
 - both eyes at least 0.3 mm clear of the lids and sockets
 
@@ -121,7 +136,7 @@ Shapes and corrections are stored by point number, so the order of the points an
 
 Known exceptions:
 
-- The woman's toes differ from left to right by up to 0.4 mm.
+- The woman's toes differ from left to right by up to 0.2 mm.
 - There are no texture coordinates, because nothing uses a texture yet.
 
 ![Front, side, back, hand and foot of the neutral body](views/neutral.webp)

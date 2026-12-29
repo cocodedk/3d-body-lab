@@ -92,7 +92,7 @@ Rebuild the candidate from the pre-drag snapshot. Reject blocked shape combinati
 
 Proposed desktop baseline is WebGL 2 at 1920 × 1080 drawing buffer, one 60k-triangle body, a 128-joint test rig, four influences per vertex and one 2K material set. Aim for 60 fps on both [hardware tiers](verification.md#hardware-tiers). These are benchmark targets pending measurement.
 
-Coalesce pointer events per animation frame. Update affected chains only, reuse buffers and run skinning on the GPU. Render on demand when idle. Move file parsing and compression off the interaction path. Reduce shadows and pixel ratio before reducing interaction quality. Preserve movement limits and contact prevention at every quality level. Keep the project available for download if graphics context recovery fails.
+Coalesce pointer events per animation frame. Update affected chains only, reuse buffers and work out the skin in the core, so that the drawn surface is the one checked for contact. Render on demand when idle. Move file parsing and compression off the interaction path. Reduce shadows and pixel ratio before reducing interaction quality. Preserve movement limits and contact prevention at every quality level. Keep the project available for download if graphics context recovery fails.
 
 ## Editing behaviour
 
