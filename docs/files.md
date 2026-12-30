@@ -105,7 +105,9 @@ let back = body.pack(project.surface, project.character)?
 
 The studio's movements, limits, folds and its check that no part passes through another all work there. `back` opens in the studio as any project. The still shape loses the names of its materials in Bloodshot's own writer; the project keeps them. The export dialog sends an artist who needs only the shape in Bloodshot to “Without skeleton”.
 
-`scripts/check-bloodshot.mjs <checkout>` takes the seven cases of the Blender check through three trips each; the results are in [the table](verification.md#exchange-evidence). It turns both elbows, a shoulder, a hip, an index tip and both eyes. The expected result comes from the same core, so this shows that nothing is lost on the way, not that the folds are right. No picture was rendered for it.
+`scripts/check-bloodshot.mjs <checkout>` takes the seven cases of the Blender check through three trips each; the results are in [the table](verification.md#exchange-evidence). It turns both elbows, a shoulder, a hip, an index tip and both eyes. The expected result comes from the same core, so this shows that nothing is lost on the way, not that the folds are right.
+
+`scripts/check-views.mjs <checkout>` photographs the still body there: head and left arm, the left hand, and the feet. The left hand is red and the right foot blue, and Bloodshot adds a metre and a forward marker of its own. On 30 December 2026 all six materials opened with their colour, roughness and metal, and at the 1920 × 1080 pixels of each picture the material was the one that a projection of the file expects, except for 19 of the 93,538 on the blue foot. The two pixels next to an edge are left out. A body only 0.2 % too large fails.
 
 **A character made in Bloodshot goes out as a GLB file and comes back as a pose.** The studio recognises 13 joints of Kite, Bloodshot's own character, by their names. Pose it and save the character. Bloodshot cannot read that file as it is, so `node scripts/install-bloodshot.mjs <checkout>` also adds `limb_stand`, which gives the places and turns for Bloodshot's own writer:
 

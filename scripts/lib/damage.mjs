@@ -1,8 +1,6 @@
 // Damages files in ways that come back the same for the same seed.
-/** A GLB file starts with its own head, whose last number is its length, and the length and kind of its text. */
-const TOTAL_AT = 8
-const LENGTH_AT = 12
-const TEXT_AT = 20
+import { withText } from './glb.mjs'
+
 const VALUES = [-1, 0, 1, 0.5, 2 ** 31, 2 ** 53, 1e300, null, '', [], {}, true, [[[]]], 'a'.repeat(70000)]
 /** How often bytes are damaged and not the text, and how often the way through a text goes on. */
 const BYTES = 0.3
@@ -50,18 +48,6 @@ export function damageText(draw, text) {
     else part[key] = pick(draw, VALUES)
   }
   return JSON.stringify(whole)
-}
-
-/** The GLB file with another text. Its lengths are put right, so that a reader goes on to what the text says. */
-export function withText(glb, change) {
-  const file = Buffer.from(glb)
-  const end = TEXT_AT + file.readUInt32LE(LENGTH_AT)
-  const words = Buffer.from(change(file.toString('utf8', TEXT_AT, end)))
-  const text = Buffer.concat([words, Buffer.alloc(-words.length & 3, ' ')])
-  const made = Buffer.concat([file.subarray(0, TEXT_AT), text, file.subarray(end)])
-  made.writeUInt32LE(made.length, TOTAL_AT)
-  made.writeUInt32LE(text.length, LENGTH_AT)
-  return new Uint8Array(made)
 }
 
 export const damageGlb = (draw, glb) => (draw() < BYTES ? damageBytes(draw, glb) : withText(glb, text => damageText(draw, text)))

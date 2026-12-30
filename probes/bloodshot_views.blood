@@ -1,0 +1,67 @@
+/// J02: shows the studio's still body in Bloodshot. scripts/check-views.mjs copies this into a checkout as a film, renders
+/// one picture from each camera and measures them. The yardstick is Bloodshot's own, one metre in its units.
+namespace bloodshot.limb_views
+
+priv const FIXTURE: str = "target/limb-views.glb"
+priv const VIEW_MS: u64 = 1000
+priv const DURATION_MS: u64 = 3000
+
+priv fn at(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+@derive(Copy)
+priv struct View { eye: bloodshot.V3, target: bloodshot.V3, fov: f32 }
+
+/// Head and raised left arm from the front, the left hand from its thumb side, the feet from the front.
+priv const VIEWS: [View; 3] = [{{views}}]
+
+pub struct Stage {
+    priv parts: Vec<bloodshot.GlbInstance3D>
+    priv metre: bloodshot.MeshId
+    priv arrow: bloodshot.MeshId
+}
+
+impl bloodshot.Painter for Stage {
+    fn draw(r: Stage, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("views", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let view = VIEWS[sample.t_ns / bloodshot.ms(VIEW_MS)]
+            let away = view.eye.distance(view.target)
+            stage.scene3d.begin(bloodshot.Camera3D { eye: view.eye, target: view.target, fov_y_deg: view.fov, focus_distance: away }, bloodshot.Trace3D {
+                spp: 64u32, bounces: 3u32, environment: bloodshot.v3(0.7, 0.7, 0.7)
+            })
+            for i in r.parts { stage.scene3d.instance(i.part.mesh, i.world, i.part.material) }
+            let green = bloodshot.Material3D { albedo: {{green}}, roughness: 0.75 }
+            stage.scene3d.instance(r.metre, bloodshot.Transform3D {}, green)
+            stage.scene3d.instance(r.arrow, bloodshot.Transform3D {}, green)
+        }
+    }
+}
+
+priv fn film() -> bloodshot.Scene<Stage> needs { std.sys.Fs, std.sys.Stdio } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let parts = bloodshot.load_gltf_file(mut g, FIXTURE)?
+    for i in parts {
+        let m = i.part.material
+        std.sys.Stdio.eprintln("PART ${m.albedo.x} ${m.albedo.y} ${m.albedo.z} ${m.roughness} ${m.metallic}")
+    }
+    let metre = bloodshot.Mesh3D {}
+    metre.push_box({{metre}}, 1.0)
+    let arrow = bloodshot.Mesh3D {}
+    arrow.push_box({{arrow}}, 1.0)
+    let stage = Stage { parts, metre: g.add(metre), arrow: g.add(arrow) }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Views")
+    seq.seek(bloodshot.ms(DURATION_MS))
+    bloodshot.Scene<Stage> {
+        title: "Limb views", duration_ns: bloodshot.ms(DURATION_MS), rig: move stage, geometry: move g
+        spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: []
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let scene = try { film()? } catch {
+            e => { std.sys.Stdio.eprintln("Limb views: ${e.detail}"); return 1u8 }
+        }
+        bloodshot.run_cli(scene)
+    }
+}

@@ -8,18 +8,13 @@ import { read, report } from './lib/arm-reader.mjs'
 import { DEGREES, mm, SKIN_METRES } from './lib/blender.mjs'
 import { checkoutOf, install, runProbe } from './lib/bloodshot.mjs'
 import { cases } from './lib/cycles.mjs'
+import { partsOf } from './lib/glb.mjs'
 import { apart } from './lib/nearest.mjs'
 import { BODY, pose, ready, surfaceFile } from './lib/studio.mjs'
 
 const OUT = 'build/bloodshot'
 /** The core counts in the last digits a little differently as machine code than as WebAssembly. */
 const ROUNDING = 1e-12
-const NUMBER_BYTES = 4
-/** From the GLB format: where the text starts and its length stands, the head of the numbers, and the mark of a fraction. */
-const GLB_HEAD = 20
-const LENGTH_AT = 12
-const CHUNK_HEAD = 8
-const FLOAT = 5126
 /** The project keeps no character of another program. */
 const NO_CHARACTER = new Uint8Array()
 
@@ -39,22 +34,12 @@ async function shapeIn(path) {
 
 const same = (one, other) => Buffer.compare(Buffer.from(one), Buffer.from(other)) === 0
 
-function partsOf(glb) {
-  const end = GLB_HEAD + glb.readUInt32LE(LENGTH_AT)
-  return { text: glb.subarray(GLB_HEAD, end), numbers: glb.subarray(end + CHUNK_HEAD) }
-}
-
-/** Two GLB files of the studio with the same text, the same whole numbers, and the same other numbers but for rounding. */
+/** Two GLB files of the studio with the same text and the same numbers but for rounding. */
 function alike(one, other) {
   const [a, b] = [partsOf(one), partsOf(other)]
-  if (!same(a.text, b.text)) return false
-  const { accessors, bufferViews } = JSON.parse(a.text.toString())
-  return accessors.every(({ bufferView, componentType }) => {
-    const { byteOffset = 0, byteLength } = bufferViews[bufferView]
-    const [x, y] = [a, b].map(({ numbers }) => numbers.subarray(byteOffset, byteOffset + byteLength))
-    if (componentType !== FLOAT) return same(x, y)
-    for (let at = 0; at < byteLength; at += NUMBER_BYTES) if (!(Math.abs(x.readFloatLE(at) - y.readFloatLE(at)) <= ROUNDING)) return false
-    return true
+  return JSON.stringify(a.json) === JSON.stringify(b.json) && a.json.accessors.every((_, i) => {
+    const wanted = b.read(i)
+    return a.read(i).every((value, k) => Math.abs(value - wanted[k]) <= ROUNDING)
   })
 }
 

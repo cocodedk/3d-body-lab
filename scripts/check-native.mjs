@@ -6,13 +6,11 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { report } from './lib/arm-reader.mjs'
 import { between, blender, compare, compareTip, mm, readJson, runCases, throughBlender } from './lib/blender.mjs'
 import { natives } from './lib/cycles.mjs'
+import { textOf } from './lib/glb.mjs'
 import { apart } from './lib/nearest.mjs'
 import { openStudio, pose, takeIn } from './lib/studio.mjs'
 
 const OUT = 'build/native'
-/** Where a GLB file says how long its text is, and where that begins. */
-const TEXT_LENGTH_AT = 12
-const TEXT_AT = 20
 /** The renamed bones in the order of RENAMED in probes/blender_native.py, by the names of the studio. */
 const MATCHED = ['Neck', 'Head', ...['.L', '.R'].flatMap(side => ['Shoulder', 'Elbow', 'Wrist', 'Hip', 'Knee', 'Ankle'].map(joint => joint + side))]
 const renamed = joint => `part_${String(MATCHED.indexOf(joint)).padStart(2, '0')}x`
@@ -28,10 +26,7 @@ function made(path, stands) {
 }
 
 /** The colours and the like of a GLB file, as its text has them. */
-const materialsIn = glb => {
-  const { materials } = JSON.parse(new TextDecoder().decode(glb.subarray(TEXT_AT, TEXT_AT + new DataView(glb.buffer, glb.byteOffset).getUint32(TEXT_LENGTH_AT, true))))
-  return JSON.stringify(materials)
-}
+const materialsIn = glb => JSON.stringify(textOf(glb).materials)
 
 /** Its bones have no names that the studio knows, so it is refused until they are matched by hand. */
 const matchByHand = (title, editor) => file => {

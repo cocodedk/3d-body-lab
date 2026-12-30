@@ -242,7 +242,7 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
 | ☑ J01 | P02 | Pin Bloodshot and probe known GLB import and export | Record commands and capability matrix |
-| ☐ J02 | H14 J01 | Load static studio fixture and render reference views | Scale, side markers and materials are correct |
+| ☑ J02 | H14 J01 | Load static studio fixture and render reference views | Scale, side markers and materials are correct |
 | ☑ J03 | H14 J01 | Probe skin and pose access on the rigged fixture | Document writable joints and any dropped data |
 | ☑ J04 | J03 | Bridge missing rig reads if necessary | Target can edit studio elbow or gap remains blocked |
 | ☑ J05 | J04 | Bridge missing rig writes if necessary | Target edit reaches GLB or companion data |
