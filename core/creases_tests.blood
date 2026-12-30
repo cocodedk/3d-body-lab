@@ -1,5 +1,9 @@
 namespace limb
 
+priv fn with_creases(bones: [Bone], rest: [Frame], points: [SkinPoint]) -> Body {
+    Body { points: points.to_vec(), creases: creases(bones, rest, points), ..bare_body() }
+}
+
 /// Skin in front of the left elbow, from 5 cm above to 5 cm below it, all within reach of its crease.
 priv fn front_of_elbow(bones: [Bone]) -> Vec<SkinPoint> {
     let (upper, lower) = (bone_number(bones, "Shoulder.L") ?? 0, bone_number(bones, "Elbow.L") ?? 0)
@@ -16,7 +20,7 @@ test "skin inside a bent elbow is squeezed in order and never reaches the other 
     let bones = template(NEUTRAL)
     let rest = world_frames(bones, [], [])
     let points = front_of_elbow(bones)
-    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points), groins: [], shoulders: [] }
+    let body = with_creases(bones, rest, points)
     let e = Editor.new()
     turn(mut e, "elbow-bend.L", 130.0)
     let posed = body.posed(e.frames())
@@ -53,11 +57,64 @@ test "a raised arm carries the armpit by half its turn and leaves the side of th
     // The first point of each kind only gives the crease its reach.
     let across = SkinPoint { at: shoulder.plus(v3(0.0, -0.08, 0.0)), bones: [chest, arm, 0, 0], shares: [0.5, 0.5, 0.0, 0.0] }
     let points: Vec<SkinPoint> = [across, on_one_bone(shoulder.plus(v3(-0.05, -0.08, 0.0)), chest), on_one_bone(shoulder.plus(v3(0.0, -0.06, 0.0)), middle)]
-    let body = Body { points: points.clone(), corners: [], parts: [], rest: rest.clone(), creases: creases(bones, rest, points), groins: [], shoulders: [] }
+    let body = with_creases(bones, rest, points)
     let e = Editor.new()
     turn(mut e, "shoulder-side.L", -130.0)
     let posed = body.posed(e.frames())
     assert near(posed[1], points[1].at)
     let turned = degrees_between(posed[2].minus(shoulder), v3(0.0, -1.0, 0.0), v3(0.0, 0.0, -1.0)).abs()
     assert (turned - 65.0).abs() < 1.0 && (posed[2].minus(shoulder).length() - 0.06).abs() < 0.006
+}
+
+test "a raised arm leaves the skin of a bent neck alone, and keeps its own" {
+    let bones = template(NEUTRAL)
+    let rest = world_frames(bones, [], [])
+    let (chest, neck, arm) = (number("Chest"), number("Neck"), number("Shoulder.L"))
+    // Skin that a crease of the shoulder reaches and that hangs from the neck and the chest alone.
+    let points: Vec<SkinPoint> = [SkinPoint { at: rest[arm].at.plus(v3(-0.12, 0.0, 0.0)), bones: [arm, chest, 0, 0], shares: [0.5, 0.5, 0.0, 0.0] }]
+    for i in 0..10 {
+        let share = 0.1 + i.to_f64() * 0.08
+        points.push(SkinPoint { at: rest[neck].at.plus(v3(0.05, 0.01 + i.to_f64() * 0.008, 0.0)), bones: [neck, chest, arm, 0], shares: [share, 1.0 - share, 0.0, 0.0] })
+    }
+    for side in [-0.17f64, 0.17] { points.push(SkinPoint { at: rest[neck].at.plus(v3(side, 0.0, 0.0)), bones: [neck, chest, arm, 0], shares: [0.5, 0.5, 0.0, 0.0] }) }
+    // And skin on the outside of the arm, which comes near the neck when the arm goes up.
+    let on_arm: u64 = points.len()
+    for up in [-0.04f64, 0.0, 0.04] { points.push(on_one_bone(rest[arm].at.plus(v3(0.04, up, 0.0)), arm)) }
+    let body = with_creases(bones, rest, points)
+    let e = Editor.new()
+    turn(mut e, "neck-side", 25.0)
+    let bent_neck = body.posed(e.frames())
+    turn(mut e, "shoulder-side.L", -120.0)
+    let raised = body.posed(e.frames())
+    for i in 1..on_arm { assert raised[i].minus(bent_neck[i]).length() < 0.000000001 }
+    turn(mut e, "neck-side", 0.0)
+    let straight = body.posed(e.frames())
+    // The crease of the neck presses it a little, but the crease of the shoulder takes it back to the arm.
+    for i in on_arm..points.len() { assert raised[i].minus(straight[i]).length() < 0.002 }
+}
+
+test "skin that counts as one stiff piece goes the way of its bones, also where two creases press it" {
+    let bones = template(NEUTRAL)
+    // Four points between the thumb, the hand and the end of the forearm, as the neutral body has them.
+    let bases: [u64; 4] = [number("Thumb1.L"), number("Wrist.L"), number("ForearmEnd.L"), 0]
+    let points = [
+        SkinPoint { at: v3(0.156431, 0.776769, 0.036301), bones: bases, shares: [0.65, 0.2, 0.15, 0.0] }
+        SkinPoint { at: v3(0.176431, 0.794432, 0.03889), bones: bases, shares: [0.5, 0.4, 0.1, 0.0] }
+        SkinPoint { at: v3(0.161377, 0.780414, 0.045272), bones: bases, shares: [0.6, 0.2, 0.2, 0.0] }
+        SkinPoint { at: v3(0.178091, 0.788359, -0.029169), bones: bases, shares: [0.0, 0.95, 0.05, 0.0] }
+    ]
+    let skin = Skin.new(Body { corners: [0, 1, 2, 1, 2, 3], ..with_creases(bones, world_frames(bones, [], []), points) })
+    let e = Editor.new()
+    turn(mut e, "wrist-bend.L", -90.0)
+    let from = e.doc.stance(e.motions)
+    let before = skin.posed(from)
+    turn(mut e, "forearm-turn.L", 1.0)
+    let to = e.doc.stance(e.motions)
+    let after = skin.posed(to)
+    let faces = skin.pieces(from, before, to, after).faces
+    let way = from.frames[bases[1]].way(to.frames[bases[1]])
+    for t in 0..faces.len() {
+        if faces[t] == BENDS { continue }
+        for k in corners_of(skin.body.corners, t) { assert way.point(before[k]).minus(after[k]).length() < 0.00000001 }
+    }
 }

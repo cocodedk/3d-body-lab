@@ -28,8 +28,10 @@ pub fn Editor.reach(mut e: Editor, move to: Doc, on_the_way: bool) -> Stop {
     let from = std.mem.replace(mut e.doc, move next)
     let meeting = if on_the_way { e.arrive(from) } else { e.clash() }
     if meeting is .Some((one, other)) {
-        // Halfway to where it was going, a kept end can be out of its place, and aimed eyes look past their point.
-        if on_the_way && e.before.is_some() && e.holds() && e.aimed() { return .Touch { one, other } }
+        // Halfway to where it was going a pose can break a rule that the end keeps, a kept end can be out of its place, and aimed
+        // eyes look past their point.
+        let broken = broken_rule(e.rules, e.motions, e.doc.angles, e.doc.extended)
+        if on_the_way && e.before.is_some() && broken.is_none() && e.holds() && e.aimed() { return .Touch { one, other } }
         // The spot belongs to the other body, which does not show.
         if from.kind != e.doc.kind { e.touched = .None }
         e.doc = from

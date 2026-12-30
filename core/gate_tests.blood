@@ -105,3 +105,26 @@ test "a change that a touch stops tells where, and any other change tells nothin
     turn(mut e, "elbow-bend.L", 90.0)
     assert e.doc.angles[e.movement("elbow-bend.L") ?? 0] == 0.0 && e.touched.is_some()
 }
+
+test "a drag does not stop at a touch where the pose breaks a rule" {
+    let e = Editor.new()
+    turn(mut e, "hip-side.L", -65.0)
+    turn(mut e, "hip-turn.L", -35.0)
+    let lift = e.movement("hip-lift.L") ?? 0
+    // The thigh goes up past level, where it may not point this far outward, and a plate waits there.
+    let angles = e.doc.angles.clone()
+    angles[lift] = 70.0
+    assert broken_rule(e.rules, e.motions, angles, false).is_some()
+    let body = bare_body()
+    let rest = body.rest[number("Knee.L")].at
+    let knee = world_frames(template(NEUTRAL), e.motions, angles)[number("Knee.L")].at
+    let small = v3(0.001, 0.001, 0.001)
+    add_box(mut body, "Knee.L", rest.minus(small), rest.plus(small))
+    add_box(mut body, "Chest", knee.minus(v3(0.05, 0.001, 0.05)), knee.plus(v3(0.05, 0.001, 0.05)))
+    body.parts = [body.corners.len(), 0, 0, 0, 0]
+    e.wear(NEUTRAL, body)
+    e.begin()
+    let before = e.doc.clone()
+    let applied = asked(mut e, "hip-lift.L", 165.0)
+    assert applied.stop is .Blocked { .. } && e.doc == before
+}
