@@ -8,7 +8,7 @@ pub const BODY_PARTS: u64 = 5
 
 /// The body's surface: triangles over one list of points. `parts` counts the corners of the skin, the
 /// white, the iris and the pupil of both eyes, and the suit, which follow each other in that order. A body without a
-/// suit has none of the last. `changes` says for each of `CHANGES` how far every point goes when the body has it in full.
+/// suit has none of the last. `changes` says for each stored change of the file how far every point goes when the body has it in full.
 @derive(Eq, Show)
 pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv changes: Vec<Change>, priv rest: Vec<Frame>, priv creases: Vec<Crease>, priv groins: Vec<Groin>, priv shoulders: Vec<Shoulder> }
 
@@ -29,6 +29,8 @@ priv const PLACE_BYTES: u64 = 12
 priv const POINT_BYTES: u64 = 20
 priv const CORNER_BYTES: u64 = 2
 priv const CHANGE_BYTES: u64 = 6
+/// No stored change takes a point farther than this.
+priv const MOST_CHANGE_METRES: f64 = 0.06
 priv const MICROMETRES: f64 = 1000000.0
 priv const CHANGE_STEPS: f64 = 100000.0
 /// The four shares of a point are whole numbers that add up to exactly this.
@@ -93,7 +95,7 @@ pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     posed
 }
 
-/// The farthest the stored changes take any point from one set of measurements to another.
+/// No point goes farther than this through the stored changes, from one set of measurements to another.
 pub fn Body.changed_metres(body: Body, a: [f64], b: [f64]) -> f64 {
     let (from, to, metres) = (amounts(a), amounts(b), 0.0f64)
     for c in 0..body.changes.len() { metres += (to[c] - from[c]).abs() * body.changes[c].farthest }

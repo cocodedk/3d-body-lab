@@ -63,9 +63,8 @@ test "the body of an older project file has fewer changes, and a missing one mov
         let e = Editor.new()
         e.wear(NEUTRAL, read_body(NEUTRAL, older)?)
         let start = e.surface() ?? []
-        // Heavy is the second change, and strong the last one.
         assert reshaped(mut e, "muscle", 1.2, false).stop == .Free && e.surface() == .Some(start.clone())
-        assert reshaped(mut e, "body-mass", 1.2, false).stop == .Free && (e.surface() == .Some(start)) == (had < 2)
+        assert reshaped(mut e, "body-mass", 1.2, false).stop == .Free && (e.surface() == .Some(start)) == (had <= HEAVY)
         assert (try read_body(NEUTRAL, older.slice(0, older.len() - 1))).err() == .Some(.WrongLength)
     }
     file.push(0)

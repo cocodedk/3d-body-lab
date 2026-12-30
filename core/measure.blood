@@ -42,8 +42,6 @@ priv const HEAVY: u64 = 1
 priv const SLACK: u64 = 2
 priv const STRONG: u64 = 3
 pub const CHANGES: u64 = 4
-/// No stored change takes a point farther than this.
-pub const MOST_CHANGE_METRES: f64 = 0.06
 /// A larger head would press the chin of the girl into her throat.
 priv const HEAD_REACH: f64 = 0.15
 
@@ -139,8 +137,8 @@ pub fn amounts(shape: [f64]) -> Vec<f64> {
 }
 
 /// The farthest any point goes against the rest of the body from one set of measurements to another. The left and the right
-/// side move different points, and a width moves each side by half. The size moves no part against another, and `Body.changed_metres` says it for the
-/// stored changes.
+/// side move different points, and a width moves each side by half. The size moves no part against another. The stored changes are
+/// not counted here: see `Body.changed_metres`.
 pub fn farthest_metres(kind: u64, a: [f64], b: [f64]) -> f64 {
     let (placed, controls) = (placed_measures(), shape_controls(kind))
     let (both, left, right): (f64, f64, f64) = (0.0, 0.0, 0.0)
