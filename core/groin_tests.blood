@@ -54,6 +54,29 @@ test "a lifted thigh leaves the trunk, the middle and the other leg where they a
     assert near(posed[0], rest[left].way(e.frames()[left]).point(body.points[0].at))
 }
 
+test "either thigh turns the same way about its length and leaves the skin of the middle where it is" {
+    let rest = world_frames(template(NEUTRAL), [], [])
+    let (pelvis, left, right) = (number("Pelvis"), number("Hip.L"), number("Hip.R"))
+    let points: Vec<SkinPoint> = []
+    for x in [0.0f64, 0.03, -0.03, 0.12, -0.12] {
+        points.push(SkinPoint { at: v3(x, rest[left].at.y - 0.02, 0.09), bones: [pelvis, left, right, 0], shares: [0.4, 0.3, 0.3, 0.0] })
+    }
+    let body = with_groins(points)
+    for degrees in [-30.0f64, 30.0] {
+        let shown: Vec<Vec<Vec3>> = []
+        for side in SIDES {
+            let e = Editor.new()
+            turn(mut e, "hip-turn$side", degrees)
+            shown.push(body.posed(e.frames()))
+        }
+        assert near(shown[0][0], body.points[0].at) && near(shown[1][0], body.points[0].at)
+        for (here, there) in [(1u64, 2u64), (3, 4)] {
+            let p = shown[0][here]
+            assert !near(p, body.points[here].at) && near(v3(0.0 - p.x, p.y, p.z), shown[1][there])
+        }
+    }
+}
+
 test "skin that goes along with one bone is told from skin that bends" {
     let rest = world_frames(template(NEUTRAL), [], [])
     let (pelvis, hip) = (number("Pelvis"), number("Hip.L"))
