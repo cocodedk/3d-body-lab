@@ -17,9 +17,9 @@ pub struct ShapeControl { pub id: str, pub joint: str, pub unit: Unit, pub low: 
 priv struct Measure { id: str, joint: str, bones: Vec<str>, grows: Grows, axes: Vec3, ends: Vec<str>, sides: Sides, reach: f64 }
 
 /// What grows: the bones named, those and all that hang from them, only the skin around them, or no bone: the skin then goes
-/// toward one stored change below the start, and toward another above it.
+/// toward the stored change `below` when the number is under its start, and toward `above` when it is over it.
 @derive(Copy, Eq, Show)
-priv enum Grows { Bones, AllBeyond, Skin, Stored }
+priv enum Grows { Bones, AllBeyond, Skin, Stored { below: u64, above: u64 } }
 
 /// One number for the whole body, one across both sides, or one for each side.
 @derive(Copy, Eq, Show)
@@ -36,7 +36,11 @@ priv const LARGEST_PART_METRES: f64 = 0.3
 
 /// How far a measurement goes to both sides of where it starts.
 priv const USUAL_REACH: f64 = 0.2
-/// The stored changes: thin, heavy, slack and strong.
+/// The stored changes, by their place in the file of a body.
+priv const THIN: u64 = 0
+priv const HEAVY: u64 = 1
+priv const SLACK: u64 = 2
+priv const STRONG: u64 = 3
 pub const CHANGES: u64 = 4
 /// `farthest_metres` counts a whole change as this far, so a point that goes farther would outrun the steps of contact.
 pub const MOST_CHANGE_METRES: f64 = LARGEST_PART_METRES * USUAL_REACH
@@ -59,9 +63,8 @@ priv fn measures() -> Vec<Measure> {
         Measure { id: "waist-girth", joint: "Spine", bones: ["Spine"], grows: .Skin, axes: AROUND, ends: [], sides: .Middle, reach: USUAL_REACH }
         Measure { id: "hip-girth", joint: "Spine", bones: ["Pelvis"], grows: .Skin, axes: AROUND, ends: [], sides: .Middle, reach: USUAL_REACH }
         Measure { id: SIZE, joint: "Pelvis", bones: ["Pelvis"], grows: .AllBeyond, axes: EVERY_WAY, ends: [], sides: .Middle, reach: USUAL_REACH }
-        // The changes of a body's file are in this order.
-        Measure { id: "body-mass", joint: "Pelvis", bones: [], grows: .Stored, axes: EVERY_WAY, ends: [], sides: .Middle, reach: USUAL_REACH }
-        Measure { id: "muscle", joint: "Pelvis", bones: [], grows: .Stored, axes: EVERY_WAY, ends: [], sides: .Middle, reach: USUAL_REACH }
+        Measure { id: "body-mass", joint: "Pelvis", bones: [], grows: .Stored { below: THIN, above: HEAVY }, axes: EVERY_WAY, ends: [], sides: .Middle, reach: USUAL_REACH }
+        Measure { id: "muscle", joint: "Pelvis", bones: [], grows: .Stored { below: SLACK, above: STRONG }, axes: EVERY_WAY, ends: [], sides: .Middle, reach: USUAL_REACH }
     ]
 }
 
@@ -118,12 +121,13 @@ pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
 /// How much of each stored change these measurements ask for, from none to one.
 pub fn amounts(shape: [f64]) -> Vec<f64> {
     let placed = placed_measures()
-    let all: Vec<f64> = []
+    let all = Vec.filled(CHANGES, 0.0)
     for i in 0..placed.len() {
         let m = placed[i].measure
-        if m.grows != .Stored { continue }
-        all.push(greater(1.0 - shape[i], 0.0) / m.reach)
-        all.push(greater(shape[i] - 1.0, 0.0) / m.reach)
+        if m.grows is .Stored { below, above } {
+            all[below] = greater(1.0 - shape[i], 0.0) / m.reach
+            all[above] = greater(shape[i] - 1.0, 0.0) / m.reach
+        }
     }
     all
 }
