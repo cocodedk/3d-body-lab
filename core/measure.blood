@@ -42,8 +42,8 @@ priv const HEAVY: u64 = 1
 priv const SLACK: u64 = 2
 priv const STRONG: u64 = 3
 pub const CHANGES: u64 = 4
-/// `farthest_metres` counts a whole change as this far, so a point that goes farther would outrun the steps of contact.
-pub const MOST_CHANGE_METRES: f64 = LARGEST_PART_METRES * USUAL_REACH
+/// No stored change takes a point farther than this.
+pub const MOST_CHANGE_METRES: f64 = 0.06
 /// A larger head would press the chin of the girl into her throat.
 priv const HEAD_REACH: f64 = 0.15
 
@@ -125,7 +125,7 @@ pub struct Measured { pub bones: Vec<Bone>, pub amounts: Vec<f64> }
 pub fn measured(kind: u64, shape: [f64]) -> Measured { Measured { bones: bones(kind, shape), amounts: amounts(shape) } }
 
 /// How much of each stored change these measurements ask for, from none to one.
-priv fn amounts(shape: [f64]) -> Vec<f64> {
+pub fn amounts(shape: [f64]) -> Vec<f64> {
     let placed = placed_measures()
     let all = Vec.filled(CHANGES, 0.0)
     for i in 0..placed.len() {
@@ -139,13 +139,14 @@ priv fn amounts(shape: [f64]) -> Vec<f64> {
 }
 
 /// The farthest any point goes against the rest of the body from one set of measurements to another. The left and the right
-/// side move different points, and a width moves each side by half. The size moves no part against another.
+/// side move different points, and a width moves each side by half. The size moves no part against another, and `Body.changed_metres` says it for the
+/// stored changes.
 pub fn farthest_metres(kind: u64, a: [f64], b: [f64]) -> f64 {
     let (placed, controls) = (placed_measures(), shape_controls(kind))
     let (both, left, right): (f64, f64, f64) = (0.0, 0.0, 0.0)
     for i in 0..placed.len() {
         let m = placed[i].measure
-        if m.id == SIZE { continue }
+        if m.id == SIZE || m.grows is .Stored { .. } { continue }
         let metres = (b[i] - a[i]).abs() * (if controls[i].unit == .Metres { 1.0 } else { LARGEST_PART_METRES })
         if m.sides == .Across { both += metres / 2.0 }
         if m.sides == .Middle { both += metres }

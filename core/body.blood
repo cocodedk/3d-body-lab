@@ -10,7 +10,11 @@ pub const BODY_PARTS: u64 = 5
 /// white, the iris and the pupil of both eyes, and the suit, which follow each other in that order. A body without a
 /// suit has none of the last. `changes` says for each of `CHANGES` how far every point goes when the body has it in full.
 @derive(Eq, Show)
-pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv changes: Vec<Vec<Vec3>>, priv rest: Vec<Frame>, priv creases: Vec<Crease>, priv groins: Vec<Groin>, priv shoulders: Vec<Shoulder> }
+pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv changes: Vec<Change>, priv rest: Vec<Frame>, priv creases: Vec<Crease>, priv groins: Vec<Groin>, priv shoulders: Vec<Shoulder> }
+
+/// How far a stored change takes every point, and the farthest any of them goes.
+@derive(Eq, Show)
+priv struct Change { moves: Vec<Vec3>, farthest: f64 }
 
 @derive(Copy, Eq, Show)
 pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 }, WrongChange { point: u64 } }
@@ -66,13 +70,14 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
         body.corners.push(at)
     }
     for _change in 0..changes {
-        let all: Vec<Vec3> = []
+        let change = Change { moves: [], farthest: 0.0 }
         for point in 0..points {
             let by = next_change(mut r)?
             if by.length() > MOST_CHANGE_METRES { fail .WrongChange { point } }
-            all.push(by)
+            change.moves.push(by)
+            change.farthest = greater(change.farthest, by.length())
         }
-        body.changes.push(all)
+        body.changes.push(move change)
     }
     body
 }
@@ -88,6 +93,13 @@ pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     posed
 }
 
+/// The farthest the stored changes take any point from one set of measurements to another.
+pub fn Body.changed_metres(body: Body, a: [f64], b: [f64]) -> f64 {
+    let (from, to, metres) = (amounts(a), amounts(b), 0.0f64)
+    for c in 0..body.changes.len() { metres += (to[c] - from[c]).abs() * body.changes[c].farthest }
+    metres
+}
+
 /// Gives the body these measurements. A changed point keeps its place beside the bones it
 /// follows while they grow, seen from the body as it was made, so nothing drifts.
 pub fn Body.fit_to(mut body: Body, measured: Measured, made: Body) {
@@ -96,7 +108,7 @@ pub fn Body.fit_to(mut body: Body, measured: Measured, made: Body) {
     for i in 0..made.points.len() {
         let p = body.points[i]
         let changed = made.points[i].at
-        for c in 0..made.changes.len() { if amounts[c] > 0.0 { changed = changed.plus(made.changes[c][i].times(amounts[c])) } }
+        for c in 0..made.changes.len() { if amounts[c] > 0.0 { changed = changed.plus(made.changes[c].moves[i].times(amounts[c])) } }
         let at = v3(0.0, 0.0, 0.0)
         for k in 0..PULLS {
             let b = p.bones[k]
