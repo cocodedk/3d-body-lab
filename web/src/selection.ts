@@ -78,9 +78,11 @@ export function makeSelection({ list, find, nothing }: Parts, rows: Row[], sessi
     nothing.textContent = shown().length ? '' : NO_PART
   }
   find.addEventListener('input', filter)
+  /** The first part whose own name holds what was typed; “neck” is also in the name of the region the torso is in. */
+  const meant = () => shown().find(({ text }) => text.toLowerCase().includes(find.value.trim().toLowerCase())) ?? shown()[0]
   find.addEventListener('keydown', event => {
-    const first = shown()[0]
-    if (event.key === 'Enter' && first) select(first.value)
+    const part = meant()
+    if (event.key === 'Enter' && part) select(part.value)
   })
   select(FIRST_JOINT)
 

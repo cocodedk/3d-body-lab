@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Core, View } from './core'
 
-const FOV_DEGREES = 35
+export const FOV_DEGREES = 35
 const GRID_METRES = 10
 const MAX_PIXEL_RATIO = 2
 const START_EYE = [2.2, 1.7, 3.6] as const

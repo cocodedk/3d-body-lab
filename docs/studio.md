@@ -33,7 +33,7 @@ Provide visible keyboard focus, a logical tab order, labelled numeric fields wit
 
 ## Proposed implementation
 
-Put every calculation in Blood and nearly every test beside it. `core/` holds the rules and has no native links, so Blood reruns only the tests a change can reach. `bridge/` exports the core to WebAssembly and decides nothing. The screen in `web/` is TypeScript with Vite, Three.js on WebGL 2 and DOM controls. It draws and passes on input. One Playwright test starts the page and reaches the core. The screen has no coverage target. Blood is pinned in `workspace.blood` and `scripts/toolchain.sh` and changes only on purpose. Keep the renderer replaceable. Pin dependencies and record the actual browser and GPU in benchmark results. Keep code, configuration and test files under 200 lines each.
+Put every calculation in Blood and nearly every test beside it. `core/` holds the rules and has no native links, so Blood reruns only the tests a change can reach. `bridge/` exports the core to WebAssembly and decides nothing. The screen in `web/` is TypeScript with Vite, Three.js on WebGL 2 and DOM controls. It draws and passes on input. The [browser tests](verification.md#browser-tests) use the built page as an artist does. The screen has no coverage target. Blood is pinned in `workspace.blood` and `scripts/toolchain.sh` and changes only on purpose. Keep the renderer replaceable. Pin dependencies and record the actual browser and GPU in benchmark results. Keep code, configuration and test files under 200 lines each.
 
 | Module | Owns | Contract |
 |---|---|---|

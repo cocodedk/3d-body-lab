@@ -35,6 +35,22 @@ Use the [shared conventions](studio.md#transform-conventions). A parent translat
 
 **K10** — proposed usability threshold for a first pilot. Observe five first-time users individually. Without explaining the controls, ask each to bend the right elbow to 73°, find and curl the left index tip on an explicitly enabled Extended fixture, move the hand to the chest, explain the stop, move away and undo. Include a second task on a pinned limb. Record time, wrong-side edits, help requests and what each person thought the stop meant. At least four of five should complete each task without coaching within one minute per task. Any unreachable control or unrequested edit is a defect regardless of completion rate. A missing pilot remains pending.
 
+## Browser tests
+
+`npm test` runs `web/tests` in Chromium on the built page, with a real mouse, a finger and keys. Before each commit only `smoke.spec.js` runs. A test ends well only when the skin that went to the graphics card changed as it should, held no number that is not one, and the console had no error. `npx playwright test files` runs one file.
+
+| File | What it does |
+|---|---|
+| `controls` | Every control of every part on all five bodies: typed, by arrow key, by its slider, and Reset. A refused number says why and moves nothing |
+| `drag` | Every movement of the neutral body by its handle, the main joints of the others, a wrist and an ankle by their point, Keep in place |
+| `session` | Find, Link sides, undo and redo, Escape, all bodies in one session, a body that is refused, the buttons around the picture, the eyes, Ranges, a reload |
+| `files` | Projects, a project file, a pose or a still shape from a GLB file, a kept character, the ZIP file, a file that is none of ours |
+| `phone` | 390 × 844 with a finger: nothing is cut off, targets are large enough, handle, slider, number, tap and swipe |
+
+A failed test prints its message and puts one picture in `test-results/pictures`, with the body hidden.
+
+**Why Playwright.** The makers of Blood have no browser tester. An unrelated one is called Bloodwright, [Thimorrow/bloodwright](https://github.com/Thimorrow/bloodwright), 0.1.4 on npm, whose checksum matched. On 30 December 2026 both ran the same 101 tests three times in turn with 8 workers on this busy computer, and all passed. Bloodwright took 105 to 119 s and Playwright 123 to 132 s. Bloodwright printed about 14 kB each time, because it has no short report, and Playwright 0.4 kB; for one failed test it was 2.7 kB and 1.7 kB. Bloodwright also refuses browser switches it does not know, and is an alpha version. Playwright stays, for the short output.
+
 ## Contact tests
 
 Use [body contact](contact.md) as a hard requirement. Run paired clear and obstructed cases on both sides. Surface checks must use independent reference geometry and recorded deformed vertices. For small fixtures compare against an exhaustive triangle-pair check independent of the runtime spatial index. Include analytic crossing times so a test that samples only the endpoints cannot pass.
