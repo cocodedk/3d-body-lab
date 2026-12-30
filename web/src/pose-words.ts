@@ -7,7 +7,7 @@ import { ruleText, wouldTouch } from './words'
 export const NO_CLIPS = 'No animation: the pose as the file shows it'
 export const CHOOSE_CLIP = 'Choose one'
 export const NOTHING_OFF = 'Every joint can take the pose from the file.'
-export const SOME_OFF = 'These joints cannot turn as they do in the file, so they come as close as they can:'
+export const SOME_OFF = 'These joints will not stand exactly as they do in the file:'
 export const LETS_GO = 'Hands and feet that you keep in place are let go.'
 
 export const JOINTS = 'Check the joints'
