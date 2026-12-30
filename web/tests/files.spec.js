@@ -15,10 +15,10 @@ async function give(page, action) {
   return { name: file.suggestedFilename(), path: await file.path() }
 }
 /** Chooses a file the way an artist does; the browser's own window for it cannot be driven. */
-async function openFile(page, { name, path }) {
+async function openFile(page, ...files) {
   await press(page, 'Projects…')
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), press(page, 'Open a file…')])
-  await chooser.setFiles({ name, mimeType: 'application/octet-stream', buffer: readFileSync(path) })
+  await chooser.setFiles(files.map(({ name, path }) => ({ name, mimeType: 'application/octet-stream', buffer: readFileSync(path) })))
 }
 const exported = (page, kind) => give(page, async () => {
   await press(page, 'Export…')
@@ -116,6 +116,21 @@ test('the project and its GLB file come back together', async ({ studio }) => {
   await openFile(studio, file)
   await expect(studio.locator(DIALOG)).toBeHidden()
   expect(await skin(studio)).toEqual(bent)
+})
+
+test('a GLB file that was changed shows what differs, and its pose can be taken', async ({ studio }) => {
+  await posed(studio, 40)
+  const elsewhere = await exported(studio, 'With skeleton')
+  const before = await posed(studio)
+  const project = await give(studio, () => press(studio, 'Download'))
+  await openFile(studio, project, elsewhere)
+  await expect(studio.locator('#changed-dialog li').first()).toBeVisible()
+  expect(await skin(studio)).toEqual(before)
+  await press(studio, 'Open the project and choose this pose')
+  await press(studio, 'Take this pose')
+  await select(studio, 'Right elbow')
+  await expect(control(studio, 'Bend').number).toHaveValue('40')
+  expect(await skin(studio)).not.toEqual(before)
 })
 
 test('a file that is none of ours is refused in words, and nothing changes', async ({ studio }) => {

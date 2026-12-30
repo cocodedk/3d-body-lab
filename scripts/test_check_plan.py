@@ -28,7 +28,7 @@ class PlanTests(unittest.TestCase):
     def test_contact_prerequisites(self):
         for blocked, gated in [
             ("L04", "E04"), ("L08", "F01"), ("L09", "H19"),
-            ("L10", "G10"), ("L11", "H14"), ("K09", "K07"), ("K10", "K07"),
+            ("L10", "G10"), ("L11", "H14"), ("K09", "K07"), ("K02", "K07"),
         ]:
             with self.subTest(blocked=blocked, gated=gated):
                 self.assertNotIn(gated, simulate(blocked).done)

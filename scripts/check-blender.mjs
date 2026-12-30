@@ -5,6 +5,7 @@ import { compare, DEGREES, mm, runCases, SKIN_METRES, throughBlender } from './l
 import { cases } from './lib/cycles.mjs'
 import { apart } from './lib/nearest.mjs'
 import { BODY, pose, ready, shown, surfaceFile } from './lib/studio.mjs'
+import { compareWeights } from './lib/weights-apart.mjs'
 
 const OUT = 'build/blender'
 const FIRST_MOMENT = { clip: null, seconds: 0, fingers: true }
@@ -30,6 +31,7 @@ function run(one) {
     const title = `${one.name} ${i + 1}`
     const found = throughBlender(`${OUT}/${title.toLowerCase().replaceAll(' ', '-')}`, sent.file, turns)
     compare(`${title}, at rest in Blender ${found.version}`, found.rest, resting)
+    compareWeights(`${title}, back from Blender`, sent.file, found.glb)
     compare(`${title}, opened there`, found.opened, shown(editor))
     pose(wanted.editor, movements)
     const goal = shown(wanted.editor)

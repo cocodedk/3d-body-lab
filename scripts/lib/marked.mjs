@@ -1,9 +1,9 @@
 // Marks a still file of the studio: the left hand red and the right foot blue, so that a picture shows which side is which.
 import { partsOf, withText } from './glb.mjs'
+import { MOST_JOINTS } from './weights.mjs'
 
 const LEFT_HAND = /^(Wrist|Thumb|Index|Middle|Ring|Little).*\.L$/
 const RIGHT_FOOT = /^(Ankle|BigToe|Toe).*\.R$/
-const JOINTS_OF_POINT = 4
 const NUMBER_BYTES = 4
 const MARKS = [
   { name: 'Left hand', of: LEFT_HAND, colour: [0.8, 0.02, 0.02, 1] },
@@ -18,8 +18,8 @@ export function marked(still, rigged) {
   const { JOINTS_0, WEIGHTS_0 } = rig.json.meshes[0].primitives[0].attributes
   const [joints, weights] = [rig.read(JOINTS_0), rig.read(WEIGHTS_0)]
   const nameOf = point => {
-    const own = [...weights.subarray(point * JOINTS_OF_POINT, (point + 1) * JOINTS_OF_POINT)]
-    return names[joints[point * JOINTS_OF_POINT + own.indexOf(Math.max(...own))]]
+    const own = [...weights.subarray(point * MOST_JOINTS, (point + 1) * MOST_JOINTS)]
+    return names[joints[point * MOST_JOINTS + own.indexOf(Math.max(...own))]]
   }
   const [skin] = json.meshes[0].primitives
   const corners = read(skin.indices)

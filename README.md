@@ -2,6 +2,8 @@
 
 Build a browser studio where an artist can change a human character’s proportions, pose every limb, save the editable character and exchange it with Blender and Bloodshot. The artist directs every movement. A limb, finger or other part can touch the body but must never pass through it. This repository contains the studio, its plan and a standalone [WebGL gaze prototype](prototypes/gaze/index.html).
 
+The [guide for artists](docs/guide.md) shows how to use it and what works with other programs. The [release decision](docs/release.md) says what has been proved and what has not.
+
 ## Run the studio
 
 On Linux x64 with Node 24, run `npm install`, then `npm run setup` once. Setup downloads the pinned Blood and Clang to `~/.local/opt` and checks them first. Run `npm run dev` to work on the page and `npm test` for every check. After a change to the skeleton run `npm run body`, which [fits the skin to it](docs/body.md#how-the-surface-comes-to-stand-on-our-joints) again. Completed rows have their proof in [evidence](docs/evidence.md).
