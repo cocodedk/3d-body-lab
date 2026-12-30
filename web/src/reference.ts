@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Editor } from './editor'
 import { TRIANGLE_CORNERS } from './portable'
 import { problemText, REFERENCE_NOTE } from './pose-words'
-import { GIVE_GLB, glbFrom } from './project-file'
+import { GIVE_GLB, bytesFrom } from './project-file'
 import type { Viewport } from './viewport'
 import { PLACE_VALUES } from './wasm'
 import { given, refuse, type Tool } from './webmcp'
@@ -43,7 +43,7 @@ export function makeReference(bar: HTMLElement, editor: Editor, viewport: Viewpo
       description: 'Shows a GLB file without a skeleton, given as base64, as a still shape beside the body to compare with, in place of the one before, and says what cannot be done with it.',
       inputSchema: { type: 'object', properties: { file: { type: 'string' } }, required: ['file'] },
       async execute(input) {
-        const file = await glbFrom(editor, given(input).file)
+        const file = await bytesFrom(editor, given(input).file)
         if (!file) return refuse(GIVE_GLB)
         const text = show(file)
         return text ? refuse(text) : { ok: true, triangles: shape.geometry.index!.count / TRIANGLE_CORNERS, note: REFERENCE_NOTE }

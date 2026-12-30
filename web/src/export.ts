@@ -1,24 +1,30 @@
 // The body, or the character the project keeps, as a file for other 3D programs.
 import type { KeptCharacter } from './character'
-import { CHARACTER_UNREAD, characterCrosses, FILE_CROSSES, FILE_UNREAD, givePoseText, NO_CHARACTER, notChecked } from './file-words'
-import { give, POSE_ENDING } from './project-file'
+import { CHARACTER_UNREAD, characterCrosses, FILE_CROSSES, FILE_TEXTS, FILE_UNREAD, givePoseText, NO_CHARACTER, notChecked } from './file-words'
+import { BUNDLE_ENDING, FILE_TYPE, give, POSE_ENDING } from './project-file'
+import { ask } from './make'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
 
 /** The values of the buttons in the dialog. */
-type Kind = 'skeleton' | 'still' | 'character'
+type Kind = 'skeleton' | 'still' | 'character' | 'bundle'
 
-export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, session: Session, character: KeptCharacter, projectName: () => string, say: (text: string) => void) {
+export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, session: Session, character: KeptCharacter, projectName: () => string, pack: () => Uint8Array | string, say: (text: string) => void) {
   const { editor } = session
   const kept = dialog.querySelector<HTMLElement>('#character')!
 
   /** Hands over the file, with a note when there is something to know about it. In words why not. */
-  function save(kind: Kind) {
+  function save(kind: Kind): string | { name: string; bytes: number; note?: string } {
     session.finish()
     const hand = (file: Uint8Array<ArrayBuffer>, note?: string) => ({ ...give(file, 'model/gltf-binary', projectName(), POSE_ENDING), note })
     if (kind !== 'character') {
-      const { file, verdict } = editor.glb(kind === 'skeleton')
-      return file ? hand(file) : verdict === 'unknown' ? FILE_UNREAD : FILE_CROSSES
+      const { file, verdict } = editor.glb(kind !== 'still')
+      if (!file) return verdict === 'unknown' ? FILE_UNREAD : FILE_CROSSES
+      if (kind !== 'bundle') return hand(file)
+      const project = pack()
+      if (typeof project === 'string') return project
+      const both = editor.bundle(project, file)
+      return both ? give(both, FILE_TYPE, projectName(), BUNDLE_ENDING) : FILE_TEXTS.full
     }
     const name = character.name()
     if (!name) return NO_CHARACTER
@@ -37,15 +43,12 @@ export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, sessi
     kept.hidden = !name
     if (name) kept.querySelector('button')!.textContent = givePoseText(name)
   }
-  button.addEventListener('click', () => {
-    dialog.returnValue = ''
+  button.addEventListener('click', async () => {
     show()
-    dialog.showModal()
-  })
-  // Cancel and Escape save nothing.
-  dialog.addEventListener('close', () => {
-    if (!dialog.returnValue) return
-    const file = save(dialog.returnValue as Kind)
+    const kind = await ask(dialog)
+    // Cancel and Escape save nothing.
+    if (!kind) return
+    const file = save(kind as Kind)
     say(typeof file === 'string' ? file : file.note ?? '')
   })
   dialog.querySelector('#drop-character')!.addEventListener('click', async () => {
@@ -56,9 +59,12 @@ export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, sessi
   const tools: Tool[] = [
     {
       name: 'export_pose',
-      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose; otherwise it is a still shape. Refused when its parts would pass through each other in the file.',
-      inputSchema: { type: 'object', properties: { skeleton: { type: 'boolean' } } },
-      execute: async input => answer(given(input).skeleton === true ? 'skeleton' : 'still'),
+      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose; otherwise it is a still shape. With project true it is a ZIP file that holds the one with skeleton as body.glb and the project as project.limb, for the way to another program and back. Refused when its parts would pass through each other in the file.',
+      inputSchema: { type: 'object', properties: { skeleton: { type: 'boolean' }, project: { type: 'boolean' } } },
+      async execute(input) {
+        const { skeleton, project } = given(input)
+        return answer(project === true ? 'bundle' : skeleton === true ? 'skeleton' : 'still')
+      },
     },
     {
       name: 'export_character',

@@ -40,13 +40,22 @@ Use [Khronos glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
 | Project | Full editable state | Open in Limb Studio |
 | Rigged GLB | Current proportions baked into neutral geometry, fitted bind skeleton, editable joints, current pose as a named constant clip | Verify clip sampling in each tool, shape sliders and rules require project data |
 | Posed GLB | Evaluated visible surface, including deformation | Static geometry only |
-| Exchange bundle | GLB plus matching project and mapping manifest | External edits require reconciliation |
+| Exchange bundle | ZIP with `body.glb` and `project.limb` | A changed GLB is compared before the project opens |
 
 Use two identical pose samples at 0 and 1/30 second in a clip named `LimbPose` to avoid a zero-duration action. Keep the unanimated default at rest. Test both samples, selection among unrelated clips and a missing clip. In Blender key the edited joint at both times and export the selected action. On import require explicit selection when multiple clips exist. Never infer the pose from the current playback frame.
 
-Store the original GLB digest, joint IDs, rest transforms and topology signature in the manifest. Exact matches may restore the corresponding project directly. For changed files compare skeletons and rest frames, preview differences and explicitly choose to transfer pose or adopt a new asset. Never overwrite external edits with stale project data. Reordered or split vertices require correspondence checks before restoring morph controls.
+Never overwrite external edits with stale project data. For changed files compare skeletons and rest frames, preview differences and explicitly choose to transfer pose or adopt a new asset.
 
-**The last look.** After a GLB file is written, the studio reads its surface back from the bytes: every triangle of the scene, carried by its joints, weights and shape keys, at rest and in `LimbPose`. The check for skin that passes through itself runs on both. Our own body is saved only when both are clear. A kept character is refused when it is clear at rest and not in the pose. Most characters of other programs already pass through themselves at rest, for example where clothes lie over skin (Soldier.glb of three.js has 2,805 such pairs of triangles). Nothing can be said about the pose then, nor when the file has sparse data, more than four joints for a point or more than 200,000 triangles. Such a character is saved, and the artist is told that it was not checked.
+**How the studio does it today.** A bundle has no manifest: the project in it already says how its GLB file was written, and a second record could only disagree. When both files are opened together, also after unpacking, the studio writes the GLB file of that project again, in an editor of its own, and reads both with the same reader. It names:
+
+- joints that are missing or new, and joints that rest more than 0.1 mm elsewhere
+- joints that turn more than 0.1° otherwise, at the first or the last moment of the clip
+- other animations, or one that moves
+- the shape: every point that can be seen, at rest without shape keys, and when no joint turned also in the pose, where the skin weights, a shape key and the place of the body show. Each point is held against the nearest one, because programs split and reorder points.
+
+Colours and other materials are not compared yet. With no difference the project opens. Otherwise the artist hears them first and chooses: open the project and choose the pose of the file, open the project as it was saved, or cancel. The pose is all the studio takes over; the changed character itself can be kept with the project as below.
+
+**The last look.** After a GLB file is written, the studio reads its surface back from the bytes: every triangle of the scene, carried by its joints, weights and shape keys, at rest and in `LimbPose`. The check for skin that passes through itself runs on both. Our own body is saved only when both are clear. A kept character is refused when it is clear at rest and not in the pose. Most characters of other programs already pass through themselves at rest, for example where clothes lie over skin (Soldier.glb of three.js has 2,805 such pairs of triangles). Nothing can be said about the pose then, nor when the file has more than four joints for a point or more than 200,000 triangles. Such a character is saved, and the artist is told that it was not checked.
 
 ## Extract a pose from a clip
 

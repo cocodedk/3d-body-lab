@@ -1,22 +1,23 @@
 // The projects this browser keeps: choose one, begin one, name it, or open a file as another one. None is ever replaced.
 import type { Bodies } from './body'
 import type { KeptCharacter } from './character'
-import { FILE_TEXTS, FIRST_NAME, IN_USE, savedText, UNSAVED } from './file-words'
-import { make } from './make'
-import { LOADED } from './portable'
+import { askAbout, changesOf } from './changes'
+import { CHARACTER_UNREAD, FILE_TEXTS, FIRST_NAME, IN_USE, NO_BUNDLE, savedText } from './file-words'
+import { ask, make } from './make'
+import { LOADED, type ProjectFile } from './portable'
 import { makePoseFile } from './pose-file'
-import { download, fileFrom, nameOf, POSE_ENDING, readFile } from './project-file'
+import { BUNDLED_PROJECT, bytesOf, chosen, ENDING, FILE_TYPE, give, nameOf, POSE_ENDING, readFile } from './project-file'
+import { projectTools } from './project-tools'
 import { makeReference } from './reference'
 import type { Session } from './session'
-import type { Store } from './store'
+import { freeName, type Store } from './store'
 import type { Viewport } from './viewport'
-import { given, refuse, textIn, type Tool } from './webmcp'
 
 const LEAVE = 'leave'
 
-interface Parts { dialog: HTMLDialogElement; unsaved: HTMLDialogElement; pose: HTMLDialogElement; beside: HTMLElement; choose: HTMLInputElement }
+interface Parts { dialog: HTMLDialogElement; unsaved: HTMLDialogElement; pose: HTMLDialogElement; changed: HTMLDialogElement; beside: HTMLElement; choose: HTMLInputElement }
 
-export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null, character: KeptCharacter) {
+export function makeProjects({ dialog, unsaved, pose, changed, beside, choose }: Parts, blank: string, bodies: Bodies, session: Session, viewport: Viewport, store: Store | null, character: KeptCharacter) {
   const { editor } = session
   const reference = makeReference(beside, editor, viewport)
   const poseFile = makePoseFile(pose, session, reference, character)
@@ -25,11 +26,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
   const showName = () => { document.title = `${nameNow()} · Limb Studio` }
 
   /** Asks before work that could not be saved is left. */
-  function mayLeave() {
-    unsaved.returnValue = ''
-    unsaved.showModal()
-    return new Promise<boolean>(resolve => unsaved.addEventListener('close', () => resolve(unsaved.returnValue === LEAVE), { once: true }))
-  }
+  const mayLeave = async () => (await ask(unsaved)) === LEAVE
 
   /** Goes to another project once the open one is saved. In words why not; empty when it is open, null when the artist stays. */
   async function go(text: string, take: () => void, { surface, sent, sure }: { surface?: Uint8Array; sent?: Uint8Array; sure?: boolean } = {}) {
@@ -51,9 +48,25 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
   }
 
   const begin = (wanted: string, sure?: boolean) => go(blank, () => store?.begin(wanted), { sure })
-  async function openFile(file: Blob, wanted: string, sure?: boolean) {
-    const found = await readFile(editor, file)
-    return typeof found === 'string' ? found : go(found.text, () => store?.begin(wanted), { surface: found.surface, sent: found.character, sure })
+  const openRead = ({ text, surface, character: sent }: ProjectFile, wanted: string, sure?: boolean) => go(text, () => store?.begin(wanted), { surface, sent, sure })
+  /** Opens the bytes of a project file. */
+  const openFile = async (file: Uint8Array, wanted: string) => {
+    const project = readFile(editor, file)
+    return typeof project === 'string' ? project : openRead(project, wanted)
+  }
+  /** Opens a project that comes with a GLB file. When the two differ, the artist hears how before anything is opened. */
+  async function openBoth(file: Uint8Array, glb: Uint8Array<ArrayBuffer>, wanted: string) {
+    const project = readFile(editor, file)
+    if (typeof project === 'string') return project
+    const found = changesOf(editor, project, glb)
+    const choice = found ? await askAbout(changed, found) : 'project'
+    if (!choice) return null
+    const text = await openRead(project, wanted)
+    if (text === '' && choice === 'pose') {
+      dialog.close()
+      poseFile.open(wanted + POSE_ENDING, glb, found?.at ?? 0)
+    }
+    return text
   }
   async function openSaved(id: string, sure?: boolean) {
     const saved = (await store?.list())?.find(known => known.id === id)
@@ -63,12 +76,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
     if (wanted) await store?.rename(wanted)
     showName()
   }
-  async function nextName() {
-    const names = (await store?.list() ?? []).map(saved => saved.name)
-    let number = names.length + 1
-    while (names.includes(`Project ${number}`)) number++
-    return `Project ${number}`
-  }
+  const nextName = () => freeName(store)
 
   async function show() {
     name.value = nameNow()
@@ -83,7 +91,7 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
     list.replaceChildren(...rows)
   }
   /** Closes the list when the project is open, or says there why it is not. */
-  async function done(going: Promise<string | null>) {
+  async function done(going: Promise<string | null> | string) {
     const text = await going
     if (text) problem.textContent = text
     else if (text === '') dialog.close()
@@ -95,18 +103,30 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
     await rename(name.value.trim())
     await show()
   })
-  choose.addEventListener('change', () => {
-    const file = choose.files?.[0]
-    // So that the same file can be chosen again.
-    choose.value = ''
-    if (!file) return
-    if (!file.name.toLowerCase().endsWith(POSE_ENDING)) return done(openFile(file, nameOf(file.name)))
+  choose.addEventListener('change', async () => {
+    const { zip, project, glb } = chosen(choose)
+    if (zip) {
+      const both = editor.unbundle(await bytesOf(editor, zip))
+      return done(both ? openBoth(both.project, both.glb, nameOf(zip.name)) : NO_BUNDLE)
+    }
+    const written = glb && await bytesOf(editor, glb)
+    if (project) {
+      const [bytes, wanted] = [await bytesOf(editor, project), project.name === BUNDLED_PROJECT ? await nextName() : nameOf(project.name)]
+      return done(written ? openBoth(bytes, written, wanted) : openFile(bytes, wanted))
+    }
+    if (!written) return
     dialog.close()
-    poseFile.open(file)
+    poseFile.open(glb.name, written)
   })
-  const save = () => {
+  /** The open project as a file, or in words why not. */
+  function pack() {
     session.finish()
-    return download(editor, bodies.file(editor.body()), character.bytes(), nameNow())
+    const file = editor.pack(bodies.file(editor.body()), character.bytes())
+    return typeof file !== 'string' ? file : file === 'large' ? FILE_TEXTS.full : CHARACTER_UNREAD
+  }
+  const save = () => {
+    const file = pack()
+    return typeof file === 'string' ? file : give(file, FILE_TYPE, nameNow(), ENDING)
   }
   const open = async () => {
     session.finish()
@@ -116,63 +136,6 @@ export function makeProjects({ dialog, unsaved, pose, beside, choose }: Parts, b
   }
   showName()
 
-  const sure = { leave_unsaved: { type: 'boolean' } }
-  /** A tool cannot answer the question about unsaved work, so it has to say beforehand that it may be left. */
-  async function answer(input: Record<string, unknown>, act: (sure: true) => Promise<string | null>) {
-    session.finish()
-    await session.save()
-    if (session.status() !== 'saved' && input.leave_unsaved !== true) return refuse(UNSAVED)
-    const text = await act(true)
-    return text ? refuse(text) : { ok: true, name: nameNow() }
-  }
-  const tools: Tool[] = [
-    ...poseFile.tools,
-    ...reference.tools,
-    {
-      name: 'list_projects',
-      description: 'Lists the projects this browser keeps, with id, name, body and when each was saved, and says which one is open.',
-      annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, open: store?.id() ?? null, projects: (await store?.list() ?? []).map(saved => ({ id: saved.id, name: saved.name, about: savedText(saved) })) }),
-    },
-    {
-      name: 'open_project',
-      description: 'Opens a kept project by its id, or a project file given as base64 as another project; the open one is saved and stays in the list.',
-      inputSchema: { type: 'object', properties: { id: { type: 'string' }, file: { type: 'string' }, name: { type: 'string' }, ...sure } },
-      execute: async input => {
-        const { id, file, name: wanted } = given(input)
-        if (typeof id === 'string') return answer(given(input), sure => openSaved(id, sure))
-        if (typeof file !== 'string') return refuse('Give the id of a kept project, or a file as base64.')
-        const bytes = await fileFrom(file)
-        if (!bytes) return refuse('Give the file as base64.')
-        const called = textIn(wanted) || await nextName()
-        return answer(given(input), sure => openFile(bytes, called, sure))
-      },
-    },
-    {
-      name: 'new_project',
-      description: 'Begins a new project with the neutral body; the open one is saved and stays in the list.',
-      inputSchema: { type: 'object', properties: { ...sure } },
-      execute: async input => answer(given(input), async sure => begin(await nextName(), sure)),
-    },
-    {
-      name: 'rename_project',
-      description: 'Gives the open project another name.',
-      inputSchema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
-      execute: async input => {
-        const { name: wanted } = given(input)
-        if (!textIn(wanted)) return refuse('Give a name.')
-        await rename(textIn(wanted))
-        return { ok: true, name: nameNow() }
-      },
-    },
-    {
-      name: 'download_project',
-      description: 'Downloads the open project as one file that opens on any computer, and returns its name and size.',
-      async execute() {
-        const file = save()
-        return typeof file === 'string' ? refuse(file) : { ok: true, ...file }
-      },
-    },
-  ]
-  return { tools, open, save, nameNow, nextName }
+  const tools = [...poseFile.tools, ...reference.tools, ...projectTools({ begin, openRead, openSaved, rename, save, nameNow, nextName }, session, store)]
+  return { tools, open, save, pack, nameNow, nextName }
 }

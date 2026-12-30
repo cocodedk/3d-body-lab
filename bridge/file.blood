@@ -46,3 +46,32 @@ pub fn rigged_glb(handle: u64, mut out: [u8]) -> u32 {
     let .Some(.Some(file)) = std.hot.try_with_box_mut<limb.Editor, Option<Vec<u8>>>(handle) { mut e => e.rigged_glb() } else { return 0 }
     write_bytes(file, mut out)
 }
+
+/// Writes a project file and the GLB file written from it as one file. The answer is the bytes it needs; 0 when it is too large.
+@export("studio_bundle")
+pub fn bundle(project: [u8], glb: [u8], mut out: [u8]) -> u32 {
+    let .Ok(file) = try limb.bundle(project, glb) else { return 0 }
+    write_bytes(file, mut out)
+}
+
+/// Writes one file of a bundle: the project for 0, the GLB file for 1. The answer is the bytes it needs; 0 when it is no bundle.
+@export("studio_unbundle")
+pub fn unbundle(file: [u8], which: u32, mut out: [u8]) -> u32 {
+    let .Ok((project, glb)) = try limb.unbundle(file) else { return 0 }
+    write_bytes(if which == 0 { project } else { glb }, mut out)
+}
+
+/// Says what another program changed in the GLB file of a project, as text; nothing when the project cannot be opened. `saved` is
+/// the text of the project, and `surface` the surface file of its body.
+@export("studio_changes")
+pub fn changes(saved: [u8], surface: [u8], glb: [u8], mut out: [u8]) -> u32 {
+    let text = std.text.from_utf8_slice(saved) catch { std.Malformed { .. } => return 0 }
+    match limb.compare(text, surface, glb) {
+        .Some(.Ok(found)) => write_text(std.json.encode(Seen { changes: .Some(found), problem: .None }), mut out)
+        .Some(.Err(why)) => write_text(std.json.encode(Seen { changes: .None, problem: .Some(why) }), mut out)
+        .None => 0
+    }
+}
+
+@derive(std.Json)
+priv struct Seen { changes: Option<limb.Changes>, problem: Option<limb.BadGlb> }

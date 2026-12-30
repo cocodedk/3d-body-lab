@@ -1,0 +1,114 @@
+namespace limb
+
+// What another program changed in the GLB file of a project. A project is all it takes to say how that file was written, so
+// nothing else is kept to compare with, and a program that only writes the file anew changes nothing.
+
+@derive(Eq, Show, std.Json)
+pub struct JointMoved { pub joint: str, pub millimetres: f64 }
+
+/// How what a file shows differs from ours: by how much at most, or so much that points can no longer be compared.
+@derive(Copy, Eq, Show, std.Json)
+pub enum ShapeChange { Same, Moved { millimetres: f64 }, Rebuilt }
+
+/// `missing`, `added` and `moved` are about the joints at rest. `turned` is about the pose, at the moment `at`, and `animated` says
+/// that the file holds other clips than ours, or one that does not hold still. `shape` is all that can be seen at rest, with every
+/// shape key off. `posed` is what can be seen in our clip, where also the place of the body and the pull of the joints show; it says nothing once a joint turned.
+@derive(Eq, Show, std.Json)
+pub struct Changes {
+    pub same: bool, pub missing: Vec<str>, pub added: Vec<str>, pub moved: Vec<JointMoved>, pub turned: Vec<JointOff>, pub at: f64
+    pub animated: bool, pub shape: ShapeChange, pub posed: ShapeChange
+}
+
+/// Nearer than this is the noise of short numbers.
+priv const SAME_METRES: f64 = 0.0001
+/// Other programs put the end of our clip on their own next frame.
+priv const STILL_SECONDS: f64 = 0.1
+/// A file with this many times our points was built anew.
+priv const MOST_SPLIT: u64 = 4
+
+/// Compares a saved project and the surface of its body with its GLB file, in an editor of its own. None when the project cannot
+/// be opened.
+pub fn compare(text: str, surface: [u8], glb: [u8]) -> Option<Result<Changes, BadGlb>> {
+    let kind = saved_body(text) ?? return .None
+    let e = Editor.new()
+    e.wear(kind, (try read_body(kind, surface)).ok() ?? return .None)
+    if (try e.load(text)).is_err() { return .None }
+    .Some(try e.changes_in(glb))
+}
+
+/// What differs between a GLB file and the one the open project would be written to now.
+pub fn Editor.changes_in(mut e: Editor, glb: [u8]) -> Changes fails { BadGlb } {
+    let own = e.rigged_glb() ?? fail .NoSurface
+    let (ours, theirs) = (read_glb(own)?, read_glb(glb)?)
+    let (missing, moved): (Vec<str>, Vec<JointMoved>) = ([], [])
+    for joint in ours.joints {
+        let name = ours.nodes[joint.node].name.clone()
+        let .Some(j) = theirs.joints.find_index({ j => theirs.nodes[j.node].name == name }) else {
+            missing.push(name)
+            continue
+        }
+        let far = theirs.joints[j].at.minus(joint.at).length()
+        if far > SAME_METRES { moved.push(JointMoved { joint: name, millimetres: far * 1000.0 }) }
+    }
+    let added = [theirs.nodes[j.node].name.clone() for j in theirs.joints if !ours.joints.any({ o => ours.nodes[o.node].name == theirs.nodes[j.node].name })]
+    let clip: Option<u64> = if theirs.clips.len() == 1 { .Some(0) } else { theirs.clips.find_index({ c => c.name.starts_with(CLIP) }) }
+    let last = if clip is .Some(c) { theirs.clips[c].seconds } else { 0.0 }
+    let bones = template(e.doc.kind)
+    let (start, end) = (theirs.turns_at(bones, clip, 0.0), theirs.turns_at(bones, clip, last))
+    let (turned, at): (Vec<JointOff>, f64) = ([], last)
+    for (joint, turn) in ours.turns_at(bones, .Some(0), 0.0) {
+        let i = start.find_index({ t => t.0 == joint }) ?? continue
+        // Someone may have keyed a new pose at the end only.
+        let (first, then) = (apart(turn, start[i].1), apart(turn, end[i].1))
+        if first > OFF_DEGREES { at = 0.0 }
+        if greater(first, then) > OFF_DEGREES { turned.push(JointOff { joint: joint.clone(), degrees: greater(first, then) }) }
+    }
+    let ((mine, my_bytes), (other, its_bytes)) = (halves(own)?, halves(glb)?)
+    let shape = shape_change(shown(without_keys(mine), my_bytes), shown(without_keys(other), its_bytes))
+    let still = (try held(other, its_bytes)).ok()
+    let animated = theirs.clips.len() > 1 || last > STILL_SECONDS || still.is_none()
+    let posed: ShapeChange = if still is .Some(s) && turned.is_empty() { shape_change(shown(held(mine, my_bytes)?, my_bytes), shown(s, its_bytes)) } else { ShapeChange.Same }
+    let same = missing.is_empty() && added.is_empty() && moved.is_empty() && turned.is_empty() && !animated && shape == .Same && posed == .Same
+    Changes { same, missing, added, moved, turned, at, animated, shape, posed }
+}
+
+/// The file with every shape key off. Blender saves ours as on, because the pose has it on.
+priv fn without_keys(g: Gltf) -> Gltf {
+    let nodes = [GltfNode { weights: .None, ..n.clone() } for n in g.nodes ?? []]
+    let meshes = [GltfMesh { weights: .None, ..m.clone() } for m in g.meshes ?? []]
+    Gltf { nodes: .Some(nodes), meshes: .Some(meshes), ..g.clone() }
+}
+
+/// Every point of what a file shows; none when it shows nothing or more than the studio can take.
+priv fn shown(g: Gltf, binary: [u8]) -> Vec<Vec3> { if (try surface_in(g, binary)).ok() is .Some(s) { s.points.clone() } else { [] } }
+
+/// Programs split points and put them in another order, so each one is held against the nearest of the other side.
+priv fn shape_change(ours: [Vec3], theirs: [Vec3]) -> ShapeChange {
+    if theirs.is_empty() || theirs.len() > ours.len() * MOST_SPLIT { return .Rebuilt }
+    let far = greater(farthest(ours, theirs), farthest(theirs, ours))
+    if far <= SAME_METRES { .Same } else { .Moved { millimetres: far * 1000.0 } }
+}
+
+/// The farthest that a point of `from` lies from the nearest one of `to`.
+priv fn farthest(from: [Vec3], to: [Vec3]) -> f64 {
+    // In order of height, so that the search can stop where the height alone is farther than the nearest point so far.
+    let line = to.to_vec()
+    line.sort_by_key({ p => p.y })
+    let most = 0.0f64
+    for p in from {
+        let above = line.view_of().partition_point({ q => q.y < p.y })
+        let near = 1000000.0f64
+        for i in above..line.len() {
+            // A point nearer than the farthest so far changes nothing.
+            if near <= most || line[i].y - p.y >= near { break }
+            near = lesser(near, p.minus(line[i]).length())
+        }
+        for back in 0..above {
+            let q = line[above - 1 - back]
+            if near <= most || p.y - q.y >= near { break }
+            near = lesser(near, p.minus(q).length())
+        }
+        most = greater(most, near)
+    }
+    most
+}

@@ -81,3 +81,11 @@ test "a kept character goes along byte for byte, and a missing, changed or swapp
     e.load(Editor.new().save())?
     assert e.character.is_none() && (try e.character_glb(glb)).is_err()
 }
+
+test "a bundle gives both files back, and another zip is none" {
+    let (project, glb) = (some_surface(), std.bytes.of_str("a shape"))
+    let packed = bundle(project, glb)?
+    assert unbundle(packed)? == (project, glb.clone())
+    assert (try unpack(packed)).err() == .Some(.NotAProject)
+    assert (try unbundle(posed_project().pack(some_surface(), [])?)).err() == .Some(.NotAProject)
+}

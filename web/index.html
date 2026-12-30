@@ -73,18 +73,20 @@
     <p class="stop" role="status"></p>
     <button type="button" id="new">New project</button>
     <button type="button" id="open">Open a file…</button>
-    <input type="file" id="file" accept=".limb,.glb" hidden>
-    <p class="hint">A project file (.limb) opens as another project. A GLB file (.glb) from Blender or another 3D program gives its pose to the body you have open. If it has no skeleton, it is shown beside the body to compare with.</p>
+    <input type="file" id="file" accept=".limb,.glb,.zip" multiple hidden>
+    <p class="hint">A project file (.limb) opens as another project. A GLB file (.glb) from Blender or another 3D program gives its pose to the body you have open. If it has no skeleton, it is shown beside the body to compare with. If you choose a project and its GLB file together, Limb Studio first tells you how the two differ.</p>
     <form method="dialog"><button>Close</button></form>
   </dialog>
   <dialog id="export-dialog" aria-labelledby="export-title">
     <form method="dialog">
       <h2 id="export-title">Export for other 3D programs</h2>
-      <p>Each choice saves a GLB file, which Blender and many other 3D programs can open. To continue in Limb Studio, please use Download instead.</p>
+      <p>Blender and many other 3D programs can open the GLB files that you save here. To continue only in Limb Studio, please use Download instead.</p>
       <button value="skeleton">With skeleton</button>
       <p class="hint">You can bend the joints further in the other program. It will not know the limits of Limb Studio, so parts of the body may pass through each other there.</p>
       <button value="still">Without skeleton</button>
       <p class="hint">A still shape, exactly as you see it here. Its joints cannot be bent any more.</p>
+      <button value="bundle">With skeleton and project</button>
+      <p class="hint">For work that goes to another program and comes back. Saves a ZIP file with two files: body.glb for the other program, and project.limb for Limb Studio. When you are done there, export over body.glb. Then choose Projects, “Open a file…”, and select both files together.</p>
       <div id="character" hidden>
         <button value="character"></button>
         <p class="hint">Saves the character you kept, with your pose as one more animation called “LimbPose”. Only its joints turn. It keeps its place, so a character that crouches may hang above the floor. Its shape, colours and other animations stay as they are. Limb Studio checks that its parts do not pass through each other, and tells you when it cannot.</p>
@@ -113,6 +115,17 @@
     <ul></ul>
     <form method="dialog"><button>Cancel</button></form>
     <button type="button" name="take">Take this pose</button>
+  </dialog>
+  <dialog id="changed-dialog" aria-labelledby="changed-title">
+    <form method="dialog">
+      <h2 id="changed-title">The 3D file and the project differ</h2>
+      <p>This GLB file is not the same as the one this project would export. Nothing has been opened yet.</p>
+      <ul></ul>
+      <p class="hint">Limb Studio can take the pose from the file. Its own body keeps its joints and its shape. Colours are not compared. To keep the changed character as well, tick “Keep this character with the project” in the next step.</p>
+      <button value="pose">Open the project and choose this pose</button>
+      <button value="project">Open the project as you saved it</button>
+      <button value="">Cancel</button>
+    </form>
   </dialog>
   <dialog id="unsaved-dialog" aria-labelledby="unsaved-title">
     <form method="dialog">

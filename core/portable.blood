@@ -18,6 +18,11 @@ pub fn Editor.pack(e: Editor, surface: [u8], character: [u8]) -> Vec<u8> fails {
         if hash_of(character) != kept.hash { fail .WrongCharacter }
         entries.push(Entry { name: asset(kept.hash, CHARACTER), bytes: character.to_vec() })
     }
+    zipped(entries)?
+}
+
+/// Nothing is written that could not be opened again.
+priv fn zipped(entries: [Entry]) -> Vec<u8> fails { BadFile } {
     let file = zip(entries)
     if file.len() > MOST_FILE_BYTES { fail .TooLarge }
     file
@@ -39,6 +44,22 @@ pub fn unpack(file: [u8]) -> Portable fails { BadFile } {
         character = entries[2].bytes.clone()
     }
     Portable { text: text.clone(), surface: entries[1].bytes.clone(), character }
+}
+
+/// The two files of a bundle, by names every system can write when it unpacks them.
+priv const BUNDLED_PROJECT: str = "project.limb"
+priv const BUNDLED_BODY: str = "body.glb"
+
+/// A project file and the GLB file that was written from it, to take along together.
+pub fn bundle(project: [u8], glb: [u8]) -> Vec<u8> fails { BadFile } {
+    zipped([Entry { name: BUNDLED_PROJECT.clone(), bytes: project.to_vec() }, Entry { name: BUNDLED_BODY.clone(), bytes: glb.to_vec() }])?
+}
+
+/// The project file and the GLB file of a bundle.
+pub fn unbundle(file: [u8]) -> (Vec<u8>, Vec<u8>) fails { BadFile } {
+    let entries = unzip(file)?
+    if [e.name.clone() for e in entries] != [BUNDLED_PROJECT.clone(), BUNDLED_BODY.clone()] { fail .NotAProject }
+    (entries[0].bytes.clone(), entries[1].bytes.clone())
 }
 
 priv const SURFACE: str = "bin"

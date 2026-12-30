@@ -4,3 +4,10 @@ export function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: 
   element.append(...children)
   return element
 }
+
+/** Asks in a dialog; the answer is the value of the button, and empty when it was closed without one. */
+export function ask(dialog: HTMLDialogElement) {
+  dialog.returnValue = ''
+  dialog.showModal()
+  return new Promise<string>(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue), { once: true }))
+}

@@ -45,6 +45,9 @@ export interface Exports extends WebAssembly.Exports {
   studio_see_still(still: bigint, out: number, bytes: number): number
   studio_still_places(still: bigint, places: number, count: number): number
   studio_still_corners(still: bigint, corners: number, count: number): number
+  studio_bundle(project: number, projectBytes: number, glb: number, glbBytes: number, out: number, bytes: number): number
+  studio_unbundle(file: number, fileBytes: number, which: number, out: number, bytes: number): number
+  studio_changes(text: number, textBytes: number, surface: number, surfaceBytes: number, glb: number, glbBytes: number, out: number, bytes: number): number
   studio_unpack(file: number, fileBytes: number, which: number, out: number, bytes: number): number
   studio_most_file_bytes(): number
   studio_look_at(handle: bigint, place: number, placeCount: number, out: number, count: number): number
