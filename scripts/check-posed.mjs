@@ -12,24 +12,27 @@ const LARGEST_ERROR_METRES = 0.000005
 const CLIP = 'LimbPose'
 const CLIP_SECONDS = 1 / 30
 const PLACE = 3
-// The raised arm and the hips are where the studio corrects folds.
-const POSE = { 'elbow-bend.L': 80, 'shoulder-lift.R': 145, 'shoulder-side.L': -120, 'hip-lift.L': 70, 'knee-bend.R': -60 }
+// The raised arm and the hips are where the studio corrects folds. The eyes look different ways under a turned head.
+const POSE = { 'neck-turn': 15, 'eye-side.L': 12, 'eye-side.R': 8, 'eye-lift.R': 4, 'elbow-bend.L': 80, 'shoulder-lift.R': 145, 'shoulder-side.L': -120, 'hip-lift.L': 70, 'knee-bend.R': -60 }
 
 globalThis.fetch = async () => new Response(readFileSync('web/public/core.wasm'), { headers: { 'content-type': 'application/wasm' } })
 const editor = openEditor(await loadWasm())
 const bodies = editor.bodies.map(({ id }, kind) => editor.wear(kind, readFileSync(`web/public/bodies/${id}.bin`)))
 
-function pose(share) {
+editor.chooseRanges(true)
+
+function pose() {
+  editor.joinEyes(false, 0)
   for (const [motion, degrees] of Object.entries(POSE)) {
     const at = editor.motions.findIndex(({ id }) => id === motion)
-    const { value, stop } = editor.bend(at, degrees * share, false)
-    if (value !== degrees * share) return `${motion} stopped at ${value}: ${stop}`
+    const { value, stop } = editor.bend(at, degrees, false)
+    if (value !== degrees) return `${motion} stopped at ${value}: ${stop}`
   }
   return ''
 }
 
 async function exported(skeleton) {
-  writeFileSync(FILE, editor.glb(skeleton))
+  writeFileSync(FILE, editor.glb(skeleton).file)
   const file = await read(FILE)
   const meshes = []
   file.scene.traverse(object => object.isMesh && meshes.push(object))
@@ -64,11 +67,11 @@ function compareLooks(id, meshes, { corners, parts }) {
 }
 
 for (const [kind, { id }] of editor.bodies.entries()) {
-  pose(0)
+  editor.resetPose()
   editor.chooseBody(kind)
   const { points } = bodies[kind]
   const resting = editor.surface(points)
-  const problem = pose(1)
+  const problem = pose()
   report(!problem, `${id}: posed ${problem}`)
   const shown = editor.surface(points)
   for (const skeleton of [false, true]) {
