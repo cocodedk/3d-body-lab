@@ -50,8 +50,7 @@ export function ready({ extended, shape = {}, start, look }) {
   return { ...studio, resting }
 }
 
-/** Takes the pose of a character and keeps it. `match` can say which of its joints is which. Says how far off each joint will
- * be, as the artist is told. */
+/** Takes the pose of a character and keeps it. `match` can say which of its joints is which. */
 export function takeIn(title, editor, glb, match = () => {}) {
   const file = editor.poseFile(glb)
   match(file)
@@ -59,8 +58,7 @@ export function takeIn(title, editor, glb, match = () => {}) {
   const moment = { clip: Math.max(0, editor.seePose(file).clips.findIndex(({ name }) => name === CLIP)), seconds: 0, fingers: true }
   const { off, problem } = editor.seePose(file, moment)
   const { stop } = editor.openPose(file, moment)
-  const kept = editor.keepCharacter(file, glb, 'Character')
+  const kept = editor.keepCharacter(file, glb, 'Character', moment)
   editor.closePoseFile(file)
   report(!problem && stop === 'free' && kept, `${title}: its pose is taken: ${stop}, ${off.length} joints up to ${Math.max(0, ...off.map(({ degrees }) => degrees)).toFixed(2)}° off`)
-  return off
 }

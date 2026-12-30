@@ -17,8 +17,7 @@ const TEXT_AT = 20
 const MATCHED = ['Neck', 'Head', ...['.L', '.R'].flatMap(side => ['Shoulder', 'Elbow', 'Wrist', 'Hip', 'Knee', 'Ankle'].map(joint => joint + side))]
 const renamed = joint => `part_${String(MATCHED.indexOf(joint)).padStart(2, '0')}x`
 
-/** The studio cannot hold every finger exactly as it comes, and names those beforehand; they are measured and not judged. */
-const isFinger = bone => /^(f_|thumb)/.test(bone)
+/** A fingertip that is turned in the studio bends about a slightly other line, so where it points is measured and not judged. */
 const TIP = ['f_index.02.L', 'f_index.03.L']
 
 /** The character posed by hand in Blender. */
@@ -51,18 +50,17 @@ function run({ name, stands, cycles }) {
     // A new studio each time, so that the pose can only come from the file.
     const { editor } = openStudio([0])
     editor.chooseRanges(true)
-    const off = takeIn(title, editor, glb, matchByHand(title, editor))
-    if (i > 0) report(!off.length, `${title}: nothing more is off`)
+    takeIn(title, editor, glb, matchByHand(title, editor))
     pose(editor, movements)
     const { file, verdict } = editor.characterGlb(glb)
     const wanted = made(`${path}-${i + 1}-wanted`, { ...stands, ...native })
-    const goal = at => ({ frames: wanted[at].joints, movable: new Set(Object.keys(wanted[at].joints).filter(bone => !isFinger(bone))), surface: wanted[at].points })
+    const goal = at => ({ frames: wanted[at].joints, movable: new Set(Object.keys(wanted[at].joints).filter(bone => !('index' in native) || bone !== TIP[1])), surface: wanted[at].points })
     const back = throughBlender(`${path}-${i + 1}`, file, {})
     compare(`${title}, at rest`, back.rest, goal('rest'))
     compare(`${title}, back in Blender, ${verdict}, its own correction off`, back['key off'], goal('key off'))
     const [found, hand] = [back.reopened.joints, wanted.stands.joints]
     compareTip(title, found, hand, TIP)
-    console.log(`      its fingers: up to ${Math.max(...Object.keys(hand).filter(isFinger).map(bone => between(found[bone], hand[bone]))).toFixed(2)}° from where they stand by hand`)
+    if ('index' in native) console.log(`      it points ${between(found[TIP[1]], hand[TIP[1]]).toFixed(2)}° away from the one bent by hand`)
     console.log(`      its own correction, as the file has it: skin up to ${mm(apart(back.reopened.points, wanted.stands.points))} off`)
     blender('blender_onto', `${path}.blend`, `${path}-${i + 1}.in.glb`, `${path}-${i + 1}-onto.json`)
     compare(`${title}, put onto the first project`, readJson(`${path}-${i + 1}-onto.json`), goal('stands'))

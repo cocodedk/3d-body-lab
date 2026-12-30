@@ -63,7 +63,7 @@ test "a file of exactly the limit opens again, and one byte more is refused" {
 test "a kept character goes along byte for byte, and a missing, changed or swapped one is refused" {
     let (e, plain) = (posed_project(), dressed())
     let glb = plain.rigged_glb() ?? []
-    e.keep_character("Hero.glb", glb, read_glb(glb)?)
+    e.keep_character("Hero.glb", glb, read_glb(glb)?, at(.None, 0.0))
     let packed = e.pack(some_surface(), glb)?
     let back = unpack(packed)?
     assert back.character == glb

@@ -3,26 +3,60 @@ namespace limb
 // Gives the pose of the open body to a character of another program: its own file, with the pose as one more clip. Its text and
 // its data are kept as they are and only added to, so nothing in it is lost that the studio does not know.
 
-/// Keeps a character with the project. `file` is what `read` was read from.
-pub fn Editor.keep_character(mut e: Editor, name: str, file: [u8], read: PoseFile) {
-    e.character = .Some(Character { name: name.clone(), hash: hash_of(file), joints: [p.clone() for p in read.pairs] })
+/// Two turns nearer than this are the same: the same angles worked out twice.
+priv const UNTOUCHED: f64 = 1.0e-12
+
+/// Keeps a character with the project. `file` is what `read` was read from, and `moment` the one
+/// whose pose the body has just taken.
+pub fn Editor.keep_character(mut e: Editor, name: str, file: [u8], read: PoseFile, moment: Moment) {
+    e.character = .Some(Character { name: name.clone(), hash: hash_of(file), joints: [p.clone() for p in read.pairs], opened: .Some(Opened { moment, angles: e.angle_values() }) })
 }
 
 /// The kept character in the pose of the open body. Another file than the kept one is refused.
 pub fn Editor.character_glb(e: Editor, file: [u8]) -> Vec<u8> fails { BadGlb } {
     let .Some(kept) = e.character else { fail .Damaged }
     if hash_of(file) != kept.hash { fail .Damaged }
-    e.give_pose(file, kept.joints)?
+    e.give_pose(file, kept.joints, kept.opened)?
 }
 
-/// The file with the pose as its clip `LimbPose`, in place of one it had by that name.
-pub fn Editor.give_pose(e: Editor, file: [u8], pairs: [Link]) -> Vec<u8> fails { BadGlb } {
+/// The file with the pose as its clip `LimbPose`, in place of one it had by that name. A joint that still stands as it did when
+/// the pose of the file was taken keeps its own turn, also where our body could not follow it.
+pub fn Editor.give_pose(e: Editor, file: [u8], pairs: [Link], opened: Option<Opened>) -> Vec<u8> fails { BadGlb } {
     let read = read_glb(file)?
     if pairs.any({ p => p.to is .Some(j) && j >= read.joints.len() }) { fail .Damaged }
     read.pairs = [p.clone() for p in pairs]
     let (text, binary) = chunks(file)?
-    let turns = read.turns_for(template(e.doc.kind), e.doc.stance(e.motions).frames)
-    with_clip(text, binary, turns)?
+    let (bones, pose) = (template(e.doc.kind), e.doc.stance(e.motions).frames)
+    if opened is .Some(o) {
+        let clip = read.clip_of(o.moment)
+        if clip is .Some(c) && c >= read.clips.len() { fail .NoSuchClip }
+        let angles: Vec<f64> = [0.0 for _m in e.motions]
+        for v in o.angles { if e.movement(v.id) is .Some(at) { angles[at] = v.value } }
+        pose = read.with_own_turns(bones, o.moment, world_frames(bones, e.motions, angles), pose)
+    }
+    with_clip(text, binary, read.turns_for(bones, pose))?
+}
+
+/// The pose with the turns of the file itself for the joints that stand against the one before them as they do in `before`.
+priv fn PoseFile.with_own_turns(f: PoseFile, bones: [Bone], moment: Moment, before: [Frame], pose: [Frame]) -> Vec<Frame> {
+    let own = f.turns_at(bones, f.clip_of(moment), moment.seconds)
+    let all = pose.to_vec()
+    // For each joint the nearest one from there upward that the file has.
+    let near: Vec<Option<u64>> = []
+    for b in 0..bones.len() {
+        let above: Option<u64> = if bones[b].parent is .Some(p) { near[p] } else { .None }
+        let .Some(at) = own.find_index({ o => o.0 == bones[b].joint }) else { near.push(above); continue }
+        let (then, now) = (turn_from(before, above, b), turn_from(pose, above, b))
+        let kept = then.same_turn(now, UNTOUCHED) && (moment.fingers || !is_finger(bones[b].joint))
+        all[b].turn = (if above is .Some(a) { all[a].turn } else { NO_TURN }).times(if kept { own[at].1 } else { now })
+        near.push(.Some(b))
+    }
+    all
+}
+
+/// How a joint is turned against another one, or in the world.
+priv fn turn_from(pose: [Frame], above: Option<u64>, joint: u64) -> Quat {
+    if above is .Some(a) { pose[a].turn.back().times(pose[joint].turn) } else { pose[joint].turn }
 }
 
 /// The turn each joint of the file needs against the node it hangs from, so that it stands as ours does in this pose. It is

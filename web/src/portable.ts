@@ -98,9 +98,10 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
     /** Shows one moment of it and changes nothing. */
     seePose: (file: bigint, { clip, seconds, fingers }: Moment = { clip: null, seconds: 0, fingers: true }): PoseSeen =>
       JSON.parse(readText((out, bytes) => core.studio_see_pose(handle, file, clip ?? NONE, seconds, Number(fingers), out, bytes))),
-    /** Keeps the character of an open pose file with the project; `content` are the bytes of that file. */
-    keepCharacter: (file: bigint, content: Uint8Array, name: string) =>
-      send(content, (at, length) => sendText(name, (its, size) => core.studio_keep_character(handle, file, at, length, its, size))) === OK,
+    /** Keeps the character of an open pose file with the project, with the moment that was opened; `content` are the bytes of
+     * that file. */
+    keepCharacter: (file: bigint, content: Uint8Array, name: string, { clip, seconds, fingers }: Moment) =>
+      send(content, (at, length) => sendText(name, (its, size) => core.studio_keep_character(handle, file, at, length, its, size, clip ?? NONE, seconds, Number(fingers)))) === OK,
     dropCharacter: () => core.studio_drop_character(handle),
     character: (): { name: string; hash: string } | null => JSON.parse(readText((out, bytes) => core.studio_character(handle, out, bytes))),
     /** The kept character in the pose of the body, and what can be said about its surface; `file` is its own file. Null when that

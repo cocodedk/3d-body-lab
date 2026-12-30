@@ -6,7 +6,7 @@ priv fn at(clip: Option<u64>, seconds: f64) -> Moment { Moment { clip, seconds, 
 priv fn turns_of(e: Editor, angles: [f64]) -> Vec<(str, Quat)> {
     let bones = template(NEUTRAL)
     let frames = world_frames(bones, e.motions, angles)
-    [(bones[i].joint.clone(), if bones[i].parent is .Some(p) { frames[p].turn.back().times(frames[i].turn) } else { frames[i].turn }) for i in 0..bones.len()]
+    [(bones[i].joint.clone(), turn_from(frames, bones[i].parent, i)) for i in 0..bones.len()]
 }
 
 test "every movement comes back from a file at both ends of its range, alone and with the others of its joint" {

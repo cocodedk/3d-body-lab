@@ -34,8 +34,8 @@ test "the file comes back with its data untouched, one clip of ours however ofte
     let (e, plain) = (in_a_pose(), dressed())
     let file = plain.rigged_glb() ?? []
     let pairs = read_glb(file)?.pairs
-    let once = e.give_pose(file, pairs)?
-    let again = e.give_pose(once, pairs)?
+    let once = e.give_pose(file, pairs, .None)?
+    let again = e.give_pose(once, pairs, .None)?
     for given in [once, again] {
         let read = read_glb(given)?
         assert read.clips.len() == 1 && read.clips[0].name == "LimbPose"
@@ -47,7 +47,7 @@ test "the file comes back with its data untouched, one clip of ours however ofte
         assert list_in(new.0, "meshes")? == list_in(old.0, "meshes")? && list_in(new.0, "skins")? == list_in(old.0, "skins")? && list_in(new.0, "nodes")? == list_in(old.0, "nodes")?
     }
     pairs[0].to = .Some(10000)
-    assert (try e.give_pose(file, pairs)).err() == .Some(.Damaged)
+    assert (try e.give_pose(file, pairs, .None)).err() == .Some(.Damaged)
 }
 
 test "what the studio does not know stays, and only a joint written as a matrix is written anew" {
@@ -70,7 +70,7 @@ test "our clip also holds what another clip of the file moves and the pose does 
     let pairs = read_glb(file)?.pairs
     let loose = pairs.find_index({ p => p.joint == "Neck" }) ?? 0
     pairs[loose].to = .None
-    let (raw, all) = halves(e.give_pose(file, pairs)?)?
+    let (raw, all) = halves(e.give_pose(file, pairs, .None)?)?
     let clips = raw.animations ?? []
     assert clips.len() == 2 && clips[1].name == .Some(CLIP) && clips[1].channels.len() == clips[0].channels.len()
     let own = (raw.nodes ?? []).clone()
@@ -80,4 +80,31 @@ test "our clip also holds what another clip of the file moves and the pose does 
         if own[i].name == .Some("Neck") { assert ours[i].rotation == .Some([0.0, 0.0, 0.0, 1.0]) }
         assert (ours[i].weights ?? []).all({ w => w == 0.0 })
     }
+}
+
+test "a joint that the artist did not turn keeps its own turn, also where our body cannot follow" {
+    let (maker, e) = (dressed(), dressed())
+    maker.choose_ranges(true)
+    for (id, degrees) in [("index-tip-bend.L", 40.0f64), ("elbow-bend.L", 20.0), ("knee-bend.R", -30.0)] { turn(mut maker, id, degrees) }
+    let file = maker.rigged_glb() ?? []
+    let (read, moment, bones) = (read_glb(file)?, at(.None, 0.0), template(NEUTRAL))
+    assert e.pose_at(read, moment)?.off.any({ o => o.joint == "Index3.L" })
+    assert e.open_pose(.Ok(read_glb(file)?), moment) == .Some(.Free)
+    e.keep_character("Hero.glb", file, read, moment)
+    let own = read.turns_at(bones, .Some(0), 0.0)
+    for bent in [false, true] {
+        if bent { turn(mut e, "elbow-bend.L", 5.0) }
+        let given = read_glb(e.character_glb(file)?)?.turns_at(bones, .Some(0), 0.0)
+        for i in 0..own.len() { assert own[i].1.same_turn(given[i].1, 1.0e-9) != (bent && own[i].0 == "Elbow.L") }
+    }
+    // Other ranges let our body follow the file further, but nobody turned anything.
+    turn(mut e, "elbow-bend.L", 20.0)
+    e.choose_ranges(true)
+    let wider = read_glb(e.character_glb(file)?)?.turns_at(bones, .Some(0), 0.0)
+    for i in 0..own.len() { assert own[i].1.same_turn(wider[i].1, 1.0e-9) }
+    // Fingers that were left out when the pose was taken stand as ours do.
+    e.keep_character("Hero.glb", file, read, Moment { clip: .None, seconds: 0.0, fingers: false })
+    let given = read_glb(e.character_glb(file)?)?.turns_at(bones, .Some(0), 0.0)
+    let tip = own.find_index({ o => o.0 == "Index3.L" }) ?? 0
+    assert given[tip].1.same_turn(NO_TURN, 1.0e-9)
 }

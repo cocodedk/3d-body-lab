@@ -1,14 +1,14 @@
 namespace bridge
 
-/// Keeps the character of an open pose file with the project, by the joints chosen there. `bytes` are the file itself. Fails
-/// when the name is no text or the file holds no character.
+/// Keeps the character of an open pose file with the project, by the joints chosen there and the moment that was opened. `bytes`
+/// are the file itself. Fails when the name is no text or the file holds no character.
 @export("studio_keep_character")
-pub fn keep_character(handle: u64, file: u64, bytes: [u8], name: [u8]) -> i32 {
+pub fn keep_character(handle: u64, file: u64, bytes: [u8], name: [u8], clip: i32, seconds: f64, fingers: u32) -> i32 {
     let text = std.text.from_utf8_slice(name) catch { std.Malformed { .. } => return BAD_REQUEST }
     done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e =>
         std.hot.try_with_box<Result<limb.PoseFile, limb.BadGlb>, bool>(file) { read =>
             let .Ok(f) = read else { return false }
-            e.keep_character(text, bytes, f)
+            e.keep_character(text, bytes, f, moment_of(clip, seconds, fingers))
             true
         } ?? false
     })

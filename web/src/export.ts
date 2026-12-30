@@ -68,7 +68,7 @@ export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, sessi
     },
     {
       name: 'export_character',
-      description: 'Downloads the character that the project keeps, in its own GLB file with the pose of the body added as the clip LimbPose, and returns its name and size. Only its joints turn; its place and everything else in that file stay as they are. It is refused when parts of the character would pass through each other, and note says when that could not be checked.',
+      description: 'Downloads the character that the project keeps, in its own GLB file with the pose of the body added as the clip LimbPose, and returns its name and size. Only its joints turn, and a joint that was not turned after open_pose stays exactly as it was in the file, except fingers when they were left out there; its place and everything else in that file stay as they are. It is refused when parts of the character would pass through each other, and note says when that could not be checked.',
       execute: async () => answer('character'),
     },
     {
