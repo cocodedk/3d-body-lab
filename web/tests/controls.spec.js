@@ -6,6 +6,8 @@ import { choose, chooseBody, control, expect, rangeOf, select, skin, SMALL, test
 /** How far along its range a control is typed to: far enough to see, then nearer, then the other way, until nothing touches. */
 const SHARES = [0.25, 0.08, -0.25, 0.05]
 const ASIDE_DEGREES = 40
+/** These leave the skin as it is: hair.spec.js. */
+const HAIR = /^Hair /
 
 const rounded = value => Number(value.toFixed(1))
 
@@ -81,7 +83,7 @@ for (const body of BODIES) for (const region of REGIONS) {
     let rest = await skin(studio)
     for (const part of parts) {
       await select(studio, part)
-      const labels = await studio.locator('#panel .movement .name').allTextContents()
+      const labels = (await studio.locator('#panel .movement .name').allTextContents()).filter(label => !HAIR.test(label))
       expect(labels.length, part).toBeGreaterThan(0)
       for (const label of labels) rest = await tryControl(studio, part, label, rest)
     }

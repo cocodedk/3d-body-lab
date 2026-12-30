@@ -12,7 +12,8 @@ pub enum Verdict { Clear, Crossing, CrossingAtRest, Unknown }
 pub fn inspect(file: [u8]) -> Verdict { (try look(file)).ok() ?? .Unknown }
 
 priv fn look(file: [u8]) -> Verdict fails { BadGlb } {
-    let (raw, binary) = halves(file)?
+    let (whole, binary) = halves(file)?
+    let raw = without_hair(whole)
     let rest = surface_in(raw, binary)?
     let skin = rest.as_skin()
     if skin.crossing(rest.points).is_some() { return .CrossingAtRest }

@@ -1,0 +1,141 @@
+namespace limb
+
+// The hair of a head: one closed shell, made from the skin under it, so it needs no file and fits every body. Columns run from
+// the crown down all around the head. Above the eyes a column goes over the skull, and below them straight down.
+
+priv const ROWS: u64 = 24
+/// The hairline at some degrees from the front, as a place in a column, and how much of its length the hair hangs down there. The
+/// face stays free. A choice of this studio, made by eye.
+priv const HAIRLINE: [(f64, f64, f64); 10] = [
+    (0.0, 6.3, 0.0), (28.0, 6.6, 0.0), (45.0, 7.8, 0.0), (58.0, 10.0, 0.0), (70.0, 11.6, 0.35)
+    (84.0, 11.4, 1.0), (102.0, 11.8, 1.0), (118.0, 16.4, 1.0), (138.0, 18.4, 1.0), (180.0, 18.8, 1.0)
+]
+
+/// The colours to choose from.
+priv fn hair_looks() -> Vec<Look> {
+    [Look { name: name.clone(), colour, roughness: 0.6 } for (name, colour) in [("Black", 0x1C1917u32), ("Brown", 0x5A3A24), ("Blond", 0xC9A063), ("Red", 0x9A4522), ("Grey", 0xA3A19D)]]
+}
+priv const BROWN: u64 = 1
+
+/// Colours the hair, as an undo step of its own. False for an unknown colour.
+pub fn Editor.choose_hair(mut e: Editor, colour: u64) -> bool {
+    if colour >= hair_looks().len() { return false }
+    let to = e.doc.clone()
+    to.hair = colour
+    e.go(move to) == .Free
+}
+
+/// The hair begins this far under the skin, so no light shows between them.
+priv const UNDER_METRES: f64 = 0.001
+/// Over the last part of a column the hair gets thinner, down to this share.
+priv const THIN_FROM: f64 = 0.75
+priv const THIN_SHARE: f64 = 0.25
+
+/// The hairline of a column and how much of its length hangs down.
+priv fn hairline(column: u64) -> (f64, f64) {
+    let around = degrees_of(column)
+    let side = lesser(around, FULL_TURN - around)
+    let k: u64 = 0
+    while k + 2 < HAIRLINE.len() && side >= HAIRLINE[k + 1].0 { k += 1 }
+    let (a, b) = (HAIRLINE[k], HAIRLINE[k + 1])
+    let share = (side - a.0) / (b.0 - a.0)
+    (a.1 + (b.1 - a.1) * share, a.2 + (b.2 - a.2) * share)
+}
+
+/// Where every point of the hair is. None for a bald head, and for a body without a head.
+pub fn Skin.hair(mut s: Skin, stance: Stance, length: f64, thickness: f64) -> Option<Vec<Vec3>> {
+    if length == 0.0 { return .None }
+    s.fit(stance.measured)
+    let bones = stance.measured.bones
+    if s.roots.is_none() { s.roots = .Some(s.made.roots(bones)) }
+    let roots = s.roots ?? return .None
+    if roots.is_empty() { return .None }
+    let head = bone_number(bones, "Head") ?? return .None
+    let way = s.body.rest[head].way(stance.frames[head])
+    .Some([way.point(p) for p in s.body.hair(bones, roots, length, thickness)])
+}
+
+/// Where every point of the hair is while the body stands with its measurements. First the outside with the crown, then the
+/// inside in the same order. `roots` are those of this body.
+pub fn Body.hair(body: Body, bones: [Bone], roots: [Root], length: f64, thickness: f64) -> Vec<Vec3> {
+    let axis = body.axis(bones)
+    let (outside, inside): (Vec<Vec3>, Vec<Vec3>) = ([], [])
+    for column in 0..COLUMNS {
+        let first = column * (UPPER + LOWER + 1)
+        let strand = Strand {
+            axis, out: axis.line(column, UPPER).1
+            skin: [body.place_of(root) for root in roots[first..first + UPPER + LOWER + 1]]
+        }
+        let (root, hangs) = hairline(column)
+        let end = strand.after(root, length * hangs)
+        let top: u64 = if column == 0 { 0 } else { 1 }
+        for row in top..=ROWS {
+            let share = row.to_f64() / ROWS.to_f64()
+            let tip = greater(share - THIN_FROM, 0.0) / (1.0 - THIN_FROM)
+            let thick = lesser(thickness, length) * (1.0 - (1.0 - THIN_SHARE) * tip * tip)
+            let (skin, out, away) = strand.at(share * end, root, length)
+            outside.push(skin.plus(out.times(away + thick)))
+            inside.push(skin.plus(out.times(away - UNDER_METRES)))
+        }
+    }
+    for p in inside { outside.push(p) }
+    outside
+}
+
+/// One column: the skin under it from the crown down, and its way outward.
+priv struct Strand { axis: Axis, out: Vec3, skin: Vec<Vec3> }
+
+priv fn Strand.wide(s: Strand, row: u64) -> f64 { s.skin[row].minus(s.axis.eyes).dot(s.out) }
+
+/// How far down the column a place is, in metres from the height of the eyes.
+priv fn Strand.depth(s: Strand, row: f64) -> f64 { (row - UPPER.to_f64()) * s.step(row) }
+priv fn Strand.step(s: Strand, row: f64) -> f64 { if row < UPPER.to_f64() { s.wide(UPPER) * 90.0 * RADIANS_PER_DEGREE / UPPER.to_f64() } else { s.axis.deep / LOWER.to_f64() } }
+
+/// The place this many metres further down, but never below the root of the neck.
+priv fn Strand.after(s: Strand, row: f64, metres: f64) -> f64 {
+    let deep = s.depth(row) + metres
+    let there = if deep < 0.0 { row } else { UPPER.to_f64() }
+    lesser(UPPER.to_f64() + deep / s.step(there), (UPPER + LOWER).to_f64())
+}
+
+/// The skin at a place in the column, the way outward there, and how far from the skin the hair hangs: it falls straight down
+/// from the widest place that it still reaches.
+priv fn Strand.at(s: Strand, row: f64, root: f64, length: f64) -> (Vec3, Vec3, f64) {
+    let above = lesser(row.floor(), (UPPER + LOWER - 1).to_f64())
+    let i = above.to_u64()
+    let skin = s.skin[i].toward(s.skin[i + 1], row - above)
+    if row <= UPPER.to_f64() { return (skin, skin.minus(s.axis.eyes).unit(), 0.0) }
+    let own = skin.minus(s.axis.eyes).dot(s.out)
+    let widest = own
+    for k in 0..=i {
+        let from = k.to_f64()
+        if from <= root && s.depth(row) - s.depth(from) <= length { widest = greater(widest, s.wide(k)) }
+    }
+    (skin, s.out, widest - own)
+}
+
+priv const HAIR_POINTS: u64 = 2 * (COLUMNS * ROWS + 1)
+
+/// The number of a point on the outside. All columns share the crown.
+priv fn hair_point(column: u64, row: u64) -> u64 { if row == 0 { 0 } else { column % COLUMNS * ROWS + row } }
+
+/// The triangles of the hair, the same for every head.
+pub fn hair_corners() -> Vec<u32> {
+    let all: Vec<u32> = []
+    let half = HAIR_POINTS / 2
+    for column in 0..COLUMNS {
+        for row in 0..ROWS {
+            let (a, b, c, d) = (hair_point(column, row), hair_point(column, row + 1), hair_point(column + 1, row + 1), hair_point(column + 1, row))
+            for (one, two, three) in [(a, b, c), (a, c, d)] {
+                if one == three { continue }
+                face(mut all, one, two, three)
+                face(mut all, half + one, half + three, half + two)
+            }
+        }
+        // The rim joins the two sides.
+        let (a, b) = (hair_point(column, ROWS), hair_point(column + 1, ROWS))
+        face(mut all, a, half + a, half + b)
+        face(mut all, a, half + b, b)
+    }
+    all
+}

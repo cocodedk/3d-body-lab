@@ -42,7 +42,7 @@ function run(one) {
     takeBack(title, editor, found.glb, turned)
     const own = wanted.editor.values().angles
     const most = Math.max(...editor.values().angles.map((angle, k) => Math.abs(angle - own[k])))
-    const skin = apart(editor.surface(), goal.surface)
+    const skin = apart(shown(editor).surface, goal.surface)
     sent = editor.glb(true)
     report(most <= DEGREES && skin <= SKIN_METRES && sent.verdict === 'clear', `${title}: every movement within ${most.toFixed(4)}°, skin ${mm(skin)}, its next file is ${sent.verdict}`)
   }

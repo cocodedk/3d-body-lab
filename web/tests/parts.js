@@ -7,6 +7,8 @@ const { editor } = openStudio([])
 const rows = allRows(editor)
 
 export const BODIES = editor.bodies.map(({ id }) => NAMES[id])
+/** How many points the hair of every body has. */
+export const HAIR_POINTS = editor.hair.points
 export const REGIONS = [...new Set(rows.map(({ joint }) => regionOf(joint)))]
 /** The regions with something that turns, and so has a handle. */
 export const TURNING = [...new Set(rows.filter(({ kind }) => kind === 'motion').map(({ joint }) => regionOf(joint)))]

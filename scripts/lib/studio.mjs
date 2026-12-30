@@ -40,16 +40,22 @@ export function pose(editor, turns) {
   }
 }
 
+/** Sets a measurement of the open body by its name. Throws when it stops before it is there. */
+export function measureTo(editor, id, value) {
+  const { stop } = editor.reshape(editor.bodies[editor.body()].controls.findIndex(control => control.id === id), value, false)
+  if (stop !== 'free') throw Error(`${id} did not reach ${value}: ${JSON.stringify(stop)}`)
+}
+
 /** The body of the cases, by its place in the list of the studio. */
 export const BODY = 0
 
-/** Where the joints of a file and every point of the skin are in the studio. */
+/** Where the joints of a file and every point of the skin and the hair are in the studio. */
 export function shown(editor) {
   const frames = editor.frames()
   return {
     frames: Object.fromEntries(editor.bones.map(({ joint }, i) => [joint, frames[i]])),
     movable: new Set(editor.motions.map(({ joint }) => joint)),
-    surface: editor.surface(),
+    surface: Float32Array.of(...editor.surface(), ...(editor.hairPoints() ?? [])),
   }
 }
 
@@ -57,10 +63,7 @@ export function shown(editor) {
 export function ready({ extended, shape = {}, start, look }) {
   const { editor } = openStudio([BODY])
   if (extended) editor.chooseRanges(true)
-  for (const [id, value] of Object.entries(shape)) {
-    const { stop } = editor.reshape(editor.bodies[BODY].controls.findIndex(control => control.id === id), value, false)
-    if (stop !== 'free') throw Error(`${id} did not reach ${value}: ${JSON.stringify(stop)}`)
-  }
+  for (const [id, value] of Object.entries(shape)) measureTo(editor, id, value)
   const resting = shown(editor)
   pose(editor, start)
   if (look) editor.lookAt(look(editor))

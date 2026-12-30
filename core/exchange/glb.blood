@@ -4,7 +4,7 @@ namespace limb
 @derive(Copy, Eq, Show)
 pub struct Hold { pub first: u64, pub second: u64 }
 
-priv fn Hold.pull(h: Hold, at: Vec3) -> SkinPoint {
+pub fn Hold.pull(h: Hold, at: Vec3) -> SkinPoint {
     if h.second == h.first { return SkinPoint { at, bones: [h.first, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0] } }
     SkinPoint { at, bones: [h.first, h.second, 0, 0], shares: [0.5, 0.5, 0.0, 0.0] }
 }

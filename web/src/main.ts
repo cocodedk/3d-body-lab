@@ -9,6 +9,7 @@ import { openEditor, type Editor } from './editor'
 import { makeDisplay } from './display'
 import { makeExport } from './export'
 import { makeFigure } from './figure'
+import { makeHairColour } from './hair'
 import { makePanel } from './panel'
 import { makeGaze } from './gaze'
 import { clickBody } from './pick'
@@ -99,8 +100,9 @@ async function start() {
   // front of the point they look at.
   const point: Point = { at: () => place.at() ?? gaze.at(), first: () => !place.at() && editor.aimed(), move: (to, alone) => (place.at() ? place : gaze).move(to, alone) }
   figure.showPoint(point.at)
+  const hairColour = makeHairColour(session)
   const rows = allRows(editor)
-  const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, [place, gaze], viewport.draw)
+  const selection = makeSelection({ list: element<HTMLSelectElement>('#part'), find: element<HTMLInputElement>('#find'), nothing: element('#no-part') }, rows, session, figure, panel, [place, gaze, hairColour], viewport.draw)
   const note = (text: string, again?: () => string) => {
     if (again) panel.tell(text, again)
     else element('#status').textContent = text
@@ -163,6 +165,7 @@ async function start() {
     },
     ...projects.tools, ...exporting.tools,
     choice.tool,
+    hairColour.tool,
     selection.tool,
     picking,
     ...place.tools(selection.select),

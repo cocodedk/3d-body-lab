@@ -36,19 +36,21 @@ def character():
 
 
 def measure(position="POSE", keys_off=False):
-    """Every joint and every point of the skin as Blender shows them then, in the axes of the file."""
-    arm, skin = character()
+    """Every joint and every point of the skin and the hair as Blender shows them then, in the axes of the file."""
+    arm, _skin = character()
+    skins = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == arm]
     arm.data.pose_position = position
-    for key in skin.data.shape_keys.key_blocks[1:] if skin.data.shape_keys else []:
-        key.mute = keys_off
+    for skin in skins:
+        for key in skin.data.shape_keys.key_blocks[1:] if skin.data.shape_keys else []:
+            key.mute = keys_off
     bpy.context.view_layer.update()
-    shown = skin.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    seen = [skin.evaluated_get(bpy.context.evaluated_depsgraph_get()) for skin in skins]
     joints = {}
     for b in arm.pose.bones:
         turn = (b.matrix @ b.bone.matrix_local.inverted()).to_3x3()
         w, x, y, z = (FROM_BLENDER @ turn @ TO_BLENDER).to_quaternion()
         joints[b.name] = [*(FROM_BLENDER @ (arm.matrix_world @ b.head)), x, y, z, w]
-    points = [n for v in shown.data.vertices for n in FROM_BLENDER @ (shown.matrix_world @ v.co)]
+    points = [n for shown in seen for v in shown.data.vertices for n in FROM_BLENDER @ (shown.matrix_world @ v.co)]
     return {"joints": joints, "points": points}
 
 

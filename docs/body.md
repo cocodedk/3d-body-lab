@@ -89,9 +89,9 @@ Some choices are ours:
 
 ## Measurements
 
-An artist can change sixteen measurements. `core/measure.blood` lists them.
+An artist can change eighteen measurements. `core/measure.blood` lists them.
 
-- **A bone grows.** Each measurement but body mass and muscle multiplies some bones along one of their axes in neutral. The joints that hang from a bone move with it, and the skin follows by the shares it already has.
+- **A bone grows.** Each measurement but body mass, muscle and those of the hair multiplies some bones along one of their axes in neutral. The joints that hang from a bone move with it, and the skin follows by the shares it already has.
 - **Always from the start.** Every change starts from the untouched body, so a hundred changes and back give the very same points.
 - **Size comes last.** It multiplies every bone once, around a pelvis that stays where it is. A length on the page is the real one, with the size counted in.
 - **Height is worked out**, from the crown to the lower sole in neutral. It is not a control.
@@ -115,6 +115,8 @@ A change of a measurement goes through [the same contact check](contact.md#how-t
 | Chest, waist, hips | percent, 100 | 80 to 120 | Skin of the chest, the waist or the pelvis |
 | Body mass | percent, 100 | 80 to 120 | The skin, toward the thin or the heavy shape |
 | Muscle | percent, 100 | 80 to 120 | The skin, toward the slack or the strong shape |
+| Hair length | cm, 0 | 0 to 15 | How far the hair hangs below the hairline; 0 is bald |
+| Hair thickness | cm, 1.5 | 0.5 to 4 | How far the hair stands out from the head |
 
 The starts are those of the neutral body. Each other body starts from its own. The ranges are artistic, not medical.
 
@@ -135,6 +137,18 @@ The shapes are the ones MakeHuman has for least and most weight and for least an
 - **Muscle in older projects.** Muscle used to thicken only the arms and the legs. It keeps its name and its numbers, so an older project opens. When it was changed there, the body looks different now.
 
 On 2026-12-30 both were dragged to both ends in all five bodies: with hanging arms, with the arms aside, with bent elbows, and seated. All ends were reached but three, all in the woman: seated, her skin meets at the hip at 94 percent of body mass and at 112 percent of muscle, and with hanging arms muscle stops at 81 percent. Together, both reach their ends once the arms and the legs are a little apart; only in the heavy and slack man muscle stops at 81 percent. With hanging arms the hands touch the hips of a body that is heavy and slack: muscle then stops at 100 percent in the woman and the girl and at 89 in the neutral body. The heavy girl gets no stronger than 107 percent. Of 200 random mixes of the ends of all measurements between 43 and 85 are refused, and between 1 and 24 of those only because of body mass or muscle.
+
+### Hair
+
+The hair is one closed shell, made by `core/hair.blood` for each head. It needs no file. Every body starts bald.
+
+- **On the scalp.** Lines from the middle of the head find 25 places on the skin in each of 48 columns around it (`core/scalp.blood`). They are found once, on the body as made, so the hair follows the size of the head, body mass and muscle.
+- **Falling.** Above the eyes the hair lies on the skull. Below them it falls straight down from the widest place it reaches, over the ears. It ends at the root of the neck, just above the shoulders. The face stays free. The hairline is a choice made by eye.
+- **Stiff.** It turns with the head as one piece. On a turned or tilted head long hair can go into the shoulder.
+- **No contact.** Hair takes no part in [the contact check](contact.md) and stops no movement.
+- **Colour.** Black, brown, blond, red or grey, saved in the project by name. A project from before the hair opens bald.
+
+Hair over the shoulders and single strands are not there.
 
 ## The other bodies
 

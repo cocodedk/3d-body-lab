@@ -2,8 +2,8 @@ namespace limb
 
 /// The surface of a body with boxes around its triangles, so what could touch is found without comparing every pair.
 ///
-/// `body` is fitted to `measured`; `made` keeps it as it was made, and `neutral` its points.
-pub struct Skin { pub body: Body, priv measured: Measured, priv made: Body, priv neutral: Vec<Vec3>, priv tree: Tree }
+/// `body` is fitted to `measured`; `made` keeps it as it was made, `roots` where its hair grows once that was asked for, and `neutral` its points.
+pub struct Skin { pub body: Body, priv measured: Measured, priv made: Body, priv roots: Option<Vec<Root>>, priv neutral: Vec<Vec3>, priv tree: Tree }
 
 /// A body with its measurements, and where its bones are in a pose.
 @derive(Eq, Show)
@@ -12,7 +12,7 @@ pub struct Stance { pub measured: Measured, pub frames: Vec<Frame> }
 pub fn Skin.new(move body: Body) -> Skin {
     let neutral = [p.at for p in body.points]
     let tree = Tree.new(Surface { points: neutral.clone(), corners: body.corners.clone() })
-    Skin { made: body.clone(), body, measured: Measured { bones: [], amounts: [] }, neutral, tree }
+    Skin { made: body.clone(), roots: .None, body, measured: Measured { bones: [], amounts: [] }, neutral, tree }
 }
 
 /// Gives the body these measurements, when they are not the ones it has.
