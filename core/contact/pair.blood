@@ -83,9 +83,14 @@ priv fn Skin.standing(s: Skin, i: u64) -> Triangle {
     Triangle { a: s.body.points[at[0]].at, b: s.body.points[at[1]].at, c: s.body.points[at[2]].at }
 }
 
-/// Whether a pose can press the two into one crease: they follow one bone, and are apart while the body stands.
+/// Whether a bone hangs from another one outside the trunk.
+priv fn hangs_from(bones: [Bone], lower: u64, upper: u64) -> bool { bones[lower].parent == .Some(upper) && !bones[upper].in_trunk() }
+
+/// Whether a pose can press the two into one crease: they follow one bone, or two outside the trunk of which one hangs from
+/// the other, and are apart while the body stands.
 priv fn Skin.may_crease(s: Skin, one: u64, other: u64) -> bool {
-    s.bone_under(one) == s.bone_under(other) && s.standing(one).gap(s.standing(other)) > CLOSE_STANDING
+    let (a, b) = (s.bone_under(one), s.bone_under(other))
+    (a == b || hangs_from(s.bones, a, b) || hangs_from(s.bones, b, a)) && s.standing(one).gap(s.standing(other)) > CLOSE_STANDING
 }
 
 /// Skin that is nearer than this lies in a crease already.
