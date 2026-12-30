@@ -2,7 +2,7 @@
 import { changesOf } from './changes'
 import { CHANGED, savedText, UNSAVED } from './file-words'
 import type { ProjectFile } from './portable'
-import { bytesFrom, GIVE_GLB, readFile } from './project-file'
+import { bytesFrom, GIVE_GLB, readFile, SENT_FILE } from './project-file'
 import type { Session } from './session'
 import type { Store } from './store'
 import { given, refuse, textIn, type Tool } from './webmcp'
@@ -38,14 +38,14 @@ export function projectTools({ begin, openRead, openSaved, rename, save, nameNow
     },
     {
       name: 'open_project',
-      description: 'Opens a kept project by its id, or a project file given as base64 as another project; the open one is saved and stays in the list. With a GLB file in glb it first says how that differs from what the project would export (pose, joints, animations, shape and colours), and opens only with despite_changes true; open_pose then takes the pose of that file.',
-      inputSchema: { type: 'object', properties: { id: { type: 'string' }, file: { type: 'string' }, name: { type: 'string' }, glb: { type: 'string' }, despite_changes: { type: 'boolean' }, ...sure } },
+      description: 'Opens a kept project by its id, or a project file as another project; the open one is saved and stays in the list. With a GLB file in glb it first says how that differs from what the project would export (pose, joints, animations, shape and colours), and opens only with despite_changes true; open_pose then takes the pose of that file.',
+      inputSchema: { type: 'object', properties: { id: { type: 'string' }, file: SENT_FILE, name: { type: 'string' }, glb: SENT_FILE, despite_changes: { type: 'boolean' }, ...sure } },
       execute: async input => {
         const { id, file, name: wanted, glb, despite_changes: despite } = given(input)
         if (typeof id === 'string') return answer(given(input), sure => openSaved(id, sure))
-        if (typeof file !== 'string') return refuse('Give the id of a kept project, or a file as base64.')
+        if (typeof file !== 'string') return refuse('Give the id of a kept project, or a file in the way this tool describes.')
         const bytes = await bytesFrom(editor, file)
-        if (!bytes) return refuse('Give the file as base64.')
+        if (!bytes) return refuse('Give the file in the way this tool describes.')
         const project = readFile(editor, bytes)
         if (typeof project === 'string') return refuse(project)
         if (glb !== undefined && despite !== true) {

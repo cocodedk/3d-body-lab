@@ -8,6 +8,16 @@ The [guide for artists](docs/guide.md) shows how to use it and what works with o
 
 On Linux x64 with Node 24, run `npm install`, then `npm run setup` once. Setup downloads the pinned Blood and Clang to `~/.local/opt` and checks them first. Run `npm run dev` to work on the page and `npm test` for every check. After a change to the skeleton run `npm run body`, which [fits the skin to it](docs/body.md#how-the-surface-comes-to-stand-on-our-joints) again. Completed rows have their proof in [evidence](docs/evidence.md).
 
+## Let an agent use it
+
+An agent such as Claude Code can use the app through a local [MCP](https://modelcontextprotocol.io) server. It has every tool that the page has.
+
+1. Run `npm run build`, and `npx playwright install chromium` once.
+2. In this folder run `claude mcp add 3d-body-lab -- node "$PWD/mcp/server.mjs"`. Other agents take the same command, `node`, with the whole path of `mcp/server.mjs`.
+3. Ask the agent to pose a body. Its first call opens a window with the app.
+
+The [guide](docs/guide.md#let-an-agent-help-you) says how to work in that window together. Files are opened from and saved in `~/3d-body-lab`; add `--folder` with another path to change that. The server runs on this computer only and opens no port. After a change to the page run `npm run build` again.
+
 ## Try gaze
 
 Open `prototypes/gaze/index.html` directly in a WebGL 2 browser. Drag to turn both eyes. Choose **3D target** and reduce Depth to see inward convergence. **Left only** and **Right only** let you unlock either eye. See the [gaze design and exchange review](docs/gaze.md) for limits and verified results.

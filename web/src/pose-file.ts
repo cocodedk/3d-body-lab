@@ -4,7 +4,7 @@ import { make } from './make'
 import type { Moment, PoseSeen } from './portable'
 import { behindText, CHOOSE_CLIP, clipText, LETS_GO, NO_CLIPS, NOTHING_OFF, offText, problemText, SOME_OFF, takenText } from './pose-words'
 import { jointsOf, pairRows, setPairs } from './pose-joints'
-import { bytesFrom, GIVE_GLB } from './project-file'
+import { bytesFrom, GIVE_GLB, SENT_FILE } from './project-file'
 import type { makeReference } from './reference'
 import type { Session } from './session'
 import { given, refuse, textIn, type Tool } from './webmcp'
@@ -97,7 +97,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
   const tool = (name: string, description: string, act: (at: { sent: bigint; moment: Moment; seen: PoseSeen; bytes: Uint8Array; asked: Record<string, unknown> }) => object | Promise<object>, more: object = {}): Tool => ({
     name,
     description,
-    inputSchema: { type: 'object', properties: { file: { type: 'string' }, clip: { type: 'integer', minimum: 0 }, seconds: { type: 'number' }, fingers: { type: 'boolean' }, joints: { type: 'object', additionalProperties: { type: ['string', 'null'] } }, ...more }, required: ['file'] },
+    inputSchema: { type: 'object', properties: { file: SENT_FILE, clip: { type: 'integer', minimum: 0 }, seconds: { type: 'number' }, fingers: { type: 'boolean' }, joints: { type: 'object', additionalProperties: { type: ['string', 'null'] } }, ...more }, required: ['file'] },
     async execute(input) {
       const asked = given(input)
       const { file: text, clip = null, seconds: at = 0, fingers: hands, joints: wanted } = asked
@@ -117,8 +117,8 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     },
   })
   const tools = [
-    { ...tool('read_pose', 'Reads the pose at a time of one clip of a GLB file, given as base64, and lists the clips and the joints that cannot get there, with the degrees they miss, and the materials, shape keys and extensions that stay behind. In joints, give the file\'s name for any joint that was matched wrongly; nothing changes.', ({ seen }) => ({ ok: true, ...about(seen), off: seen.off })), annotations: { readOnlyHint: true } },
-    tool('open_pose', 'Puts the open body in the pose at a time of one clip of a GLB file, given as base64, as one undoable edit, and lists the joints that could not get there and the materials, shape keys and extensions that stay behind. With fingers false they stay as they are; with keep true the project keeps that character under the given name, for export_character.', async ({ sent, moment, seen: { off, behind }, bytes, asked: { keep: kept, name } }) => {
+    { ...tool('read_pose', 'Reads the pose at a time of one clip of a GLB file, and lists the clips and the joints that cannot get there, with the degrees they miss, and the materials, shape keys and extensions that stay behind. In joints, give the file\'s name for any joint that was matched wrongly; nothing changes.', ({ seen }) => ({ ok: true, ...about(seen), off: seen.off })), annotations: { readOnlyHint: true } },
+    tool('open_pose', 'Puts the open body in the pose at a time of one clip of a GLB file, as one undoable edit, and lists the joints that could not get there and the materials, shape keys and extensions that stay behind. With fingers false they stay as they are; with keep true the project keeps that character under the given name, for export_character.', async ({ sent, moment, seen: { off, behind }, bytes, asked: { keep: kept, name } }) => {
       const text = takenText(session.openPose(sent, moment), moment.fingers)
       if (text) return refuse(text)
       if (kept === true) await character.keep(sent, textIn(name) || NO_NAME, bytes, moment)

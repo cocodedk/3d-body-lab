@@ -23,9 +23,9 @@ export const given = (input: unknown): Record<string, unknown> =>
 /** The text in one field of the input; empty when it is none. */
 export const textIn = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
-export function registerTools(tools: Tool[]) {
-  for (const tool of tools) {
-    // One refused tool must not take the page or the other tools with it.
-    document.modelContext?.registerTool(tool).catch(() => {})
-  }
+export async function registerTools(tools: Tool[]) {
+  // One refused tool must not take the page or the other tools with it.
+  await Promise.allSettled(tools.map(tool => document.modelContext?.registerTool(tool)))
+  // Whoever drives the page from outside waits for this.
+  document.documentElement.dataset.tools = 'ready'
 }

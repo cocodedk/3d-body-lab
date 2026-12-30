@@ -80,6 +80,14 @@ Tested on 30 December 2026 with Blender 5.3.1 and with [Bloodshot](https://githu
 
 The other program does not know the limits of 3D Body Lab, so parts of the body can pass through each other there.
 
+## Let an agent help you
+
+An agent is a program that carries out what you ask for in your own words, such as Claude Code. It can work in 3D Body Lab for you: “Let the woman sit, and save her for Blender.” The [README](../README.md#let-an-agent-use-it) shows how to connect one.
+
+The agent opens a window of its own. You see each change, and you can work in the same window. To take a change of the agent back, choose **Undo**. Files that you or the agent save there go to one folder, which the README names. The window closes when the agent ends, and your projects are still there the next time.
+
+The window has its own list of projects. To bring one over from your browser, choose **Download** there, put the file in that folder, and ask the agent to open it.
+
 ## What to expect from this version
 
 - **Tested in Chromium** on a computer, and on a screen as small as a phone’s. Firefox and Safari have not been tested.

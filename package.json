@@ -16,6 +16,7 @@
     "three": "0.188.0"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@playwright/test": "1.63.0",
     "@types/three": "0.188.0",
     "gltf-validator": "2.0.0-dev.3.10",
