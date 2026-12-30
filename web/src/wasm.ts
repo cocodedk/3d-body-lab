@@ -114,6 +114,10 @@ export async function loadWasm(file: Response | Promise<Response> = fetch('/core
       return new Kind(core.memory.buffer, address, count).slice() as T
     })
 
+  /** Reads a list the core fills. A refusal is an error: what is in the room then is whatever was there before. */
+  const take = <T extends Numbers>(Kind: NumbersClass<T>, count: number, ask: (address: number, count: number) => number) =>
+    lend(Kind, count, address => { if (ask(address, count) !== OK) throw Error('The core did not fill a list') })
+
   /** Lends the bytes of a file for one call and returns the answer of that call. Nothing is copied back. */
   const send = <R>(content: Uint8Array, use: (address: number, length: number) => R) =>
     room(Math.max(1, content.length), address => {
@@ -141,7 +145,7 @@ export async function loadWasm(file: Response | Promise<Response> = fetch('/core
   }
   const readText = (ask: (address: number, bytes: number) => number) => new TextDecoder().decode(readBytes(ask) as Uint8Array)
 
-  return { core, lend, send, read, readBytes, readText }
+  return { core, lend, take, send, read, readBytes, readText }
 }
 
 export type Wasm = Awaited<ReturnType<typeof loadWasm>>

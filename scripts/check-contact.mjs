@@ -46,7 +46,7 @@ function run({ name, run: number }) {
   const corners = bodies.map(body => listed(body.corners))
   function judge(studio, what) {
     const kind = studio.body()
-    const found = crossings(listed(studio.surface(bodies[kind].points)), corners[kind], ROUNDING_METRES)
+    const found = crossings(listed(studio.surface()), corners[kind], ROUNDING_METRES)
     if (found.length) wrong.push(`${what}: ${found.length} crossings, ${studio.save()}`)
   }
   editor.chooseBody(number % bodies.length)

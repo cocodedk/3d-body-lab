@@ -24,15 +24,15 @@ function takeBack(title, editor, glb, joints) {
 function run(one) {
   // The second studio never opens a file: it says what each stage should look like.
   const [studio, wanted] = [ready(one), ready(one)]
-  const { editor, points, resting } = studio
+  const { editor, resting } = studio
   let sent = editor.glb(true)
   for (const [i, { movements, turns }] of one.cycles.entries()) {
     const title = `${one.name} ${i + 1}`
     const found = throughBlender(`${OUT}/${title.toLowerCase().replaceAll(' ', '-')}`, sent.file, turns)
     compare(`${title}, at rest in Blender ${found.version}`, found.rest, resting)
-    compare(`${title}, opened there`, found.opened, shown(studio))
+    compare(`${title}, opened there`, found.opened, shown(editor))
     pose(wanted.editor, movements)
-    const goal = shown(wanted)
+    const goal = shown(wanted.editor)
     const turned = Object.keys(turns)
     compare(`${title}, turned, saved and opened again`, found.reopened, goal, turned)
     const folds = ['reopened', 'key off'].map(stage => mm(apart(found[stage].points, goal.surface)))
@@ -40,7 +40,7 @@ function run(one) {
     takeBack(title, editor, found.glb, turned)
     const own = wanted.editor.values().angles
     const most = Math.max(...editor.values().angles.map((angle, k) => Math.abs(angle - own[k])))
-    const skin = apart(editor.surface(points), goal.surface)
+    const skin = apart(editor.surface(), goal.surface)
     sent = editor.glb(true)
     report(most <= DEGREES && skin <= SKIN_METRES && sent.verdict === 'clear', `${title}: every movement within ${most.toFixed(4)}°, skin ${mm(skin)}, its next file is ${sent.verdict}`)
   }

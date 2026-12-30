@@ -48,11 +48,13 @@ function stopped([code = 0, first = 0, second = 0]: number[], { rules, bones }: 
 }
 
 export function openEditor(wasm: Wasm) {
-  const { core, lend, send, read, readText } = wasm
+  const { core, lend, take, send, read, readText } = wasm
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
   const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[]; looks: Look[] }
   const boneCount = catalogue.bones.length
+  /** How many points the skin of each body has. */
+  const pointsOf: number[] = []
   const applied = (numbers: number[] | null): Applied | null => numbers && { value: numbers[0]!, ...stopped(numbers.slice(1), catalogue) }
   /** Lends lists of numbers to the core and reads the numbers it answers with; null when it refuses. */
   function ask(lists: number[][], count: number, use: (addresses: number[], out: number, count: number) => number, lent: number[] = []): number[] | null {
@@ -132,11 +134,11 @@ export function openEditor(wasm: Wasm) {
       const sizes = taken && read(BODY_SIZES, (out, count) => core.studio_body_sizes(handle, kind, out, count))
       if (!sizes) throw Error('The core refused the body')
       const [points = 0, ...parts] = sizes
-      const count = parts.reduce((sum, corners) => sum + corners, 0)
+      pointsOf[kind] = points
       return {
         points,
         /** Three for each triangle, one part after the other. */
-        corners: lend(Uint32Array, count, at => { core.studio_body_corners(handle, kind, at, count) }),
+        corners: take(Uint32Array, parts.reduce((sum, corners) => sum + corners, 0), (at, count) => core.studio_body_corners(handle, kind, at, count)),
         /** How many corners the skin, the white, the iris and the pupil of the eyes, and the suit have. */
         parts,
       }
@@ -160,7 +162,7 @@ export function openEditor(wasm: Wasm) {
       return Array.from({ length: boneCount }, (_, i) => all.slice(i * FRAME_VALUES, (i + 1) * FRAME_VALUES))
     },
     /** Where every one of the points of the open body is, three numbers each. */
-    surface: (points: number) => lend(Float32Array, points * PLACE_VALUES, at => { core.studio_surface(handle, at, points * PLACE_VALUES) }),
+    surface: () => take(Float32Array, (pointsOf[core.studio_body(handle)] ?? 0) * PLACE_VALUES, (at, count) => core.studio_surface(handle, at, count)),
     /** The joints whose skin shows along lines of sight, six numbers each; what the first line meets comes first. */
     pick(lines: number[]) {
       const [count = 0, ...bones] = ask([lines], 1 + lines.length / RAY_VALUES, ([at = 0], out, room) => core.studio_pick(handle, at, lines.length, out, room)) ?? []

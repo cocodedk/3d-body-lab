@@ -63,7 +63,7 @@ export const LOADED = 'opened'
 const TOUCHING = 3
 
 export function projectCalls(wasm: Wasm, handle: bigint) {
-  const { core, lend, send, readBytes, readText } = wasm
+  const { core, take, send, readBytes, readText } = wasm
   const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
   const sendBoth = <R>(one: Uint8Array, other: Uint8Array, ask: (at: number, length: number, its: number, size: number) => R) =>
     send(one, (at, length) => send(other, (its, size) => ask(at, length, its, size)))
@@ -118,8 +118,8 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
         const { points, triangles, problem } = JSON.parse(readText((out, bytes) => core.studio_see_still(still, out, bytes))) as { points: number; triangles: number } & Pick<PoseSeen, 'problem'>
         if (problem) return { problem }
         return {
-          places: lend(Float32Array, points * PLACE_VALUES, at => core.studio_still_places(still, at, points * PLACE_VALUES)),
-          corners: lend(Uint32Array, triangles * TRIANGLE_CORNERS, at => core.studio_still_corners(still, at, triangles * TRIANGLE_CORNERS)),
+          places: take(Float32Array, points * PLACE_VALUES, (at, count) => core.studio_still_places(still, at, count)),
+          corners: take(Uint32Array, triangles * TRIANGLE_CORNERS, (at, count) => core.studio_still_corners(still, at, count)),
         }
       } finally {
         core.studio_close_still(still)

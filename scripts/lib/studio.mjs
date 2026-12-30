@@ -29,25 +29,24 @@ export function pose(editor, turns) {
 export const BODY = 0
 
 /** Where the joints of a file and every point of the skin are in the studio. */
-export function shown({ editor, points }) {
+export function shown(editor) {
   const frames = editor.frames()
   return {
     frames: Object.fromEntries(editor.bones.map(({ joint }, i) => [joint, frames[i]])),
     movable: new Set(editor.motions.map(({ joint }) => joint)),
-    surface: editor.surface(points),
+    surface: editor.surface(),
   }
 }
 
 /** A studio at the start of a case, and how it looked before it took the pose. */
 export function ready({ extended, shape = {}, start, look }) {
-  const { editor, bodies } = openStudio([BODY])
-  const studio = { editor, points: bodies[BODY].points }
+  const { editor } = openStudio([BODY])
   if (extended) editor.chooseRanges(true)
   for (const [id, value] of Object.entries(shape)) editor.reshape(editor.bodies[BODY].controls.findIndex(control => control.id === id), value, false)
-  const resting = shown(studio)
+  const resting = shown(editor)
   pose(editor, start)
   if (look) editor.lookAt(look(editor))
-  return { ...studio, resting }
+  return { editor, resting }
 }
 
 /** Takes the pose of a character and keeps it. `match` can say which of its joints is which. */
