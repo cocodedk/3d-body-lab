@@ -15,8 +15,9 @@ const bend = (motion, joint, turn) => degrees => ({ movements: { [motion]: degre
 const eye = (side, yaw, up) => ({
   movements: { [`eye-side${side}`]: side === '.L' ? yaw : -yaw, [`eye-lift${side}`]: up },
   turns: { [`Eye${side}`]: TO_THE_LEFT(yaw).multiply(FORWARD(up)).toArray() },
+  native: { [`eye${side}`]: [yaw, up] },
 })
-const both = (one, other) => ({ movements: { ...one.movements, ...other.movements }, turns: { ...one.turns, ...other.turns } })
+const both = (one, other) => ({ movements: { ...one.movements, ...other.movements }, turns: { ...one.turns, ...other.turns }, native: { ...one.native, ...other.native } })
 
 const BENT = { 'elbow-bend.R': 73, 'knee-bend.L': -60, 'wrist-side.L': 12, 'forearm-turn.R': 20 }
 /** Halfway from the usual measurement to the largest. */
@@ -38,4 +39,18 @@ export const cases = [
   { name: 'Raised arm', start: {}, cycles: [145, 0, 145].map(bend('shoulder-lift.R', 'Shoulder.R', FORWARD)) },
   { name: 'Raised thigh', start: {}, cycles: [90, 0, 90].map(bend('hip-lift.L', 'Hip.L', FORWARD)) },
   { name: 'Eyes', extended: true, start: { 'neck-turn': 40, 'neck-side': 10 }, look: offCentre, cycles: [eye('.L', 12, 0), eye('.R', -8, 4), both(eye('.L', 0, 0), eye('.R', 0, 0))] },
+]
+
+/** The same edits, made in the studio, for a character from Blender: `stands` and `native` say it in the words of
+ * probes/blender_native.py, `movements` in those of the studio. */
+const edit = (motion, name) => degrees => ({ movements: { [motion]: degrees }, native: { [name]: degrees } })
+const LEGS = { 'knee.L': 5, 'knee.R': 5 }
+const BENT_BY_HAND = { ...LEGS, 'elbow.R': 73, 'knee.L': 60, 'wrist.L': 12, 'forearm-turn.R': 20 }
+
+export const natives = [
+  { name: 'Neutral', stands: LEGS, cycles: [45, 0, 45].map(edit('elbow-bend.L', 'elbow.L')) },
+  { name: 'Bent', stands: BENT_BY_HAND, cycles: [95, 73, 95].map(edit('elbow-bend.R', 'elbow.R')) },
+  { name: 'Shaped', stands: { ...BENT_BY_HAND, longer: { 'forearm.L': 0.03, 'foot.L': 0.015, 'foot.R': 0.015 } }, cycles: [60, 0, 60].map(edit('elbow-bend.L', 'elbow.L')) },
+  { name: 'Digits', stands: { ...LEGS, index: 40 }, cycles: [0, 40, 0].map(edit('index-tip-bend.L', 'index')) },
+  { name: 'Eyes', stands: { ...LEGS, head: 40, 'eye.L': [6, 3], 'eye.R': [16, 3] }, cycles: [eye('.L', 12, 0), both(eye('.L', 12, 0), eye('.R', -8, 4)), both(eye('.L', 0, 0), eye('.R', 0, 0))] },
 ]

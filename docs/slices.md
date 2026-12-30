@@ -231,11 +231,11 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ I03 | I02 | Edit elbow, save and reopen Blender project | Edit survives native reopen |
 | ☑ I04 | I03 | Export back and compare in studio | Edited angle and untouched side pass tolerances |
 | ☑ I08 | I04 | Verify Studio-first corrections in Blender | Compare edited surface in Blender and after return or document E14 exemption |
-| ☐ I05 | H14 I01 | Import independent Blender fixture | Renamed bones can be mapped without studio metadata |
-| ☐ I06 | I05 | Return a Studio edit to the independent Blender rig | Reopened Blender action and digit changes pass the reverse route |
-| ☐ I07 | I06 | Verify Blender-first corrections | Compare the Studio edit and its return to Blender or document E14 exemption |
+| ☑ I05 | H14 I01 | Import independent Blender fixture | Renamed bones can be mapped without studio metadata |
+| ☑ I06 | I05 | Return a Studio edit to the independent Blender rig | Reopened Blender action and digit changes pass the reverse route |
+| ☑ I07 | I06 | Verify Blender-first corrections | Compare the Studio edit and its return to Blender or document E14 exemption |
 | ☑ I09 | M10 I04 | Return a Studio-first gaze through Blender | Both optical axes pass the three gaze edits |
-| ☐ I10 | M10 I06 | Return a Blender-first gaze through Studio | Left and right edits remain independent on return |
+| ☑ I10 | M10 I06 | Return a Blender-first gaze through Studio | Left and right edits remain independent on return |
 
 ## J Bloodshot
 

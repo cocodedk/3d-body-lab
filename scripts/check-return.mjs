@@ -1,9 +1,8 @@
 // Checks an arm that another program exported: at rest as stored, and at both samples of its pose clip.
 // `node scripts/check-return.mjs <file> [still]`; a still arm has no skeleton and no clip.
 import { AnimationMixer } from 'three'
-import { compare, expected, jointsOf, markedByPlace, read, report } from './lib/arm-reader.mjs'
+import { CLIP, compare, expected, jointsOf, markedByPlace, read, report } from './lib/arm-reader.mjs'
 
-const CLIP = 'LimbPose'
 const SAMPLES_SECONDS = [0, 1 / 30]
 
 const [, , file, kind] = process.argv

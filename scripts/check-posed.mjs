@@ -2,13 +2,12 @@
 // the page draws.
 import { writeFileSync } from 'node:fs'
 import { AnimationMixer, Color, SRGBColorSpace, Vector3 } from 'three'
-import { read, report } from './lib/arm-reader.mjs'
+import { CLIP, read, report } from './lib/arm-reader.mjs'
 import { openStudio, pose } from './lib/studio.mjs'
 
 const FILE = 'build/posed.glb'
 const COLOUR_ERROR = 0.5 / 255
 const LARGEST_ERROR_METRES = 0.000005
-const CLIP = 'LimbPose'
 const CLIP_SECONDS = 1 / 30
 const PLACE = 3
 // The raised arm and the hips are where the studio corrects folds. The eyes look different ways under a turned head.
