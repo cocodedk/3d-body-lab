@@ -21,7 +21,11 @@ priv struct GltfView { byteOffset: Option<u64>, byteLength: u64, byteStride: Opt
 priv struct GltfAccessor { bufferView: Option<u64>, byteOffset: Option<u64>, componentType: u32, normalized: Option<bool>, count: u64, type: str, sparse: Option<GltfSparse> }
 
 @derive(std.Json)
-priv struct GltfSparse { count: u64 }
+priv struct GltfSparse { count: u64, indices: GltfFew, values: GltfFew }
+
+/// Where the rows that are written are, and which ones they are. Only the latter have a kind of their own.
+@derive(std.Json)
+priv struct GltfFew { bufferView: u64, byteOffset: Option<u64>, componentType: Option<u32> }
 
 @derive(std.Json)
 priv struct GltfNode {
@@ -65,7 +69,7 @@ priv fn accessor_of(g: Gltf, at: u64) -> GltfAccessor fails { BadGlb } { ((g.acc
 priv fn rows_at(g: Gltf, binary: [u8], a: GltfAccessor, wide: u64, size: u64) -> Rows fails { BadGlb } {
     let v = (g.bufferViews ?? []).get(a.bufferView ?? fail .Damaged) ?? fail .Damaged
     let shape = match wide { 1 => "SCALAR", 3 => "VEC3", 4 => "VEC4", _ => "MAT4" }
-    if a.sparse.is_some() || a.type != shape { fail .Damaged }
+    if a.type != shape { fail .Damaged }
     let step = v.byteStride ?? size * wide
     let (from, first) = (v.byteOffset ?? 0, a.byteOffset ?? 0)
     // Each number is checked by itself, so that no sum of large ones can run over.
@@ -82,9 +86,24 @@ priv fn rests_of(g: Gltf, binary: [u8], skin: GltfSkin) -> Option<Vec<f64>> fail
     .Some(rests)
 }
 
-/// All numbers of one accessor, `wide` for each of its rows.
+/// All numbers of one accessor, `wide` for each of its rows. A sparse one writes only the rows that differ from the others, or from
+/// zero.
 priv fn rows_of(g: Gltf, binary: [u8], accessor: u64, wide: u64) -> Vec<f64> fails { BadGlb } {
     let a = accessor_of(g, accessor)?
+    let .Some(few) = a.sparse else { return written_rows(g, binary, a, wide)? }
+    if a.count > MOST_TRIANGLES * 3 { fail .TooMany }
+    let all: Vec<f64> = if a.bufferView.is_some() { written_rows(g, binary, a, wide)? } else { Vec.filled(a.count * wide, 0.0) }
+    let which = GltfAccessor { bufferView: .Some(few.indices.bufferView), byteOffset: few.indices.byteOffset, componentType: few.indices.componentType ?? 0, normalized: .None, count: few.count, type: "SCALAR", sparse: .None }
+    let rows = whole_rows(g, binary, which, 1)?
+    let numbers = written_rows(g, binary, GltfAccessor { bufferView: .Some(few.values.bufferView), byteOffset: few.values.byteOffset, count: few.count, ..a.clone() }, wide)?
+    for i in 0..rows.len() {
+        if rows[i] >= a.count { fail .Damaged }
+        for k in 0..wide { all[rows[i] * wide + k] = numbers[i * wide + k] }
+    }
+    all
+}
+
+priv fn written_rows(g: Gltf, binary: [u8], a: GltfAccessor, wide: u64) -> Vec<f64> fails { BadGlb } {
     let size = part_bytes(a.componentType) ?? fail .Damaged
     if a.componentType != FLOAT && a.normalized != .Some(true) { fail .Damaged }
     let rows = rows_at(g, binary, a, wide, size)?
@@ -103,6 +122,11 @@ priv fn rows_of(g: Gltf, binary: [u8], accessor: u64, wide: u64) -> Vec<f64> fai
 /// The numbers of an accessor that counts, such as corners or joints, `wide` for each of its rows.
 priv fn whole_numbers(g: Gltf, binary: [u8], accessor: u64, wide: u64) -> Vec<u64> fails { BadGlb } {
     let a = accessor_of(g, accessor)?
+    if a.sparse.is_some() { fail .Damaged }
+    whole_rows(g, binary, a, wide)?
+}
+
+priv fn whole_rows(g: Gltf, binary: [u8], a: GltfAccessor, wide: u64) -> Vec<u64> fails { BadGlb } {
     let size: u64 = match a.componentType { BYTE => 1, UNSIGNED_SHORT => 2, INDEX => 4, _ => fail .Damaged }
     let rows = rows_at(g, binary, a, wide, size)?
     let all: Vec<u64> = []

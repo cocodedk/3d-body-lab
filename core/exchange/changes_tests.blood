@@ -1,0 +1,66 @@
+namespace limb
+
+/// The file with other words in its text.
+priv fn rewritten(file: [u8], from: str, to: str) -> Vec<u8> fails { BadGlb } {
+    let (text, binary) = chunks(file)?
+    packed(text.replace(from, to), binary)
+}
+
+test "a file that nobody changed holds no changes" {
+    let e = in_a_pose()
+    let file = e.rigged_glb() ?? []
+    assert e.changes_in(file)?.same
+}
+
+test "a joint that turned, one that is gone, another clip and a rebuilt shape are each named" {
+    let (e, other) = (in_a_pose(), in_a_pose())
+    turn(mut other, "knee-bend.R", -60.0)
+    let bent = e.changes_in(other.rigged_glb() ?? [])?
+    assert !bent.same && bent.turned.len() == 1 && bent.turned[0].joint == "Knee.R" && (bent.turned[0].degrees - 30.0).abs() < 0.01
+    assert bent.missing.is_empty() && bent.moved.is_empty() && bent.shape == .Same && !bent.animated
+    let file = e.rigged_glb() ?? []
+    let gone = e.changes_in(rewritten(file, "\"Little3.L\"", "\"extra\"")?)?
+    assert gone.missing == ["Little3.L"] && gone.added == ["extra"] && gone.shape == .Same
+    let walking = rewritten(file, CLIP, "Walk")?
+    let more = e.changes_in(e.give_pose(walking, read_glb(walking)?.pairs)?)?
+    assert more.animated && more.turned.is_empty()
+    let points = [v3(0.0, i.to_f64(), 0.0) for i in 0..5]
+    assert shape_change(points, points) == .Same && shape_change(points[0..1], points) == .Rebuilt && shape_change(points, []) == .Rebuilt
+}
+
+test "other measurements move joints and skin" {
+    let (e, other) = (in_a_pose(), in_a_pose())
+    let arm = other.controls().find_index({ c => c.id.starts_with("forearm-length") }) ?? 0
+    let _ = other.reshape(arm, other.controls()[arm].high, false)
+    let found = e.changes_in(other.rigged_glb() ?? [])?
+    assert !found.moved.is_empty() && found.missing.is_empty() && found.shape is .Moved { .. }
+}
+
+test "what hangs from a joint, a skin that is pulled otherwise and a body that was moved are not lost" {
+    let e = dressed()
+    turn(mut e, "elbow-bend.L", 30.0)
+    let file = e.rigged_glb() ?? []
+    // The block hangs from the wrist. Without its skin it stays where it rests.
+    assert !e.changes_in(rewritten(file, "\"skin\":0", "\"camera\":0")?)?.same
+    let lifted = dressed()
+    turn(mut lifted, "elbow-bend.L", 30.0)
+    lifted.doc.lift = 0.2
+    let found = e.changes_in(lifted.rigged_glb() ?? [])?
+    assert !found.same && found.turned.is_empty() && found.shape == .Same
+    let .Moved { millimetres } = found.posed else { assert false; return }
+    assert (millimetres - 200.0).abs() < 0.01
+}
+
+test "a saved project is compared in an editor of its own, and one that cannot be opened with nothing" {
+    let surface = small_body(v3(0.0, 0.0, 0.0), [255, 0, 0, 0], 0, 3)
+    let e = Editor.new()
+    e.wear(NEUTRAL, read_body(NEUTRAL, surface)?)
+    turn(mut e, "elbow-bend.L", 60.0)
+    let (saved, file) = (e.save(), e.rigged_glb() ?? [])
+    let .Some(.Ok(same)) = compare(saved, surface, file) else { assert false; return }
+    assert same.same
+    turn(mut e, "elbow-bend.L", 90.0)
+    let .Some(.Ok(other)) = compare(e.save(), surface, file) else { assert false; return }
+    assert !other.same && other.turned.len() == 1 && other.at == 0.0
+    assert compare(saved, [1, 2, 3], file).is_none() && compare("{}", surface, file).is_none()
+}

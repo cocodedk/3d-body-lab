@@ -4,7 +4,7 @@ import { make } from './make'
 import type { Moment, PoseSeen } from './portable'
 import { CHOOSE_CLIP, clipText, LETS_GO, NO_CLIPS, NOTHING_OFF, offText, problemText, SOME_OFF, takenText } from './pose-words'
 import { jointsOf, pairRows, setPairs } from './pose-joints'
-import { bytesOf, GIVE_GLB, glbFrom } from './project-file'
+import { bytesFrom, GIVE_GLB } from './project-file'
 import type { makeReference } from './reference'
 import type { Session } from './session'
 import { given, refuse, textIn, type Tool } from './webmcp'
@@ -50,16 +50,15 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     show()
   }
 
-  async function open(from: File) {
+  function open(name: string, bytes: Uint8Array<ArrayBuffer>, at = 0) {
     session.finish()
-    const bytes = await bytesOf(editor, from)
     file = editor.poseFile(bytes)
     const seen = editor.seePose(file)
     const still = seen.problem === 'NoSkeleton'
     refused = still ? reference.show(bytes) : ''
     // It shows beside the body, so there is nothing to ask.
     if (still && !refused) return editor.closePoseFile(file)
-    content = { name: from.name, bytes }
+    content = { name, bytes }
     keep.checked = false
     joints.hidden = seen.ours || !seen.names.length
     joints.open = false
@@ -69,7 +68,8 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     }))
     const all = seen.clips.map((clip, i) => new Option(clipText(clip, i), String(i)))
     clips.replaceChildren(...(all.length === 1 ? [] : [new Option(all.length ? CHOOSE_CLIP : NO_CLIPS, '')]), ...all)
-    go(0)
+    // Another clip than the first has its own times.
+    go(all.length === 1 ? at : 0)
     dialog.showModal()
   }
   dialog.addEventListener('close', () => {
@@ -99,7 +99,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     async execute(input) {
       const asked = given(input)
       const { file: text, clip = null, seconds: at = 0, fingers: hands, joints: wanted } = asked
-      const bytes = await glbFrom(editor, text)
+      const bytes = await bytesFrom(editor, text)
       if (!bytes) return refuse(GIVE_GLB)
       if (typeof at !== 'number' || (clip !== null && (!Number.isInteger(clip) || Number(clip) < 0))) return refuse('Give seconds as a number, and clip as its place in the list of clips, counted from 0.')
       const sent = editor.poseFile(bytes)

@@ -95,3 +95,11 @@ export async function openStore() {
 }
 
 export type Store = Awaited<ReturnType<typeof openStore>>
+
+/** A name that no kept project has yet. */
+export async function freeName(store: Store | null) {
+  const names = (await store?.list() ?? []).map(saved => saved.name)
+  let number = names.length + 1
+  while (names.includes(`Project ${number}`)) number++
+  return `Project ${number}`
+}

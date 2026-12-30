@@ -7,6 +7,9 @@ export const FIRST_NAME = 'Project 1'
 export const IN_USE = 'Open now'
 export const UNSAVED = 'The open project is not saved. Download it first, or send leave_unsaved as true to leave it.'
 
+export const NO_BUNDLE = 'This ZIP file does not hold a project and its 3D file as Limb Studio exports them, so nothing has changed. If you unpacked such a file, please choose project.limb and body.glb together instead.'
+export const CHANGED = 'This GLB file is not the same as the one this project would export, so nothing was opened. To open the project as it was saved, send despite_changes as true.'
+
 export const FILE_TEXTS: Record<FileProblem | 'full' | 'touching' | 'unreadable' | 'body' | 'gone', string> = {
   other: 'This file is not a complete Limb Studio project, so nothing has changed. Please choose another file that ends in .limb.',
   large: 'This file is larger than 100 MB, so it cannot be a Limb Studio project. Nothing has changed.',

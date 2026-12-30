@@ -109,11 +109,11 @@ async function start() {
   const choice = makeBodyChoice(element<HTMLSelectElement>('#body'), bodies, session, note)
   const character = makeCharacter(editor, store, session.save, panel.tell)
   await character.find()
-  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), beside: element('#reference'), choose: element('#file') }, blank, bodies, session, viewport, store, character)
+  const projects = makeProjects({ dialog: element('#projects-dialog'), unsaved: element('#unsaved-dialog'), pose: element('#pose-dialog'), changed: element('#changed-dialog'), beside: element('#reference'), choose: element('#file') }, blank, bodies, session, viewport, store, character)
   if (problem) store.begin(await projects.nextName())
   element('#projects').addEventListener('click', projects.open)
   element('#download').addEventListener('click', () => { const file = projects.save(); if (typeof file === 'string') panel.tell(file) })
-  const exporting = makeExport(element('#export'), element('#export-dialog'), session, character, projects.nameNow, panel.tell)
+  const exporting = makeExport(element('#export'), element('#export-dialog'), session, character, projects.nameNow, projects.pack, panel.tell)
   element('#panel').hidden = false
   grab(stage, viewport, session, [handleGrip(session, panel, selection.movement, () => figure.handle.position.toArray()), pointGrip(session, point)])
   const picking = clickBody(element('#view'), viewport, editor, selection.select)

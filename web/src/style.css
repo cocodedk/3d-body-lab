@@ -114,6 +114,7 @@ summary { padding: 4px 0; cursor: pointer; }
 #panel .foot:has(.stop:not(:empty)) { position: sticky; bottom: -14px; margin: 4px -16px -14px; padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 .badge { display: block; color: #ffd69c; font-size: 12px; }
 dialog { max-width: 420px; padding: 18px 20px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+dialog form > button { margin-bottom: 6px; }
 dialog ul { max-height: 40vh; overflow: auto; }
 #projects-dialog ul { padding: 0; }
 #projects-dialog li { margin-bottom: 6px; }

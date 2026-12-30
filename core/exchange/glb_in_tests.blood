@@ -73,3 +73,14 @@ test "a curve with flat ends goes from 0 to 1 over two seconds as glTF says" {
     let (x, w) = (end[0] * 0.15625, start[3] * 0.84375 + end[3] * 0.15625)
     assert near_degrees(degrees_at(curve, 0.5), 2.0 * std.f64.atan2(0.0 - x, w) / RADIANS_PER_DEGREE)
 }
+
+test "a list that writes only the rows that differ is read whole, and one that points past its end is refused" {
+    let g = std.json.decode<Gltf>(r#"{"bufferViews":[{"byteLength":2},{"byteOffset":4,"byteLength":12}],"accessors":[{"componentType":5126,"count":3,"type":"VEC3","sparse":{"count":1,"indices":{"bufferView":0,"componentType":5123},"values":{"bufferView":1}}}]}"#)?
+    for (row, good) in [(1u32, true), (3u32, false)] {
+        let binary: Vec<u8> = []
+        binary.push_u32_le(row)
+        for x in [1.0f64, 2.0, 3.0] { binary.push_u32_le(x.to_f32().to_bits()) }
+        let read = try rows_of(g, binary, 0, 3)
+        if good { assert read.ok() == .Some([0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 0.0, 0.0, 0.0]) } else { assert read.err() == .Some(.Damaged) }
+    }
+}
