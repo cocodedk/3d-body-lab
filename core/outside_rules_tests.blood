@@ -1,0 +1,44 @@
+namespace limb
+
+// The rejection that `combined_tests` proves for a slider, for the two ways a whole set of angles comes in at once: a file and
+// the solver that leads a hand. Each rule here is only for these tests.
+
+/// An editor with one more rule, the last: the left limb of `joint` may point only so far outward while it is level.
+priv fn ruled(joint: str, outward: f64) -> Editor {
+    let e = Editor.new()
+    e.rules.push(PostureRule { id: "test-pair", joint: joint.clone(), condition: .Level { inward: 90.0, outward }, page: 0 })
+    e
+}
+
+test "a file with two movements that are fine alone but not together is refused, and nothing changes" {
+    for (bend, side, free) in [(-85.0f64, 0.0f64, true), (0.0, -10.0, true), (-85.0, -10.0, false)] {
+        let other = dressed()
+        turn(mut other, "wrist-bend.L", bend)
+        turn(mut other, "wrist-side.L", side)
+        let e = ruled("Wrist.L", 90.0)
+        turn(mut e, "neck-turn", 20.0)
+        let before = e.doc.clone()
+        let stop = e.open_pose(try read_glb(other.rigged_glb() ?? []), at(.None, 0.0))
+        if free { assert stop == .Some(.Free) && e.doc.angles == other.doc.angles } else {
+            assert stop == .Some(.Pose { rule: e.rules.len() - 1 }) && e.doc == before
+            // The step before is still the turn of the neck.
+            assert e.undo() && e.doc == Editor.new().doc
+        }
+    }
+}
+
+test "a hand led to a place that needs two movements that are only fine alone is refused, and nothing changes" {
+    // Turned 20 degrees outward, the upper arm counts as level from a lift of 79.35 degrees on.
+    for (lift, side, free) in [(90.0f64, 0.0f64, true), (0.0, -20.0, true), (79.3, -20.0, true), (79.4, -20.0, false)] {
+        let other = Editor.new()
+        for (id, degrees) in [("elbow-bend.L", 30.0f64), ("shoulder-lift.L", lift), ("shoulder-side.L", side)] { turn(mut other, id, degrees) }
+        let e = ruled("Shoulder.L", 15.0)
+        turn(mut e, "elbow-bend.L", 30.0)
+        let before = e.doc.clone()
+        let led = led(mut e, "Wrist.L", place(other, "Wrist.L").at)
+        if free { assert led.stop == .Free && led.short < ARRIVED_METRES } else {
+            assert led.stop == .Pose { rule: e.rules.len() - 1 } && e.doc == before
+            assert e.undo() && e.doc == Editor.new().doc
+        }
+    }
+}
