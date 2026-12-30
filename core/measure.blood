@@ -118,8 +118,14 @@ pub fn bones(kind: u64, shape: [f64]) -> Vec<Bone> {
     all
 }
 
+/// A body with its measurements: its bones, and how much its skin has of each stored change.
+@derive(Eq, Show)
+pub struct Measured { pub bones: Vec<Bone>, pub amounts: Vec<f64> }
+
+pub fn measured(kind: u64, shape: [f64]) -> Measured { Measured { bones: bones(kind, shape), amounts: amounts(shape) } }
+
 /// How much of each stored change these measurements ask for, from none to one.
-pub fn amounts(shape: [f64]) -> Vec<f64> {
+priv fn amounts(shape: [f64]) -> Vec<f64> {
     let placed = placed_measures()
     let all = Vec.filled(CHANGES, 0.0)
     for i in 0..placed.len() {

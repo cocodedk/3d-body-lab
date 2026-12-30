@@ -61,7 +61,7 @@ pub fn Editor.surface(mut e: Editor) -> Option<Vec<Vec3>> {
 pub fn Editor.height(mut e: Editor) -> Option<f64> {
     let kind = e.doc.kind
     let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
-    skin.fit(bones(kind, e.doc.shape), amounts(e.doc.shape))
+    skin.fit(measured(kind, e.doc.shape))
     let around = NOWHERE
     for p in skin.body.points { around = around.with(p.at) }
     e.skins[kind] = .Some(move skin)
@@ -118,9 +118,9 @@ pub fn Editor.clash(mut e: Editor) -> Option<(u64, u64)> {
 }
 
 pub fn Doc.stance(d: Doc, motions: [Motion]) -> Stance {
-    let bones = bones(d.kind, d.shape)
-    let frames = [Frame { at: f.at.plus(v3(0.0, d.lift, 0.0)), turn: f.turn } for f in world_frames(bones, motions, d.angles)]
-    Stance { bones, frames, amounts: amounts(d.shape) }
+    let measured = measured(d.kind, d.shape)
+    let frames = [Frame { at: f.at.plus(v3(0.0, d.lift, 0.0)), turn: f.turn } for f in world_frames(measured.bones, motions, d.angles)]
+    Stance { measured, frames }
 }
 
 /// The project a share of the way from `a` to `b`, for the same body.

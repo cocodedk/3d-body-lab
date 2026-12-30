@@ -17,7 +17,7 @@ pub fn Editor.rigged_glb(mut e: Editor) -> Option<Vec<u8>> {
     let stance = e.doc.stance(e.motions)
     let .Some(skin) = e.skins[e.doc.kind] else { return .None }
     let body = skin.body
-    let bones = stance.bones
+    let bones = stance.measured.bones
     let parts = Parts { bytes: [], slices: [], accessors: [] }
     let rest = [p.at for p in body.points]
     let position = parts.vectors(rest, true)

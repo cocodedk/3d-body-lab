@@ -87,9 +87,10 @@ pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     posed
 }
 
-/// Gives the body the measurements of `bones` and this much of each change. A changed point keeps its place beside the bones it
+/// Gives the body these measurements. A changed point keeps its place beside the bones it
 /// follows while they grow, seen from the body as it was made, so nothing drifts.
-pub fn Body.fit_to(mut body: Body, bones: [Bone], amounts: [f64], made: Body) {
+pub fn Body.fit_to(mut body: Body, measured: Measured, made: Body) {
+    let Measured { bones, amounts } = measured
     body.rest = world_frames(bones, [], [])
     for i in 0..made.points.len() {
         let p = body.points[i]
