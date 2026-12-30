@@ -14,8 +14,11 @@ export interface PoseSeen {
   /** True for a file of this studio: then there is nothing to check about the joints. */
   ours: boolean
   off: { joint: string; degrees: number }[]
+  /** The names of what is in the file besides a pose. */
+  behind: Behind
   problem: GlbProblem | Partial<Record<GlbProblem, { about: string }>> | null
 }
+export interface Behind { materials: string[]; keys: string[]; extensions: string[] }
 /** What is in a project file: the text of the project, the surface of its body and the character it keeps, if any. */
 export interface ProjectFile { text: string; surface: Uint8Array; character: Uint8Array }
 /** How a GLB file differs from the one a project would be written to; every length is in millimetres. */
@@ -30,6 +33,10 @@ export interface Changes {
   at: number
   /** True when it holds other animations than our pose, or one that moves. */
   animated: boolean
+  /** True when its colours or materials are others. */
+  painted: boolean
+  /** Shape keys that ours does not have. */
+  keys: string[]
   shape: ShapeChange
   /** The same in the pose; only said while no joint turns otherwise. */
   posed: ShapeChange

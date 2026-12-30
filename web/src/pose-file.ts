@@ -2,7 +2,7 @@
 import type { KeptCharacter } from './character'
 import { make } from './make'
 import type { Moment, PoseSeen } from './portable'
-import { CHOOSE_CLIP, clipText, LETS_GO, NO_CLIPS, NOTHING_OFF, offText, problemText, SOME_OFF, takenText } from './pose-words'
+import { behindText, CHOOSE_CLIP, clipText, LETS_GO, NO_CLIPS, NOTHING_OFF, offText, problemText, SOME_OFF, takenText } from './pose-words'
 import { jointsOf, pairRows, setPairs } from './pose-joints'
 import { bytesFrom, GIVE_GLB } from './project-file'
 import type { makeReference } from './reference'
@@ -18,6 +18,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
   const number = (name: string) => named<HTMLInputElement>(name)
   const [clips, times, problem, off, note] = [named<HTMLSelectElement>('clip'), dialog.querySelector('fieldset')!, dialog.querySelector('.stop')!, dialog.querySelector('ul')!, dialog.querySelector('.stop + .hint')!]
   const joints = dialog.querySelector('details')!
+  const behind = dialog.querySelector('#behind')!
   const [along, seconds, frame, rate, take] = [number('along'), number('seconds'), number('frame'), number('rate'), named<HTMLButtonElement>('take')]
   const [fingers, keep] = [number('fingers'), number('keep')]
   let file: bigint
@@ -39,6 +40,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     problem.textContent = text || refused || problemText(seen)
     off.replaceChildren(...seen.off.toSorted((a, b) => b.degrees - a.degrees).map(joint => make('li', {}, offText(joint))))
     note.textContent = seen.problem ? '' : [seen.off.length ? SOME_OFF : NOTHING_OFF, editor.kept().length ? LETS_GO : ''].join(' ').trim()
+    behind.textContent = behindText(seen.behind)
     take.disabled = !!seen.problem
   }
   const showFrame = () => { frame.value = String(Number((time * rate.valueAsNumber).toFixed(2))) }
@@ -90,7 +92,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     dialog.close()
   })
 
-  const about = (seen: PoseSeen) => ({ clips: seen.clips, joints: jointsOf(seen), names: seen.names })
+  const about = (seen: PoseSeen) => ({ clips: seen.clips, joints: jointsOf(seen), names: seen.names, stays_behind: seen.behind })
   /** A tool about one moment of a file; the core checks what it asks for before `act`. */
   const tool = (name: string, description: string, act: (at: { sent: bigint; moment: Moment; seen: PoseSeen; bytes: Uint8Array; asked: Record<string, unknown> }) => object | Promise<object>, more: object = {}): Tool => ({
     name,
@@ -115,12 +117,12 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     },
   })
   const tools = [
-    { ...tool('read_pose', 'Reads the pose at a time of one clip of a GLB file, given as base64, and lists the clips and the joints that cannot get there, with the degrees they miss. In joints, give the file\'s name for any joint that was matched wrongly; nothing changes.', ({ seen }) => ({ ok: true, ...about(seen), off: seen.off })), annotations: { readOnlyHint: true } },
-    tool('open_pose', 'Puts the open body in the pose at a time of one clip of a GLB file, given as base64, as one undoable edit, and lists the joints that could not get there. With fingers false they stay as they are; with keep true the project keeps that character under the given name, for export_character.', async ({ sent, moment, seen: { off }, bytes, asked: { keep: kept, name } }) => {
+    { ...tool('read_pose', 'Reads the pose at a time of one clip of a GLB file, given as base64, and lists the clips and the joints that cannot get there, with the degrees they miss, and the materials, shape keys and extensions that stay behind. In joints, give the file\'s name for any joint that was matched wrongly; nothing changes.', ({ seen }) => ({ ok: true, ...about(seen), off: seen.off })), annotations: { readOnlyHint: true } },
+    tool('open_pose', 'Puts the open body in the pose at a time of one clip of a GLB file, given as base64, as one undoable edit, and lists the joints that could not get there and the materials, shape keys and extensions that stay behind. With fingers false they stay as they are; with keep true the project keeps that character under the given name, for export_character.', async ({ sent, moment, seen: { off, behind }, bytes, asked: { keep: kept, name } }) => {
       const text = takenText(session.openPose(sent, moment), moment.fingers)
       if (text) return refuse(text)
       if (kept === true) await character.keep(sent, textIn(name) || NO_NAME, bytes)
-      return { ok: true, off, keeps: character.name() }
+      return { ok: true, off, stays_behind: kept === true ? null : behind, keeps: character.name() }
     }, { keep: { type: 'boolean' }, name: { type: 'string' } }),
   ]
   return { open, tools }

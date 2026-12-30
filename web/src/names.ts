@@ -88,3 +88,7 @@ const MOVES: Record<string, Move> = {
 /** Fingers and toes all curl and spread the same way, so their words are worked out. */
 export const moveOf = (id: string, bothWays: boolean): Move =>
   MOVES[baseOf(id)] ?? (id.includes('-spread') ? { plus: 'Spread' } : { plus: 'Curl', minus: bothWays ? 'Bend back' : undefined })
+
+const MOST_NAMES = 5
+/** The first names of a list, and how many more there are. */
+export const listed = (names: string[]) => names.slice(0, MOST_NAMES).join(', ') + (names.length > MOST_NAMES ? ` and ${names.length - MOST_NAMES} more` : '')
