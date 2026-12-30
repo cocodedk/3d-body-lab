@@ -45,4 +45,28 @@ test "a part that touches slides along and leaves, and goes no deeper" {
     assert followed(tip, plate, near, v3(0.02, 0.0099, 0.0), STILL) == 1.0
     assert followed(tip, plate, near, v3(0.0, 0.0, 0.0), STILL) == 1.0
     assert followed(tip, plate, near, v3(0.0, 0.03, 0.0), STILL) == 0.0
+    // Where a stop leaves it, 0.201 mm away, it may come a little nearer on its way out, as skin that wrinkles does.
+    let stopped = v3(0.0, 0.009799, 0.0)
+    assert followed(tip, plate, stopped, v3(0.02, 0.009803, 0.0), STILL) == 1.0
+    assert followed(tip, plate, stopped, v3(0.0, 0.0105, 0.0), STILL) == 0.0
+}
+
+test "many small pushes do not wear a touch away, and the way out stays open" {
+    let plate = (v3(0.2, 0.0, -0.1), v3(0.4, 0.001, 0.1))
+    let tip = (v3(0.25, -0.012, 0.0), v3(0.252, -0.01, 0.002))
+    let at = v3(0.0, 0.0098, 0.0)
+    for _push in 0..200 {
+        let further = at.plus(v3(0.0, 0.000005, 0.0))
+        at = at.toward(further, followed(tip, plate, at, further, STILL))
+    }
+    // From 0.2 mm down to 0.1 mm at most.
+    assert at.y < 0.009901
+    assert followed(tip, plate, at, STILL, STILL) == 1.0
+}
+
+test "what a whole step would lose too much for is reached in smaller ones" {
+    let plate = (v3(0.2, 0.0, -0.1), v3(0.4, 0.001, 0.1))
+    let tip = (v3(0.25, -0.012, 0.0), v3(0.252, -0.01, 0.002))
+    // Three quarters of a tenth in each quarter of the way.
+    assert followed(tip, plate, v3(0.0, 0.0098, 0.0), v3(0.02, 0.00985, 0.0), STILL) == 1.0
 }

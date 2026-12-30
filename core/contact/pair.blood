@@ -47,18 +47,21 @@ pub fn Pair.travel(p: Pair) -> f64 {
 /// Two that touch may slide along each other, and never come closer than this.
 priv const LEAST_GAP: f64 = 0.00001
 priv const CLOSE_ENOUGH: f64 = 0.000001
+/// The share of their gap that two that touch keep in one step, down to half of what a stop leaves. Skin wrinkles on its way out
+/// too, so without any give a touch would hold a joint fast.
+priv const GIVEN: f64 = 0.9
 /// Enough to slide 20 mm along a surface that is 0.1 mm away.
 priv const MOST_LOOKS: u64 = 400
 
-/// How far the two can go before they are nearer than `keep`, looking no further than `far`. Two that start nearer may go on
-/// while their gap does not shrink, so a touch never locks them.
+/// How far the two can go before they are nearer than `keep`, looking no further than `far`. Two that start about that near may
+/// go on while their gap hardly shrinks, so a touch never locks them.
 pub fn Pair.clear_share(p: Pair, keep: f64, far: f64) -> f64 {
     let gap = p.gap(0.0)
     let travel = p.travel()
     if gap - keep >= travel * far { return far }
     let floor = keep
-    if gap <= keep + CLOSE_ENOUGH {
-        if p.gap(1.0) < gap - TOUCH_METRES { return 0.0 }
+    if gap * GIVEN <= keep {
+        if p.gap(1.0) < lesser(gap - TOUCH_METRES, greater(gap * GIVEN, keep / 2.0)) { return 0.0 }
         floor = lesser(LEAST_GAP, gap / 2.0)
     }
     let share: f64 = 0.0

@@ -262,7 +262,7 @@ Repeat the [transform checks](verification.md#transform-checks) and run the [thr
 |---|---|---|---|
 | ☐ K01 | G07 M08 | Run full-quality traces on the [reference tier](verification.md#hardware-tiers) | Meet interval, latency and maximum gap budgets with collision checks enabled |
 | ☐ K08 | G07 M08 | Repeat the same benchmark on the minimum tier | Report a separate measured result. A fast reference run cannot substitute |
-| ☐ K09 | M10 | Run whole-body [contact tests](verification.md#contact-tests) | Zero penetrating previews, accepted poses, reopened projects or exported surfaces |
+| ☑ K09 | M10 | Run whole-body [contact tests](verification.md#contact-tests) | Zero penetrating previews, accepted poses, reopened projects or exported surfaces |
 | ☐ K10 | G12 M06 M08 | Observe first-time artists using the studio | [Control checks](verification.md#control-checks) pass without coaching |
 | ☑ K02 | G12 | Exercise graphics context loss | Restore without losing committed edits |
 | ☑ K03 | H14 | Run malformed input and recovery suite | No project loss or external fetch |

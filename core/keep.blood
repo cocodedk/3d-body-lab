@@ -44,13 +44,16 @@ pub fn Editor.settle(e: Editor, mut to: Doc, partway: bool) -> u64 {
     missed
 }
 
-/// A limb whose own angles the artist changes is left as asked, so it can miss. Any other is solved.
+/// A limb whose own angles the artist changes is left as asked, so it can miss. So is one whose end stays as
+/// far off its place as it was: bringing it back could push it against something. Any other is solved.
 priv fn Editor.hold_ends(e: Editor, mut to: Doc) -> u64 {
     let missed: u64 = 0
     let bit: u64 = 1
     for i in 0..ENDS.len() {
         if to.kept[i] is .Some(place) {
-            if to.end(e.motions, i).minus(place).length() >= ARRIVED_METRES {
+            let off = to.end(e.motions, i).minus(place)
+            let was = if e.doc.kept[i] is .Some(before) { e.doc.end(e.motions, i).minus(before) } else { v3(0.0, 0.0, 0.0) }
+            if off.length() >= ARRIVED_METRES && off.minus(was).length() >= TOUCH_METRES {
                 if e.lead_of(to, ENDS[i], place) is .Some(l) {
                     if l.motions.all({ m => to.angles[m] == e.doc.angles[m] }) { l.lead_in(mut to) }
                 }

@@ -120,3 +120,24 @@ test "when parts would touch after the release, every end stays kept and nothing
     assert touched && e.doc == before && !e.can_redo()
     assert e.undo() && e.doc.kept[2].is_none() && e.doc.kept[3].is_none() && e.doc.kept[0].is_some()
 }
+
+test "an edit that does not move a kept hand leaves its arm alone, also when the hand is a little off its place" {
+    let e = Editor.new()
+    turn(mut e, "elbow-bend.L", 40.0)
+    assert e.keep("Wrist.L", true) == .Some(.Free)
+    // A drag that stops on its way can leave the hand this far from its place.
+    e.doc.kept[0] = .Some((e.doc.kept[0] ?? STILL).plus(v3(0.0, 0.002, 0.0)))
+    let before = e.doc.clone()
+    turn(mut e, "knee-bend.R", -30.0)
+    let knee = e.movement("knee-bend.R") ?? 0
+    for i in 0..before.angles.len() { assert i == knee || e.doc.angles[i] == before.angles[i] }
+    // Standing on the floor takes the hand and its place along.
+    let arm = e.doc.angles.clone()
+    let lifted = e.doc.clone()
+    lifted.lift += 0.1
+    lifted.kept[0] = .Some((e.doc.kept[0] ?? STILL).plus(v3(0.0, 0.1, 0.0)))
+    assert e.go(move lifted) == .Free && e.doc.lift == 0.1 && e.doc.angles == arm
+    // The torso does move the hand, so the arm brings it back all the way.
+    turn(mut e, "torso-bend", 5.0)
+    assert e.doc.end(e.motions, 0).minus(e.doc.kept[0] ?? STILL).length() < ARRIVED_METRES
+}
