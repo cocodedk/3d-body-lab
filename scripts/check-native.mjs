@@ -3,11 +3,11 @@
 //
 // What Blender should show comes from Blender: the same character, posed there by hand, that never saw the studio.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { CLIP, report } from './lib/arm-reader.mjs'
-import { between, blender, compare, DEGREES, mm, readJson, runCases, throughBlender } from './lib/blender.mjs'
+import { report } from './lib/arm-reader.mjs'
+import { between, blender, compare, compareTip, mm, readJson, runCases, throughBlender } from './lib/blender.mjs'
 import { natives } from './lib/cycles.mjs'
 import { apart } from './lib/nearest.mjs'
-import { openStudio, pose } from './lib/studio.mjs'
+import { openStudio, pose, takeIn } from './lib/studio.mjs'
 
 const OUT = 'build/native'
 /** Where a GLB file says how long its text is, and where that begins. */
@@ -34,18 +34,11 @@ const materialsIn = glb => {
   return JSON.stringify(materials)
 }
 
-/** Takes the pose of the character and keeps it. Says how far off each of its joints will be, as the artist is told. */
-function takeIn(title, editor, glb) {
-  const file = editor.poseFile(glb)
-  const { names, pairs, clips, problem: unmatched } = editor.seePose(file)
+/** Its bones have no names that the studio knows, so it is refused until they are matched by hand. */
+const matchByHand = (title, editor) => file => {
+  const { names, pairs, problem } = editor.seePose(file)
+  report(!!problem, `${title}: refused until matched by hand`)
   for (const joint of MATCHED) editor.pairJoint(file, pairs.findIndex(pair => pair.joint === joint), names.indexOf(renamed(joint)))
-  const moment = { clip: Math.max(0, clips.findIndex(({ name }) => name === CLIP)), seconds: 0, fingers: true }
-  const { off, problem } = editor.seePose(file, moment)
-  const { stop } = editor.openPose(file, moment)
-  const kept = editor.keepCharacter(file, glb, 'Native')
-  editor.closePoseFile(file)
-  report(unmatched && !problem && stop === 'free' && kept, `${title}: refused until matched by hand, then its pose is taken: ${stop}, ${off.length} joints up to ${Math.max(0, ...off.map(({ degrees }) => degrees)).toFixed(2)}° off`)
-  return off
 }
 
 function run({ name, stands, cycles }) {
@@ -58,7 +51,7 @@ function run({ name, stands, cycles }) {
     // A new studio each time, so that the pose can only come from the file.
     const { editor } = openStudio([0])
     editor.chooseRanges(true)
-    const off = takeIn(title, editor, glb)
+    const off = takeIn(title, editor, glb, matchByHand(title, editor))
     if (i > 0) report(!off.length, `${title}: nothing more is off`)
     pose(editor, movements)
     const { file, verdict } = editor.characterGlb(glb)
@@ -68,8 +61,7 @@ function run({ name, stands, cycles }) {
     compare(`${title}, at rest`, back.rest, goal('rest'))
     compare(`${title}, back in Blender, ${verdict}, its own correction off`, back['key off'], goal('key off'))
     const [found, hand] = [back.reopened.joints, wanted.stands.joints]
-    const [bend, asked] = [found, hand].map(joints => between(...TIP.map(bone => joints[bone])))
-    report(Math.abs(bend - asked) <= DEGREES, `${title}: the left index fingertip is bent by ${bend.toFixed(2)}°, by hand ${asked.toFixed(2)}°`)
+    compareTip(title, found, hand, TIP)
     console.log(`      its fingers: up to ${Math.max(...Object.keys(hand).filter(isFinger).map(bone => between(found[bone], hand[bone]))).toFixed(2)}° from where they stand by hand`)
     console.log(`      its own correction, as the file has it: skin up to ${mm(apart(back.reopened.points, wanted.stands.points))} off`)
     blender('blender_onto', `${path}.blend`, `${path}-${i + 1}.in.glb`, `${path}-${i + 1}-onto.json`)

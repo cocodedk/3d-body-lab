@@ -50,6 +50,12 @@ export function compare(title, { joints, points }, { frames, movable, surface },
     `${title}: joints within ${mm(place)}, eyes ${mm(eyes)}, ${degrees.toFixed(4)}°, skin ${mm(skin)}`)
 }
 
+/** Compares how far a fingertip is bent, between the last two joints of the finger. */
+export function compareTip(title, found, wanted, tip) {
+  const [bend, asked] = [found, wanted].map(joints => between(...tip.map(joint => joints[joint])))
+  report(Math.abs(bend - asked) <= DEGREES, `${title}: the left index fingertip is bent by ${bend.toFixed(2)}°, by hand ${asked.toFixed(2)}°`)
+}
+
 /** Runs the case named on the command line, or each of them in a process of its own, all at the same time. */
 export async function runCases(cases, folder, run) {
   mkdirSync(folder, { recursive: true })

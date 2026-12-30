@@ -1,0 +1,28 @@
+/// Takes the pose of a character file that went through Limb Studio back into Bloodshot's own performance rig.
+/// scripts/install-bloodshot.mjs puts it here.
+namespace bloodshot
+
+/// How a character stands: the place and the turn of every joint of the rig, and the turns of its 30 finger joints, as
+/// `perf_skin_encode_capture` takes them for one frame.
+pub struct LimbStand { pub position: Vec<PerfVec3>, pub rotation: Vec<PerfMat3>, pub fingers: Vec<PerfVec3> }
+
+/// The pose that the studio wrote as the clip `LimbPose`. `offsets` are the bones of the character, as `perf_offsets_all` has
+/// them for Kite. Only turns are taken: what the file does not turn stands as it rests, and hips that were lowered
+/// or moved are back in their resting place.
+priv fn limb_stand(file: [u8], offsets: [PerfVec3]) -> LimbStand fails { limb.BadGlb } {
+    let f = limb.read_glb(file)?
+    let clip = f.clips.find_index({ c => c.name == limb.CLIP }) ?? fail limb.BadGlb.NoSuchClip
+    let turns = f.own_turns(.Some(clip), 0.0)
+    let stand = LimbStand { position: offsets.to_vec(), rotation: [limb_turn(f, turns.view_of(), name) for name in PERF_RIG_NAMES], fingers: [pm3_to_rotvec(limb_turn(f, turns.view_of(), name)) for name in PERF_FINGER_NAMES] }
+    for j in PERF_TOPO_ORDER {
+        let above = PERF_PARENTS[j].to_u64()
+        stand.position[j] = pv3_add(stand.position[above], pm3_mul_vec(stand.rotation[above], offsets[j]))
+        stand.rotation[j] = pm3_mul(stand.rotation[above], stand.rotation[j])
+    }
+    stand
+}
+
+priv fn limb_turn(f: limb.PoseFile, turns: [limb.Quat], name: str) -> PerfMat3 {
+    let at = f.nodes.find_index({ n => n.name == name }) ?? return pm3_eye()
+    pm3_from_quat_xyzw([turns[at].x, turns[at].y, turns[at].z, turns[at].w])
+}

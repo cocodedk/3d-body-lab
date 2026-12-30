@@ -5,8 +5,7 @@ namespace limb
 /// faces, and wherever its limbs point at rest. What stands between two of our joints goes into the turn of the lower one.
 /// Without a clip it is the pose the file shows by itself.
 pub fn PoseFile.turns_at(f: PoseFile, bones: [Bone], clip: Option<u64>, seconds: f64) -> Vec<(str, Quat)> {
-    let own = [n.turn for n in f.nodes]
-    if clip is .Some(c) { for track in f.clips[c].tracks { if track.at(seconds) is .Some(turn) { own[track.node] = turn } } }
+    let own = f.own_turns(clip, seconds)
     let partners = f.partners(bones)
     let world: Vec<Quat> = []
     let all: Vec<(str, Quat)> = []
@@ -21,6 +20,13 @@ pub fn PoseFile.turns_at(f: PoseFile, bones: [Bone], clip: Option<u64>, seconds:
         world.push(turn)
     }
     all
+}
+
+/// How each node is turned against the one it hangs from at one moment of a clip, or as the file shows it by itself.
+pub fn PoseFile.own_turns(f: PoseFile, clip: Option<u64>, seconds: f64) -> Vec<Quat> {
+    let own = [n.turn for n in f.nodes]
+    if clip is .Some(c) { for track in f.clips[c].tracks { if track.at(seconds) is .Some(turn) { own[track.node] = turn } } }
+    own
 }
 
 /// For each joint of ours the node it has in the file, and the turn from the directions of that node to those of our joint. None

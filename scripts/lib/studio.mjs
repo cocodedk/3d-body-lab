@@ -1,5 +1,6 @@
 // The studio's core as the page has it, for a check that runs without a browser.
 import { readFileSync } from 'node:fs'
+import { CLIP, report } from './arm-reader.mjs'
 import { openEditor } from '../../web/src/editor.ts'
 import { loadWasm } from '../../web/src/wasm.ts'
 
@@ -47,4 +48,19 @@ export function ready({ extended, shape = {}, start, look }) {
   pose(editor, start)
   if (look) editor.lookAt(look(editor))
   return { ...studio, resting }
+}
+
+/** Takes the pose of a character and keeps it. `match` can say which of its joints is which. Says how far off each joint will
+ * be, as the artist is told. */
+export function takeIn(title, editor, glb, match = () => {}) {
+  const file = editor.poseFile(glb)
+  match(file)
+  // A file that comes back from the other program can hold our clip beside its own.
+  const moment = { clip: Math.max(0, editor.seePose(file).clips.findIndex(({ name }) => name === CLIP)), seconds: 0, fingers: true }
+  const { off, problem } = editor.seePose(file, moment)
+  const { stop } = editor.openPose(file, moment)
+  const kept = editor.keepCharacter(file, glb, 'Character')
+  editor.closePoseFile(file)
+  report(!problem && stop === 'free' && kept, `${title}: its pose is taken: ${stop}, ${off.length} joints up to ${Math.max(0, ...off.map(({ degrees }) => degrees)).toFixed(2)}° off`)
+  return off
 }

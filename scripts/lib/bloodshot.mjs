@@ -25,6 +25,7 @@ export function checkoutOf(path) {
 export function install(checkout) {
   rmSync(`${checkout}/${PACKAGE}`, { recursive: true, force: true })
   cpSync('core', `${checkout}/${PACKAGE}`, { recursive: true, filter: file => !file.endsWith('_tests.blood') })
+  cpSync('adapters/bloodshot/pose_in.blood', `${checkout}/src/character/mesh/limb_pose_in.blood`)
   for (const { file, before, line } of LISTS) {
     const text = readFileSync(`${checkout}/${file}`, 'utf8')
     if (text.includes(line)) continue

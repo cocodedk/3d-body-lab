@@ -107,6 +107,16 @@ The studio's movements, limits, folds and its check that no part passes through 
 
 `scripts/check-bloodshot.mjs <checkout>` takes the seven cases of the Blender check through three trips each; the results are in [the table](verification.md#exchange-evidence). It turns both elbows, a shoulder, a hip, an index tip and both eyes. The expected result comes from the same core, so this shows that nothing is lost on the way, not that the folds are right. No picture was rendered for it.
 
+**A character made in Bloodshot goes out as a GLB file and comes back as a pose.** The studio recognises 13 joints of Kite, Bloodshot's own character, by their names. Pose it and save the character. Bloodshot cannot read that file as it is, so `node scripts/install-bloodshot.mjs <checkout>` also adds `limb_stand`, which gives the places and turns for Bloodshot's own writer:
+
+```blood
+let stand = limb_stand(file, perf_offsets_all().view_of())?
+```
+
+It takes the turns of the clip `LimbPose` only. The shape, weights and colours are Bloodshot's own, and hips that were lowered or moved are back in their resting place. A character with other proportions gives its own bones instead of `perf_offsets_all()`.
+
+`scripts/check-kite.mjs <checkout>` takes it through three trips in four cases and compares it with the same character posed by hand in Bloodshot; the results are in [the table](verification.md#exchange-evidence). Kite stands with its knees bent by 5°, because the studio cannot hold them quite straight. It has no fingers of its own, so the check adds them, through Bloodshot's way in for characters of others. Not every finger comes back as it was: straight thumbs are up to 9.7° off, which the studio says beforehand and [issue 118](https://github.com/cocodedk/bodylab/issues/118) is about.
+
 **Consequences for the body mesh.** One mesh, at most four weights per point, unscaled joints and stable joint names suit both routes. Nothing found here limits its topology.
 
 ## Adapter probes
