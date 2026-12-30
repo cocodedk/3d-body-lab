@@ -1,4 +1,4 @@
-/// Takes the pose of a character file that went through Limb Studio back into Bloodshot's own performance rig.
+/// Takes the pose of a character file that went through 3D Body Lab back into Bloodshot's own performance rig.
 /// scripts/install-bloodshot.mjs puts it here.
 namespace bloodshot
 

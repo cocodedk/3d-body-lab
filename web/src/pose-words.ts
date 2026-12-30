@@ -20,15 +20,15 @@ const PROBLEMS: Record<GlbProblem, (about: string) => string> = {
   TooLarge: () => 'This file is larger than 100 MB. Please export only the character and choose the smaller file.',
   Damaged: () => 'This file is damaged or incomplete. Please export it again.',
   NotAlone: () => 'This file needs other files next to it. Please export as “glTF Binary (.glb)”, which keeps everything in one file.',
-  NeedsMore: extension => `This file uses “${extension}”, which Limb Studio cannot read. Please export it again with compression turned off.`,
+  NeedsMore: extension => `This file uses “${extension}”, which 3D Body Lab cannot read. Please export it again with compression turned off.`,
   NoSkeleton: () => 'This file has no skeleton, so there is no pose to take from it. Please export the character together with its skeleton (called an armature in Blender).',
-  MissingJoint: joint => `No joint of this file has a name that Limb Studio knows for the ${partOf(joint)}. Please choose it under “${JOINTS}”.`,
+  MissingJoint: joint => `No joint of this file has a name that 3D Body Lab knows for the ${partOf(joint)}. Please choose it under “${JOINTS}”.`,
   ChooseClip: () => 'This file has several animations. Please choose one.',
   NoSuchClip: () => 'This file has no animation with that number.',
   BadTime: () => 'The animation has no pose at this time. Please choose a time between 0 and its last key.',
   HasSkeleton: () => 'This file has a skeleton. Please open it to take its pose instead.',
   NoSurface: () => 'There is nothing to see in this file. Please check that your export includes the mesh.',
-  TooMany: () => 'This shape has more than 200,000 triangles, which is more than Limb Studio can check. Please simplify it in the other program and export it again.',
+  TooMany: () => 'This shape has more than 200,000 triangles, which is more than 3D Body Lab can check. Please simplify it in the other program and export it again.',
   Crossing: () => 'Parts of this shape pass through each other, so it is not shown. Please join or separate them in the other program and export it again.',
 }
 
@@ -44,7 +44,7 @@ export const offText = ({ joint, degrees }: PoseSeen['off'][number]) => `${joint
 export function behindText(behind: Behind) {
   const kinds = [['materials', behind.materials], ['shape keys', behind.keys], ['extensions', behind.extensions]] as const
   const there = kinds.filter(([, names]) => names.length).map(([kind, names]) => `${kind} (${listed(names)})`)
-  return there.length ? `Limb Studio takes only the pose. Unless you keep this character with the project, these stay behind: ${there.join(', ')}.` : ''
+  return there.length ? `3D Body Lab takes only the pose. Unless you keep this character with the project, these stay behind: ${there.join(', ')}.` : ''
 }
 
 /** Why the body did not take the pose; empty when it did. */

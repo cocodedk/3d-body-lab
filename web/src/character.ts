@@ -5,6 +5,7 @@ import { characterGone, CHARACTER_NOT_STORED, CHARACTER_UNREAD } from './file-wo
 import type { Moment } from './portable'
 import { openTable, settle, type Store } from './store'
 
+// Named as in store.ts, and kept for the same reason.
 const DATABASE = 'limb-studio-files'
 const STORE = 'files'
 

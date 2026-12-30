@@ -23,7 +23,7 @@ export function makeProjects({ dialog, unsaved, pose, changed, beside, choose }:
   const poseFile = makePoseFile(pose, session, reference, character)
   const [list, name, problem] = [dialog.querySelector('ul')!, dialog.querySelector('input')!, dialog.querySelector<HTMLElement>('.stop')!]
   const nameNow = () => store?.name() ?? FIRST_NAME
-  const showName = () => { document.title = `${nameNow()} · Limb Studio` }
+  const showName = () => { document.title = `${nameNow()} · 3D Body Lab` }
 
   /** Asks before work that could not be saved is left. */
   const mayLeave = async () => (await ask(unsaved)) === LEAVE

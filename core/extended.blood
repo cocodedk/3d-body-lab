@@ -54,7 +54,7 @@ priv const EYE_POSTURE: str = "both eye turns together stay inside an oval"
 /// A range nobody published, chosen for this studio.
 priv fn chosen(id: str, joint: str, order: u64, axis: Vec3, move low: End, move high: End, posture: str, page: str) -> Motion {
     Motion {
-        basis: .Studio, posture: posture.clone(), source: Source { document: "Limb Studio", table: page.clone(), page: NO_PAGE, study: "" }
+        basis: .Studio, posture: posture.clone(), source: Source { document: "3D Body Lab", table: page.clone(), page: NO_PAGE, study: "" }
         ..published(id, joint, order, axis, low, high, HAND_TABLE)
     }
 }

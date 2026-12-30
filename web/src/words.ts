@@ -22,8 +22,8 @@ const RULES: Record<string, string> = {
   'eye-oval': 'The eye cannot turn that far to the side and up or down at once, so it stays where it was.',
   'level-thigh': 'A level thigh cannot swing that far, so it stays where it was.',
 }
-const CHOSEN = 'Limb Studio chose this range. It is not a medical limit.'
-const BADGES: Partial<Record<Motion['basis'], string>> = { Published: 'Not NASA: published table', Studio: 'Not NASA: chosen by Limb Studio' }
+const CHOSEN = '3D Body Lab chose this range. It is not a medical limit.'
+const BADGES: Partial<Record<Motion['basis'], string>> = { Published: 'Not NASA: published table', Studio: 'Not NASA: chosen by 3D Body Lab' }
 export const NEEDS_EXTENDED = 'Locked, because NASA gives no range for this. To use it, choose Extended under Ranges.'
 export const UNVERIFIED = 'Each of these limits is checked on its own. How far they go together is not verified.'
 /** What a joint cannot do yet, and why. */

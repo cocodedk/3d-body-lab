@@ -1,4 +1,4 @@
-# Limb Studio
+# 3D Body Lab
 
 > A browser studio to shape and pose a human character.
 

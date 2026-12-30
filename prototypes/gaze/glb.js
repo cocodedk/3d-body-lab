@@ -36,7 +36,7 @@ globalThis.EyeGLB = (() => {
     }
     const r=Math.fround(.012);
     Object.assign(accessors[0],{min:[-r,-r,-r],max:[r,r,r]});
-    const doc={asset:{version:'2.0',generator:'Limb Studio gaze'},scene:0,scenes:[{nodes:[0,1]}],
+    const doc={asset:{version:'2.0',generator:'3D Body Lab gaze'},scene:0,scenes:[{nodes:[0,1]}],
       nodes:names.map((name,i)=>({name,mesh:0,translation:[Gaze.centers[i],0,0],rotation:Gaze.rotation(eyes[i])})),
       meshes:[{name:'Globe',primitives:[{attributes:{POSITION:0,NORMAL:1,COLOR_0:2},indices:3,material:0}]}],
       materials:[{pbrMetallicRoughness:{metallicFactor:0,roughnessFactor:0.35}}],

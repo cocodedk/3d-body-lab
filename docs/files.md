@@ -37,7 +37,7 @@ Use [Khronos glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html
 
 | Output | Expected result | Known boundary |
 |---|---|---|
-| Project | Full editable state | Open in Limb Studio |
+| Project | Full editable state | Open in 3D Body Lab |
 | Rigged GLB | Current proportions baked into neutral geometry, fitted bind skeleton, editable joints, current pose as a named constant clip | Verify clip sampling in each tool, shape sliders and rules require project data |
 | Posed GLB | Evaluated visible surface, including deformation | Static geometry only |
 | Exchange bundle | ZIP with `body.glb` and `project.limb` | A changed GLB is compared before the project opens |

@@ -9,8 +9,8 @@ One row for every movement an artist will be able to control, with its NASA page
 | Reviewed NASA range, in use | 29 |
 | NASA range that contradicts itself, locked in both choices | 1 |
 | No NASA range, open in Extended from a published table | 70 |
-| No range found, open in Extended with one chosen by Limb Studio | 2 |
-| Eyes, counted apart: open in Extended with ranges chosen by Limb Studio | 4 |
+| No range found, open in Extended with one chosen by 3D Body Lab | 2 |
+| Eyes, counted apart: open in Extended with ranges chosen by 3D Body Lab | 4 |
 
 **Reviewed** means the printed diagram was compared with the control and its direction was tested. **Pending: frame not calibrated** means the numbers are known but the control’s direction and starting pose are not tested yet. Both kinds of pending stay locked in both profiles.
 
@@ -50,9 +50,9 @@ The numbers come from *Principles of Goniometry*, the companion page of a McGraw
 - **Spans.** Where the table prints a span, such as 85–90, the smaller number is used.
 - **Middle finger spread.** The table gives 20–30 away from the middle finger. The middle finger itself may go 20° either way.
 - **Foot roll.** The table says inversion 30 and eversion 20, and does not say whether it means the ankle or the whole foot.
-- **Thumb opposition.** No page that could be opened gives a number. The 45° is a choice of Limb Studio, not a medical limit.
-- **Eyes.** The ends come from [gaze](gaze.md#geometry-and-bounds). They are choices of Limb Studio, not medical limits.
-- **Forearm swing.** With a bent elbow, shoulder-turn swings the forearm left and right. NASA measured it in one pose. In Extended it works in any position of the arm, within the same numbers. That is a choice of Limb Studio, so the page says there that the limits are not verified together. The control also shows at the elbow.
+- **Thumb opposition.** No page that could be opened gives a number. The 45° is a choice of 3D Body Lab, not a medical limit.
+- **Eyes.** The ends come from [gaze](gaze.md#geometry-and-bounds). They are choices of 3D Body Lab, not medical limits.
+- **Forearm swing.** With a bent elbow, shoulder-turn swings the forearm left and right. NASA measured it in one pose. In Extended it works in any position of the arm, within the same numbers. That is a choice of 3D Body Lab, so the page says there that the limits are not verified together. The control also shows at the elbow.
 - **Not read.** Four other pages, among them a study of 390 hands, refused to open for an automated reader. They could replace these numbers later.
 
 ## On the finished bodies
@@ -153,7 +153,7 @@ Pictures of hands, feet and heads at their extremes were looked at on 2026-12-30
 | little-base-spread.L | Little finger, spread | +20 / 0 | — | Extended: published |
 | little-middle-bend.L | Little finger, middle joint | +100 / 0 | — | Extended: published |
 | little-tip-bend.L | Little finger, tip joint | +80 / −20 | — | Extended: published |
-| thumb-base-opposition.L | Thumb, base across the palm | +45 / 0 | — | Extended: chosen by Limb Studio |
+| thumb-base-opposition.L | Thumb, base across the palm | +45 / 0 | — | Extended: chosen by 3D Body Lab |
 | thumb-base-spread.L | Thumb, base spread | +60 / 0 | — | Extended: published |
 | thumb-base-bend.L | Thumb, base bend | +45 / 0 | — | Extended: published |
 | thumb-knuckle-bend.L | Thumb, knuckle | +50 / 0 | — | Extended: published |
@@ -189,7 +189,7 @@ Pictures of hands, feet and heads at their extremes were looked at on 2026-12-30
 | little-base-spread.R | Little finger, spread | +20 / 0 | — | Extended: published |
 | little-middle-bend.R | Little finger, middle joint | +100 / 0 | — | Extended: published |
 | little-tip-bend.R | Little finger, tip joint | +80 / −20 | — | Extended: published |
-| thumb-base-opposition.R | Thumb, base across the palm | +45 / 0 | — | Extended: chosen by Limb Studio |
+| thumb-base-opposition.R | Thumb, base across the palm | +45 / 0 | — | Extended: chosen by 3D Body Lab |
 | thumb-base-spread.R | Thumb, base spread | +60 / 0 | — | Extended: published |
 | thumb-base-bend.R | Thumb, base bend | +45 / 0 | — | Extended: published |
 | thumb-knuckle-bend.R | Thumb, knuckle | +50 / 0 | — | Extended: published |
@@ -208,7 +208,7 @@ Pictures of hands, feet and heads at their extremes were looked at on 2026-12-30
 | toe5-base-bend.R | Little toe, base | +40 / −40 | — | Extended: published |
 | toe5-middle-bend.R | Little toe, middle joint | +35 / 0 | — | Extended: published |
 | toe5-tip-bend.R | Little toe, tip joint | +60 / −30 | — | Extended: published |
-| eye-side.L | Left eye, out / in | +35 / −35 | — | Extended: chosen by Limb Studio |
-| eye-lift.L | Left eye, up / down | +22 / −35 | — | Extended: chosen by Limb Studio |
-| eye-side.R | Right eye, out / in | +35 / −35 | — | Extended: chosen by Limb Studio |
-| eye-lift.R | Right eye, up / down | +22 / −35 | — | Extended: chosen by Limb Studio |
+| eye-side.L | Left eye, out / in | +35 / −35 | — | Extended: chosen by 3D Body Lab |
+| eye-lift.L | Left eye, up / down | +22 / −35 | — | Extended: chosen by 3D Body Lab |
+| eye-side.R | Right eye, out / in | +35 / −35 | — | Extended: chosen by 3D Body Lab |
+| eye-lift.R | Right eye, up / down | +22 / −35 | — | Extended: chosen by 3D Body Lab |
