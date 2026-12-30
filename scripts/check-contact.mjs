@@ -9,7 +9,7 @@ import { readJson, runCases } from './lib/blender.mjs'
 import { crossings } from './lib/crossings.mjs'
 import { drawn } from './lib/damage.mjs'
 import { EDITS, halfFist, nextEdit } from './lib/edits.mjs'
-import { openStudio } from './lib/studio.mjs'
+import { listed, openStudio, ROUNDING_METRES } from './lib/studio.mjs'
 
 const RUNS = 20
 const STEPS = 250
@@ -23,12 +23,7 @@ const SMALL_MOVES = 300
 /** How far the fingers are curled at the start of a run. */
 const FISTS_DEGREES = [60, 70, 80, 90]
 const REFUSED = ['blocked', 'pose', 'locked', 'kept']
-const PLACE = 3
-/** The page gets the points as 32-bit numbers, which takes them up to 0.0001 mm from where the core has them, and the plane of a
- * small triangle a few times as far. */
-const ROUNDING_METRES = 0.000001
 
-const listed = numbers => Array.from({ length: numbers.length / PLACE }, (_, i) => [...numbers.subarray(i * PLACE, (i + 1) * PLACE)])
 const resultOf = name => `${OUT}/${name}.json`
 
 /** The project a share of the way between two: the core goes straight from one to the other. */

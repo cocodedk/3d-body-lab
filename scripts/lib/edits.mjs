@@ -1,6 +1,7 @@
 // Every edit the studio offers, made by lot. Each takes what an artist would choose from `draw` and answers what the core said.
 import { ENDS } from '../../web/src/editor.ts'
 import { pick } from './damage.mjs'
+import { dragged } from './studio.mjs'
 
 const JITTER_METRES = 0.06
 const GAZE_METRES = 0.4
@@ -44,12 +45,7 @@ function reshape(draw, editor) {
   return set(editor.reshape, i, editor.values().shape[i], within(draw, control.low, control.high), draw() < LINKED, control.low, control.high)
 }
 
-const drag = make => (draw, editor) => {
-  editor.begin()
-  const answer = make(draw, editor)
-  editor.commit()
-  return { ...answer, dragged: true }
-}
+const drag = make => (draw, editor) => ({ ...dragged(editor, () => make(draw, editor)), dragged: true })
 
 /** Those that make a pose come up most, then those that change the values. */
 const POSING = {

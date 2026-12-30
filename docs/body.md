@@ -155,7 +155,7 @@ Skin that only follows its bones passes through itself on the inside of a deep b
 
 While an arm goes forward, the skin between it and the chest does not take the straight way between its bones. Each point turns about the shoulder by its own share of the arm's turn, so none overtakes the next, and the arm reaches 145° in all five bodies. The more the arm goes to the side, the more the crease takes over.
 
-The hips have no crease. There each point goes around the hip joint on a circle of its own: the skin of the thigh takes the whole swing, the trunk none, and in between the share changes so slowly that no point overtakes the next. Between the legs the skin stays with the pelvis at the middle.
+The hips have no crease. There each point goes around the hip joint on a circle of its own: the skin of the thigh takes the whole swing, the trunk none, and in between the share changes so slowly that no point overtakes the next. Between the legs the skin stays with the pelvis at the middle, both when a thigh is lifted and when it turns about its own length.
 
 These places still fold early. The movement stops there:
 

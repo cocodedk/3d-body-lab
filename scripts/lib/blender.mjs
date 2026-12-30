@@ -13,8 +13,9 @@ export const DEGREES = 0.5
 const FOLD_METRES = 0.35
 const PLACE = 3
 
+export const turnOf = frame => new Quaternion(...frame.slice(PLACE))
 /** The degrees between the turns of two joints. */
-export const between = (one, other) => new Quaternion(...one.slice(PLACE)).angleTo(new Quaternion(...other.slice(PLACE))) * 180 / Math.PI
+export const between = (one, other) => turnOf(one).angleTo(turnOf(other)) * 180 / Math.PI
 export const mm = metres => `${(metres * 1000).toFixed(4)} mm`
 
 /** Runs one of the probes in Blender. */

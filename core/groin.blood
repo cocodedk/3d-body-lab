@@ -9,7 +9,7 @@ namespace limb
 pub struct Groin { pub hip: u64, pub pelvis: u64, of_hips: Vec<bool>, at: Vec3, thigh: f64, crotch: f64, pub points: Vec<GroinPoint> }
 
 /// A point on one side of the pelvis or on its thigh: how much of it follows the pelvis and the hips together, and how much
-/// of that the thigh of its side.
+/// of that the thigh of its side takes along when it turns about its own length.
 @derive(Copy, Eq, Show)
 pub struct GroinPoint { pub point: u64, pub whole: f64, pub leg: f64 }
 
@@ -47,14 +47,25 @@ pub fn groins(bones: [Bone], rest: [Frame], points: [SkinPoint]) -> Vec<Groin> {
     for hip in hips {
         let at = rest[hip].at
         let own = [b == hip for b in 0..bones.len()]
+        let thigh = middle_child(bones, hip).length()
         let near: Vec<GroinPoint> = []
         for i in 0..points.len() {
             let whole = share_of(points[i], of_hips)
-            if whole > 0.0 && (points[i].at.x >= 0.0) == (at.x > 0.0) { near.push(GroinPoint { point: i, whole, leg: share_of(points[i], own) / whole }) }
+            if whole > 0.0 && (points[i].at.x >= 0.0) == (at.x > 0.0) {
+                let leg = share_of(points[i], own) / whole * from_middle(points[i].at, at, crotch, thigh, 0.0)
+                near.push(GroinPoint { point: i, whole, leg })
+            }
         }
-        all.push(Groin { hip, pelvis, of_hips: of_hips.clone(), at, thigh: middle_child(bones, hip).length(), crotch, points: near })
+        all.push(Groin { hip, pelvis, of_hips: of_hips.clone(), at, thigh, crotch, points: near })
     }
     all
+}
+
+/// Between the legs the skin stays with the pelvis at the middle, and goes with the thigh further out or further down. The
+/// more the thigh swings, the further down that is.
+priv fn from_middle(p: Vec3, hip: Vec3, crotch: f64, thigh: f64, swing: f64) -> f64 {
+    let lag = LAG * thigh * greater(swing, LEAST_LAG_SWING)
+    clamp01(p.x / hip.x + greater(0.0, crotch - p.y) / lag)
 }
 
 pub fn Groin.thigh_turn(g: Groin, pose: [Frame]) -> ThighTurn {
@@ -84,10 +95,7 @@ pub fn Groin.turned(g: Groin, t: ThighTurn, leg: f64, p: Vec3) -> (Vec3, f64, bo
     let angle = std.f64.atan2(ahead, down)
     let pressed = 1.0 - smoothstep(radius, g.thigh * PRESSED, g.thigh * FREE)
     let half = if angle < 0.0 { HALF_WIDTH } else { greater(HALF_WIDTH, t.swing / 2.0 * SPARE * pressed) }
-    // Between the legs the skin stays with the pelvis at the middle, and goes with the thigh further out or down.
-    let lag = LAG * g.thigh * greater(t.swing, LEAST_LAG_SWING)
-    let from_middle = clamp01(p.x / g.at.x + greater(0.0, g.crotch - p.y) / lag)
-    let share = lesser(from_middle, clamp01((QUARTER_TURN + half - angle.abs()) / (2.0 * half)))
+    let share = lesser(from_middle(p, g.at, g.crotch, g.thigh, t.swing), clamp01((QUARTER_TURN + half - angle.abs()) / (2.0 * half)))
     let to = angle + t.swing * share
     let folded = angle > 0.0 && ((QUARTER_TURN - angle).abs() - half) * radius < BESIDE_FOLD_METRES
     (g.at.plus(DOWN.times(radius * std.f64.cos(to))).plus(inward.times(radius * std.f64.sin(to))).plus(t.axis.times(along)), share, folded)
