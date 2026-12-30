@@ -63,12 +63,12 @@ for(const file of process.argv.slice(2))test(file.split('/').pop(),()=>{
   checkEyes(EyeGLB.decode(readFileSync(file)),expected);
 });
 
-test('reject unsupported roll, scale and swapped identities without changing input',()=>{
+test('reject unsupported roll, scale, missing and swapped identities without changing input',()=>{
   const bytes=EyeGLB.encode(fixture);
   const json=JSON.parse(new TextDecoder().decode(bytes.slice(20,20+new DataView(bytes.buffer).getUint32(12,true))));
   function modify(change) {
     const doc=structuredClone(json);
-    change(doc.nodes);
+    change(doc.nodes,doc);
     const data=new TextEncoder().encode(JSON.stringify(doc));
     const padded=(data.length+3)&~3;
     const bin=bytes.slice(20+new DataView(bytes.buffer).getUint32(12,true));
@@ -81,6 +81,7 @@ test('reject unsupported roll, scale and swapped identities without changing inp
   assert.throws(()=>EyeGLB.decode(modify(n=>n[0].rotation=[0,0,.6,.8])));
   assert.throws(()=>EyeGLB.decode(modify(n=>n[0].scale=[1,1,1.1])));
   assert.throws(()=>EyeGLB.decode(modify(n=>n[1].name='Eye.L')));
+  assert.throws(()=>EyeGLB.decode(modify((n,doc)=>{n.pop();doc.scenes[0].nodes.pop()})),/two-eye/);
   assert.throws(()=>EyeGLB.decode(modify(n=>n[0].rotation=Gaze.rotation([40,0]))));
   checkEyes(EyeGLB.decode(modify(n=>n.reverse())),fixture);
   checkEyes(EyeGLB.decode(bytes),fixture);

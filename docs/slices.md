@@ -177,7 +177,7 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ M07 | M05 | Solve shared gaze from both pivots | Near, far and off-centre rays meet the same point or stop together |
 | ☑ M08 | M07 | Drag a 3D point and expose keyboard depth | Depth then drag works without a missed gesture. Camera movement never steers gaze |
 | ☑ M09 | M06 M08 G01 | Persist gaze through native saves and history | Reopen all modes and validate a shaped head without eye drift |
-| ☐ M10 | M09 H14 | Preserve paired local rotations across the adapter boundary | Nonidentity head fixture passes. Reject a missing, rolled or displaced eye in the rigid format |
+| ☑ M10 | M09 H14 | Preserve paired local rotations across the adapter boundary | Nonidentity head fixture passes. Reject a missing, rolled or displaced eye in the rigid format |
 
 ## G Durable projects
 

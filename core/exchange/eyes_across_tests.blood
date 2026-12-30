@@ -1,0 +1,47 @@
+namespace limb
+
+/// The pose of `e` arrives in `other` through a file, with both lines of sight as they were in the world.
+priv fn crosses(mut e: Editor, mut other: Editor) {
+    assert other.open_pose(try read_glb(e.rigged_glb() ?? []), at(.None, 0.0)) == .Some(.Free)
+    for i in 0..e.motions.len() { assert (other.doc.angles[i] - e.doc.angles[i]).abs() < 0.01 }
+    for side in SIDES { assert near(looking(other, side), looking(e, side)) }
+}
+
+test "eyes that look different ways under a turned head cross a file one by one, and the head stays" {
+    let (e, other) = (extended(), extended())
+    e.wear(NEUTRAL, block_and_plate())
+    for (id, degrees) in [("torso-turn", 20.0f64), ("neck-turn", 40.0), ("neck-side", 10.0)] { turn(mut e, id, degrees) }
+    // Off centre before the turned head.
+    let point = before_eyes(e, 0.0, 0.0, 0.0).plus(place(e, "Head").turn.turn(v3(0.07, 0.03, 0.35)))
+    assert e.look_at(point) == .Some(.Free) && both_see(e, point)
+    crosses(mut e, mut other)
+    assert both_see(other, point)
+    // The three gaze edits of docs/verification.md.
+    for (side, out, up) in [(".L", 12.0f64, 0.0f64), (".R", 8.0, 4.0)] {
+        assert e.join_eyes(false, side) == .Free
+        turn(mut e, "eye-side$side", out)
+        turn(mut e, "eye-lift$side", up)
+        crosses(mut e, mut other)
+    }
+    assert e.look_ahead() == .Free
+    crosses(mut e, mut other)
+}
+
+/// What an artist reads about the pose in a file: only the left eye is not where the file has it, by so many degrees.
+priv fn names_left_eye(e: Editor, move file: PoseFile, degrees: f64) -> bool {
+    let off = e.see_pose(.Ok(file), at(.None, 0.0)).off
+    off.len() == 1 && off[0].joint == "Eye.L" && (off[0].degrees - degrees).abs() < 0.01
+}
+
+test "an eye that a file rolls, or that is locked, is named with what is missing" {
+    let e = extended()
+    e.wear(NEUTRAL, block_and_plate())
+    let rolled = read_glb(e.rigged_glb() ?? [])?
+    rolled.clips = []
+    rolled.nodes[node_called(rolled, "Eye.L")].turn = Quat.about(v3(0.0, 0.0, 1.0), 5.0) ?? NO_TURN
+    assert names_left_eye(e, move rolled, 5.0)
+    assert e.join_eyes(false, ".L") == .Free
+    turn(mut e, "eye-side.L", 12.0)
+    let locked = read_glb(e.rigged_glb() ?? [])?
+    assert names_left_eye(Editor.new(), move locked, 12.0)
+}
