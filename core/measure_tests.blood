@@ -84,7 +84,7 @@ test "a hand, a foot and the head grow evenly from where they hang" {
 
 // Every bone gets one point, 10 cm to the left and in front of it.
 test "a girth moves the skin around its bones and no joint" {
-    let cases: [(str, str); 4] = [("chest-girth", "Chest"), ("waist-girth", "Spine"), ("hip-girth", "Pelvis"), ("muscle", "Knee.R")]
+    let cases: [(str, str); 3] = [("chest-girth", "Chest"), ("waist-girth", "Spine"), ("hip-girth", "Pelvis")]
     for (id, bone) in cases {
         let bones = template(NEUTRAL)
         let rest = world_frames(bones, [], [])

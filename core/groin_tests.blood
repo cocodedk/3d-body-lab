@@ -19,7 +19,7 @@ priv fn with_groins(points: Vec<SkinPoint>) -> Body {
     let bones = template(NEUTRAL)
     let rest = world_frames(bones, [], [])
     let hips = groins(bones, rest, points)
-    Body { points: points.clone(), corners: [], parts: [], rest, creases: [], groins: hips, shoulders: [] }
+    Body { points: points.clone(), corners: [], parts: [], changes: [], rest, creases: [], groins: hips, shoulders: [] }
 }
 
 test "skin in front of a lifted thigh keeps its order and its distance to the hip" {

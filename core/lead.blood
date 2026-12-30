@@ -45,7 +45,7 @@ pub fn Editor.lead_of(e: Editor, d: Doc, end: str, target: Vec3) -> Option<Lead>
     for side in SIDES {
         for (last, middle, first, bend) in LEADS {
             if "$last$side" != end { continue }
-            let Stance { bones, frames } = d.stance(e.motions)
+            let Stance { bones, frames, .. } = d.stance(e.motions)
             let root = bone_number(bones, "$first$side") ?? return .None
             let parent = frames[bones[root].parent ?? return .None]
             let limb = if first == "Hip" { "hip" } else { "shoulder" }

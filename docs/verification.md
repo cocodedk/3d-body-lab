@@ -8,7 +8,7 @@ The results are in the [release decision](release.md) and the [evidence](evidenc
 |---|---|---|
 | Neutral | 1.80 m test body, metre bar, left hand red, right foot blue, forward marker | Unit, axis, handedness or scale errors |
 | Bent | Right elbow 73°, left knee −60°, left wrist radial 12°, right forearm pronated 20° | Swapped sides, doubled twists and pose loss |
-| Shaped | Bent with left forearm length, pelvis span and both foot scales halfway from default to approved maximum | Stale bind matrices and accidental symmetry |
+| Shaped | Bent with left forearm length, pelvis span, both foot scales and muscle halfway from default to approved maximum, and body mass halfway to its minimum | Stale bind matrices and accidental symmetry |
 | Digits | In Extended, bend the left index distal joint and right great toe tip joint to half their reviewed or labelled supplemental flexion, leave opposite digits neutral | Missing distal bones and silently discarded weights |
 | Boundary | One reviewed axis at a time at neutral, min, max and adjacent requests | Incorrect signs, bypasses and clamp drift |
 | Stress | Reachable and unreachable targets, straight limbs, pinned feet and extreme shapes | Solver flips, instability, clipping and dropped frames |

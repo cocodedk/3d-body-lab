@@ -93,7 +93,7 @@ priv fn crease(bones: [Bone], rest: [Frame], points: [SkinPoint], joint: u64) ->
     Crease { joint, parent, along, reach, squeezed }
 }
 
-priv fn Bone.in_trunk(b: Bone) -> bool { TRUNK.any({ name => name == b.joint }) }
+pub fn Bone.in_trunk(b: Bone) -> bool { TRUNK.any({ name => name == b.joint }) }
 
 /// True for a helper bone of a limb, which carries part of its skin.
 priv fn Bone.helps(b: Bone, limb: u64) -> bool { b.turns != ALL_TURNS && b.parent == .Some(limb) }

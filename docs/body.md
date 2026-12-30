@@ -89,13 +89,14 @@ Some choices are ours:
 
 ## Measurements
 
-An artist can change fifteen measurements. `core/measure.blood` lists them, and they all work the same way.
+An artist can change sixteen measurements. `core/measure.blood` lists them.
 
-- **A bone grows.** Each measurement multiplies some bones along one of their axes in neutral. The joints that hang from a bone move with it, and the skin follows by the shares it already has.
+- **A bone grows.** Each measurement but body mass and muscle multiplies some bones along one of their axes in neutral. The joints that hang from a bone move with it, and the skin follows by the shares it already has.
 - **Always from the start.** Every change starts from the untouched body, so a hundred changes and back give the very same points.
 - **Size comes last.** It multiplies every bone once, around a pelvis that stays where it is. A length on the page is the real one, with the size counted in.
 - **Height is worked out**, from the crown to the lower sole in neutral. It is not a control.
-- **Girths** and muscle multiply only the skin around their bones. No joint moves.
+- **Girths** multiply only the skin around their bones. No joint moves.
+- **Body mass** and muscle move the skin toward a shape that is stored for the body: thin or heavy, slack or strong. At 80 and at 120 percent it is there in full. No joint moves, and the percent is a scale, not a weight.
 - **Link sides** gives both sides the same change. A difference between them stays, and both stop where one has to. Bending works the same way, except for the eyes.
 - **Place on floor** moves the whole character until its lower sole is at height zero. Nothing else does that, so longer legs sink into the floor until the artist asks.
 
@@ -112,16 +113,28 @@ A change of a measurement goes through [the same contact check](contact.md#how-t
 | Hand size, foot size | percent, 100 | 80 to 120 | Fingers or toes with their roots, on one side |
 | Head size | percent, 100 | 85 to 115 | Head and eyes |
 | Chest, waist, hips | percent, 100 | 80 to 120 | Skin of the chest, the waist or the pelvis |
-| Arm and leg muscle | percent, 100 | 80 to 120 | Skin of the arms and legs, not the wrists |
+| Body mass | percent, 100 | 80 to 120 | The skin, toward the thin or the heavy shape |
+| Muscle | percent, 100 | 80 to 120 | The skin, toward the slack or the strong shape |
 
 The starts are those of the neutral body. Each other body starts from its own. The ranges are artistic, not medical.
 
-On 2026-12-29 every measurement was tried at both ends in all five bodies, with the arms and the legs held apart. No skin crossed. Then 200 random mixes of the ends were tried in each body. Between 15 and 45 of the 200 pressed skin together, and the contact check refuses those with the names of the two parts:
+On 2026-12-29 the other measurements were tried at both ends in all five bodies, with the arms and the legs held apart, and no skin crossed. Mixes of the ends can press skin together. The contact check refuses those with the names of the two parts:
 
-- narrow hips with strong legs: the thighs meet
+- narrow hips: the thighs meet, in the man at 93 percent already
 - a short torso with narrow shoulders, a small chest and a wide waist, in the neutral body
 - a long forearm with a small hand, in the boy
 - a large head on a long, wide torso, in the girl; her chin comes too near her throat at 111 percent even on her own torso
+
+### Body mass and muscle
+
+The shapes are the ones MakeHuman has for least and most weight and for least and most muscle, one set for each of the four other bodies. The neutral body has the average of the woman's and the man's. `npm run body` puts them on our joints in the same way as the body itself, and stores how far each point goes, in hundredths of a millimetre.
+
+- **Evened out.** Each point shares its way with its neighbours four times. Without that the armpits and the neck of a strong body fold. Where skin would still cross at an end, such as a hanging hand in a wide hip, it is pushed apart.
+- **How much it is.** The farthest point goes 45 mm, in the slack man. In the heavy shape a body fills 6 to 12 percent more room, in the thin one 4 to 14 percent less.
+- **Less muscle is not thinner.** MakeHuman's slack body is soft and untrained and fills 8 to 11 percent more room, and a strong one fills 2 to 8 percent less, apart from the boy's, which fills 5 percent more. The page says so under the controls.
+- **Muscle in older projects.** Muscle used to thicken only the arms and the legs. It keeps its name and its numbers, so an older project opens. When it was changed there, the body looks different now.
+
+On 2026-12-30 both were dragged to both ends in all five bodies: with hanging arms, with the arms aside, with bent elbows, and seated. All ends were reached but three, all in the woman: seated, her skin meets at the hip at 94 percent of body mass and at 112 percent of muscle, and with hanging arms muscle stops at 81 percent. Together, both reach their ends once the arms and the legs are a little apart; only in the heavy and slack man muscle stops at 81 percent. With hanging arms the hands touch the hips of a body that is heavy and slack: muscle then stops at 100 percent in the woman and the girl and at 89 in the neutral body. The heavy girl gets no stronger than 107 percent. Of 200 random mixes of the ends of all measurements between 43 and 85 are refused, and between 1 and 24 of those only because of body mass or muscle.
 
 ## The other bodies
 
@@ -177,6 +190,8 @@ On 2026-12-29 pictures of deep bends of the shoulder, elbow, hip and knee were r
 - both eyes at least 0.3 mm clear of the lids and sockets
 
 Where the fit pressed skin through skin, such as a small toe into the next one, the points were pushed apart again. Where it left the skin folded back on itself by more than 120°, the points along the fold were smoothed: such a fold crosses as soon as a joint nearby moves.
+
+The audit also looks at each body in its thin, heavy, slack and strong shape at the full end. There it lets up to six such folds pass, because smoothing them away does not come to an end.
 
 Shapes and corrections are stored by point number, so the order of the points and triangles is frozen. [body-order.json](../assets/body-order.json) holds its SHA-256 for each body, and the build refuses another order. The neutral body, the woman and the man share one order, and so do the girl and the boy, whose suits are cut on the same mesh.
 

@@ -11,7 +11,7 @@ import { drawn } from './lib/damage.mjs'
 import { EDITS, halfFist, nextEdit } from './lib/edits.mjs'
 import { listed, openStudio, ROUNDING_METRES } from './lib/studio.mjs'
 
-const RUNS = 20
+const RUNS = 24
 const STEPS = 250
 const OUT = 'build/contact'
 /** The places on the way of a drag that are looked at. */

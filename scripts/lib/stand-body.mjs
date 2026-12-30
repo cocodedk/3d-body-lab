@@ -23,5 +23,5 @@ export function placed(mesh) {
   const joints = Object.fromEntries(Object.entries(markers).map(([ours, theirs]) => [ours, metres(mesh.middle(theirs))]))
   const hips = mesh.points.map(metres).filter(({ x, y }) => Math.abs(y - joints['Hip.L'].y) < HIP_BAND_METRES && x < HIP_REACH_METRES)
   joints.hipWidth = Math.max(...hips.map(({ x }) => x))
-  return { at: i => metres(mesh.points[i]), joints, crown: (max.y - min.y) * metresPerUnit }
+  return { metres, joints, crown: (max.y - min.y) * metresPerUnit }
 }

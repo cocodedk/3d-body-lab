@@ -100,5 +100,177 @@
         "sha256": "401b9b0349c88dc7aacb81e71f67daf747fecde0f7fd7f3f6e10fb2ce5586d1e"
       }
     ]
+  },
+  "changes": {
+    "neutral": {
+      "thin": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-averagemuscle-minweight.target",
+          "git_blob": "7b4dfc290b1228f48f00e7b121ffe8932a7bbb75",
+          "sha256": "e53a4afc87ac2703460a59e8290b1111478aeee5c02ece6735328c1f8c62eb63"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-averagemuscle-minweight.target",
+          "git_blob": "0a53c15a2d6cf23120c786d95b36d7a618c61acf",
+          "sha256": "fac0d53b7051f4d1f06230d0b419e916eb5bae5ce67c031a9998fdde05229755"
+        }
+      ],
+      "heavy": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-averagemuscle-maxweight.target",
+          "git_blob": "e0b442f75e36ad0980cd7ccda41b6b8d67b9f200",
+          "sha256": "3648e7f9b34d947726161b563b90ba92b29860bac4c4f82aea3cec37bad2bb4e"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-averagemuscle-maxweight.target",
+          "git_blob": "15d495149eec197fed9ab8dda745cdfd4878ab2b",
+          "sha256": "3e77ff5a07a9b870db5226507e1cf8a295f0e09c109fb72142770f5f50427b5e"
+        }
+      ],
+      "slack": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-minmuscle-averageweight.target",
+          "git_blob": "8d3c861b41dda1167fac41eae3dd6458cc28e8c8",
+          "sha256": "ab588aadac1ce474969f38b3dbc08c2dc081e861a223f70250e5cae135d054a3"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-minmuscle-averageweight.target",
+          "git_blob": "2b585bb27c88a0ef63972f0b2d480d61850c5889",
+          "sha256": "aa2bd57c3d82cbcbaee3f35e75c7d03952bbb9624003d7ee6f1aa50e04bfa5ba"
+        }
+      ],
+      "strong": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-maxmuscle-averageweight.target",
+          "git_blob": "91ca14d335389e4e4a964132fc6580ada688cb64",
+          "sha256": "2e56b09b44a8497b927585447fdaac5ea7293521d1f3a3df1059495873c53f4e"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-maxmuscle-averageweight.target",
+          "git_blob": "b7c039c7f463fe1f1721b9ab269c7248d9c4f2f7",
+          "sha256": "c171ff9cc95e96273beb3e3b1969a01988c2d4982ebc6fe04bf81cf72ee3b295"
+        }
+      ]
+    },
+    "woman": {
+      "thin": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-averagemuscle-minweight.target",
+          "git_blob": "7b4dfc290b1228f48f00e7b121ffe8932a7bbb75",
+          "sha256": "e53a4afc87ac2703460a59e8290b1111478aeee5c02ece6735328c1f8c62eb63"
+        }
+      ],
+      "heavy": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-averagemuscle-maxweight.target",
+          "git_blob": "e0b442f75e36ad0980cd7ccda41b6b8d67b9f200",
+          "sha256": "3648e7f9b34d947726161b563b90ba92b29860bac4c4f82aea3cec37bad2bb4e"
+        }
+      ],
+      "slack": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-minmuscle-averageweight.target",
+          "git_blob": "8d3c861b41dda1167fac41eae3dd6458cc28e8c8",
+          "sha256": "ab588aadac1ce474969f38b3dbc08c2dc081e861a223f70250e5cae135d054a3"
+        }
+      ],
+      "strong": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-young-maxmuscle-averageweight.target",
+          "git_blob": "91ca14d335389e4e4a964132fc6580ada688cb64",
+          "sha256": "2e56b09b44a8497b927585447fdaac5ea7293521d1f3a3df1059495873c53f4e"
+        }
+      ]
+    },
+    "man": {
+      "thin": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-averagemuscle-minweight.target",
+          "git_blob": "0a53c15a2d6cf23120c786d95b36d7a618c61acf",
+          "sha256": "fac0d53b7051f4d1f06230d0b419e916eb5bae5ce67c031a9998fdde05229755"
+        }
+      ],
+      "heavy": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-averagemuscle-maxweight.target",
+          "git_blob": "15d495149eec197fed9ab8dda745cdfd4878ab2b",
+          "sha256": "3e77ff5a07a9b870db5226507e1cf8a295f0e09c109fb72142770f5f50427b5e"
+        }
+      ],
+      "slack": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-minmuscle-averageweight.target",
+          "git_blob": "2b585bb27c88a0ef63972f0b2d480d61850c5889",
+          "sha256": "aa2bd57c3d82cbcbaee3f35e75c7d03952bbb9624003d7ee6f1aa50e04bfa5ba"
+        }
+      ],
+      "strong": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-young-maxmuscle-averageweight.target",
+          "git_blob": "b7c039c7f463fe1f1721b9ab269c7248d9c4f2f7",
+          "sha256": "c171ff9cc95e96273beb3e3b1969a01988c2d4982ebc6fe04bf81cf72ee3b295"
+        }
+      ]
+    },
+    "girl": {
+      "thin": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-child-averagemuscle-minweight.target",
+          "git_blob": "a0647aec2035238b8531acfea7cb37ca357a7063",
+          "sha256": "a48d2f7589706e61f5776f115bfe30ce2e12dd1d4cdd5680f288b0e5d6ee69b6"
+        }
+      ],
+      "heavy": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-child-averagemuscle-maxweight.target",
+          "git_blob": "33ae258c1aef5b7ec94fec397ad4b17a08bda61f",
+          "sha256": "311017f8768f42de2f4fa9142381de527a3a3e8bef09190f97e5cd17f5ec4c2a"
+        }
+      ],
+      "slack": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-child-minmuscle-averageweight.target",
+          "git_blob": "21ed0b29b5a0efe20053bfb949aa95275f5c645f",
+          "sha256": "5d2f9ef31873c6f8bd7b639206b4d78ce24919dda341b97ff62adce5ea65a197"
+        }
+      ],
+      "strong": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-female-child-maxmuscle-averageweight.target",
+          "git_blob": "43073eec531045221796f2c535ec596fd1a9f0fa",
+          "sha256": "1888abdf3939a332921db2dfb2af29b29cf56fb1ed89245ffb8575ef78aa9f7c"
+        }
+      ]
+    },
+    "boy": {
+      "thin": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-child-averagemuscle-minweight.target",
+          "git_blob": "4a0725ea4ec5d71602cb38c2458bd0f2684ad6b8",
+          "sha256": "03a9c12855ea7bea9b07191f1d02b6f1e887f118864854e61b8c14bcc110db3c"
+        }
+      ],
+      "heavy": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-child-averagemuscle-maxweight.target",
+          "git_blob": "809fb1f1959f54518664b6a7cb03752a327fece0",
+          "sha256": "7efd862be258e5a00b4cbeb896302bd33a58ad2c33209a4ff5f432cc0453dc2c"
+        }
+      ],
+      "slack": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-child-minmuscle-averageweight.target",
+          "git_blob": "e0275818b02191b0835232a4825275703e071610",
+          "sha256": "9ae65451e36ad2f282b6298acae1af45ec395cf6acdeca70814e0e607bdfd5d5"
+        }
+      ],
+      "strong": [
+        {
+          "url": "https://raw.githubusercontent.com/makehumancommunity/makehuman/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data/targets/macrodetails/universal-male-child-maxmuscle-averageweight.target",
+          "git_blob": "7101cfa84878c103b699e41756fec8c45db93bf9",
+          "sha256": "ed10d8c628f73a4f494aaf2238601d0ced89866de6250188232e897c0f4b1e83"
+        }
+      ]
+    }
   }
 }

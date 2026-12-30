@@ -21,7 +21,7 @@ const both = (one, other) => ({ movements: { ...one.movements, ...other.movement
 
 const BENT = { 'elbow-bend.R': 73, 'knee-bend.L': -60, 'wrist-side.L': 12, 'forearm-turn.R': 20 }
 /** Halfway from the usual measurement to the largest. */
-const SHAPED = { 'forearm-length.L': 0.33, 'hip-width': 0.198, 'foot-size.L': 1.1, 'foot-size.R': 1.1 }
+const SHAPED = { 'forearm-length.L': 0.33, 'hip-width': 0.198, 'foot-size.L': 1.1, 'foot-size.R': 1.1, 'body-mass': 0.9, muscle: 1.1 }
 
 /** 7 cm to the left, 3 cm up and 35 cm ahead of the middle between the eyes, as the head is turned. */
 function offCentre(editor) {

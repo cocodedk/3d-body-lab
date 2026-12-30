@@ -23,5 +23,5 @@ priv fn middle(t: Triangle) -> Vec3 { t.a.plus(t.b).plus(t.c).times(1.0 / 3.0) }
 /// For the check of the body, `Skin.crossing`, on a shape without a skeleton.
 pub fn Surface.as_skin(s: Surface) -> Skin {
     let points = [SkinPoint { at: p, bones: [0, 0, 0, 0], shares: [1.0, 0.0, 0.0, 0.0] } for p in s.points]
-    Skin.new(Body { points, corners: s.corners.clone(), parts: [], rest: [], creases: [], groins: [], shoulders: [] })
+    Skin.new(Body { points, corners: s.corners.clone(), parts: [], changes: [], rest: [], creases: [], groins: [], shoulders: [] })
 }

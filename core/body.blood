@@ -8,22 +8,25 @@ pub const BODY_PARTS: u64 = 5
 
 /// The body's surface: triangles over one list of points. `parts` counts the corners of the skin, the
 /// white, the iris and the pupil of both eyes, and the suit, which follow each other in that order. A body without a
-/// suit has none of the last.
+/// suit has none of the last. `changes` says for each of `CHANGES` how far every point goes when the body has it in full.
 @derive(Eq, Show)
-pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv rest: Vec<Frame>, priv creases: Vec<Crease>, priv groins: Vec<Groin>, priv shoulders: Vec<Shoulder> }
+pub struct Body { pub points: Vec<SkinPoint>, pub corners: Vec<u32>, pub parts: Vec<u64>, priv changes: Vec<Vec<Vec3>>, priv rest: Vec<Frame>, priv creases: Vec<Crease>, priv groins: Vec<Groin>, priv shoulders: Vec<Shoulder> }
 
 @derive(Copy, Eq, Show)
-pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 } }
+pub enum BadBody { NotABody, WrongLength, WrongJoint { bone: u64 }, WrongPoint { point: u64 }, WrongCorner { corner: u64 }, WrongChange { point: u64 } }
 
 // The file, all little-endian: eight u32 (magic, bones, points, then the corners of each part), the place of every bone, the
-// points (a place, four u8 bone numbers, four u8 shares), then every corner as u16. A place is three i32 in micrometres.
+// points (a place, four u8 bone numbers, four u8 shares), every corner as u16, then for each of `CHANGES` how far every point
+// goes, as three i16 in hundredths of a millimetre. A place is three i32 in micrometres.
 // scripts/build-body.mjs writes it.
 priv const BODY_MAGIC: u32 = 0x59444F42
 priv const HEAD_BYTES: u64 = 32
 priv const PLACE_BYTES: u64 = 12
 priv const POINT_BYTES: u64 = 20
 priv const CORNER_BYTES: u64 = 2
+priv const CHANGE_BYTES: u64 = 6
 priv const MICROMETRES: f64 = 1000000.0
+priv const CHANGE_STEPS: f64 = 100000.0
 /// The four shares of a point are whole numbers that add up to exactly this.
 priv const WHOLE_SHARE: u64 = 255
 priv const PULLS: u64 = 4
@@ -31,7 +34,7 @@ priv const PULLS: u64 = 4
 priv const ROUNDING_METRES: f64 = 0.000002
 
 /// Reads the surface of one of the bodies. It is refused when a joint is not where that body has it, when a point
-/// follows an unknown bone or its shares are not one whole, or when a triangle names a missing point.
+/// follows an unknown bone, its shares are not one whole or a change takes it too far, or when a triangle names a missing point.
 pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
     let r = std.bytes.Reader.new(bytes)
     if next_u32(mut r)? != BODY_MAGIC.to_u64() { fail .NotABody }
@@ -42,7 +45,10 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
         parts.push(next_u32(mut r)?)
         corners += parts[i]
     }
-    if bytes.len() != HEAD_BYTES + bones * PLACE_BYTES + points * POINT_BYTES + corners * CORNER_BYTES { fail .WrongLength }
+    let as_made = HEAD_BYTES + bones * PLACE_BYTES + points * POINT_BYTES + corners * CORNER_BYTES
+    // The body in an older project file has no changes: its mass and muscle move nothing.
+    let older = bytes.len() == as_made
+    if !older && bytes.len() != as_made + CHANGES * points * CHANGE_BYTES { fail .WrongLength }
     let skeleton = template(kind)
     let rest = world_frames(skeleton, [], [])
     if bones != rest.len() || parts.any({ count => count % 3 != 0 }) { fail .WrongLength }
@@ -52,11 +58,20 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
     let skin: Vec<SkinPoint> = []
     for point in 0..points { skin.push(next_point(mut r, point, bones)?) }
     let (folds, hips, arms) = (creases(skeleton, rest, skin), groins(skeleton, rest, skin), shoulders(skeleton, skin))
-    let body = Body { points: skin, corners: [], parts, rest, creases: folds, groins: hips, shoulders: arms }
+    let body = Body { points: skin, corners: [], parts, changes: [], rest, creases: folds, groins: hips, shoulders: arms }
     for corner in 0..corners {
         let at = (r.u16_le() ?? 0).to_u32()
         if at.to_u64() >= points { fail .WrongCorner { corner } }
         body.corners.push(at)
+    }
+    for _change in 0..(if older { 0 } else { CHANGES }) {
+        let all: Vec<Vec3> = []
+        for point in 0..points {
+            let by = next_change(mut r)?
+            if by.length() > MOST_CHANGE_METRES { fail .WrongChange { point } }
+            all.push(by)
+        }
+        body.changes.push(all)
     }
     body
 }
@@ -72,16 +87,18 @@ pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     posed
 }
 
-/// Gives the body the measurements of `bones`. Every point keeps its place beside the bones it follows while they grow, seen
-/// from the body as it was made, so nothing drifts.
-pub fn Body.fit_to(mut body: Body, bones: [Bone], made: Body) {
+/// Gives the body the measurements of `bones` and this much of each change. A changed point keeps its place beside the bones it
+/// follows while they grow, seen from the body as it was made, so nothing drifts.
+pub fn Body.fit_to(mut body: Body, bones: [Bone], amounts: [f64], made: Body) {
     body.rest = world_frames(bones, [], [])
     for i in 0..made.points.len() {
         let p = body.points[i]
+        let changed = made.points[i].at
+        for c in 0..made.changes.len() { if amounts[c] > 0.0 { changed = changed.plus(made.changes[c][i].times(amounts[c])) } }
         let at = v3(0.0, 0.0, 0.0)
         for k in 0..PULLS {
             let b = p.bones[k]
-            if p.shares[k] > 0.0 { at = at.plus(body.rest[b].at.plus(made.points[i].at.minus(made.rest[b].at).stretched(bones[b].skin_growth())).times(p.shares[k])) }
+            if p.shares[k] > 0.0 { at = at.plus(body.rest[b].at.plus(changed.minus(made.rest[b].at).stretched(bones[b].skin_growth())).times(p.shares[k])) }
         }
         body.points[i].at = at
     }
@@ -101,6 +118,11 @@ priv fn next_u32(mut r: std.bytes.Reader) -> u64 fails { BadBody } {
 priv fn next_place(mut r: std.bytes.Reader) -> Vec3 fails { BadBody } {
     let (.Some(x), .Some(y), .Some(z)) = (r.i32_le(), r.i32_le(), r.i32_le()) else { fail .WrongLength }
     v3(x.to_f64() / MICROMETRES, y.to_f64() / MICROMETRES, z.to_f64() / MICROMETRES)
+}
+
+priv fn next_change(mut r: std.bytes.Reader) -> Vec3 fails { BadBody } {
+    let (.Some(x), .Some(y), .Some(z)) = (r.i16_le(), r.i16_le(), r.i16_le()) else { fail .WrongLength }
+    v3(x.to_f64() / CHANGE_STEPS, y.to_f64() / CHANGE_STEPS, z.to_f64() / CHANGE_STEPS)
 }
 
 priv fn next_point(mut r: std.bytes.Reader, point: u64, count: u64) -> SkinPoint fails { BadBody } {
