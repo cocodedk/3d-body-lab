@@ -95,11 +95,11 @@ pub fn Body.posed(body: Body, pose: [Frame]) -> Vec<Vec3> {
     posed
 }
 
-/// No point goes farther than this through the stored changes, from one set of measurements to another.
-pub fn Body.changed_metres(body: Body, a: [f64], b: [f64]) -> f64 {
-    let (from, to, metres) = (amounts(a), amounts(b), 0.0f64)
-    for c in 0..body.changes.len() { metres += (to[c] - from[c]).abs() * body.changes[c].farthest }
-    metres
+/// The farthest each stored change takes a point of the body as it was made.
+pub fn Body.change_reaches(body: Body) -> Vec<f64> {
+    let all = Vec.filled(CHANGES, 0.0)
+    for c in 0..body.changes.len() { all[c] = body.changes[c].farthest }
+    all
 }
 
 /// Gives the body these measurements. A changed point keeps its place beside the bones it

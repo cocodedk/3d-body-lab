@@ -103,13 +103,19 @@ test "a stored change is followed in steps for the way its own points go" {
     let e = Editor.new()
     let (mass, muscle) = (e.control("body-mass") ?? 0, e.control("muscle") ?? 0)
     // The way of each is in CHANGED, and a step is 5 mm.
-    let cases: Vec<(u64, f64, f64, u64)> = [(mass, 1.0, 1.2, 4), (mass, 0.8, 1.2, 6), (muscle, 1.0, 0.8, 1), (muscle, 1.0, 1.2, 6)]
+    let cases: Vec<(u64, f64, f64, u64)> = [(mass, 1.0, 1.2, 4), (mass, 0.8, 1.2, 8), (muscle, 1.0, 0.8, 1), (muscle, 1.0, 1.2, 6)]
     for (control, from, to, steps) in cases {
         let (a, b) = (e.doc.clone(), e.doc.clone())
         a.shape[control] = from
         b.shape[control] = to
         assert steps_between(e.motions, a, b, body) == steps
     }
+    // Skin that has grown goes farther: 2.4 cm.
+    let (a, b, size) = (e.doc.clone(), e.doc.clone(), e.control(SIZE) ?? 0)
+    a.shape[size] = 1.2
+    b.shape[size] = 1.2
+    b.shape[mass] = 1.2
+    assert steps_between(e.motions, a, b, body) == 5
 }
 
 test "the forearm twists evenly from elbow to wrist" {
