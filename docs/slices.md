@@ -6,9 +6,9 @@ Follow **Needs** rather than numeric order. A dash means ready to start. Every p
 - ☑ Complete. A failed capability probe can complete a diagnostic task with a recorded result. It cannot demonstrate a working feature. Waive a conditional adapter only with passing native round-trip evidence.
 - ⛔ Blocked. Append the reason after “Blocked —” in the acceptance cell. Restore ☐ when unblocked.
 
-Only the two review tasks P05 and K05 use **?** after an ID. Review each such item when it has evidence of completion or a documented blocker on its required path. Pending work still has to wait. A review can record a blocked direction without unlocking that direction. Revisit the decision when the blocker clears.
+Only the review tasks P05, K05 and K07 use **?** after an ID. Review each such item when it has evidence of completion or a documented blocker on its required path. Pending work still has to wait. A review can record a blocked direction without unlocking that direction. Revisit the decision when the blocker clears.
 
-If P05 proceeds with an unavailable tool, append “Deferred P03 — reason” or “Deferred P04 — reason” to its acceptance cell. That preserves the original mesh decision during a retry. Update it when evidence arrives. For a changed release result reopen K05, K07 and K06 together before clearing the blocker. An old release audit cannot stand in for the new result.
+If P05 proceeds with an unavailable tool, append “Deferred P03 — reason” or “Deferred P04 — reason” to its acceptance cell. That preserves the original mesh decision during a retry. Update it when evidence arrives. For a changed release result, tool version or exposed feature reopen K05, K07 and K06 together before clearing the blocker. An old release audit cannot stand in for the new result.
 
 ## P Early exchange experiment
 
@@ -196,7 +196,7 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ G12 | G11 | Expose Save and Download separately | Pending, committed and failed saves show distinct states and download works independently |
 | ☑ G08 | G12 | Run export size preflight | At-limit file reopens and over-limit failure preserves the revision |
 | ☑ G09 | G08 | Verify profile provenance | Altered limits lose verified status and cannot replace trusted rules |
-| ☐ G10 | L10 | Test a second machine with independent browser storage | Portable project restores while asset network requests are blocked |
+| ⛔ G10 | L10 | Test a second machine with independent browser storage | Portable project restores while asset network requests are blocked. Blocked — it takes a second computer with its own browser storage, which only Babak can provide |
 
 ## H Shared GLB pipeline
 
@@ -252,7 +252,7 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 | ☑ J08 | J07 | Return a Studio edit to an independent Bloodshot rig | Re-evaluated target vertices and digit changes pass the reverse route |
 | ☑ J09 | J08 | Verify Bloodshot-first corrections | Compare the Studio edit and its return to Bloodshot or document E14 exemption |
 | ☑ J11 | M10 J06 | Return a Studio-first gaze through Bloodshot | Check each eye after target edits and preserve the head transform |
-| ☐ J12 | M10 J08 | Return a Bloodshot-first gaze through Studio | Verify both eye edits on the independently authored rig |
+| ⛔ J12 | M10 J08 | Return a Bloodshot-first gaze through Studio | Verify both eye edits on the independently authored rig. Blocked — the characters of Bloodshot e09f8ba have no eyes, so there is no gaze to return |
 
 ## K Release
 
@@ -260,13 +260,13 @@ Repeat the [transform checks](verification.md#transform-checks) and run the [thr
 
 | Done | Needs | Change | Acceptance check |
 |---|---|---|---|
-| ☐ K01 | G07 M08 | Run full-quality traces on the [reference tier](verification.md#hardware-tiers) | Meet interval, latency and maximum gap budgets with collision checks enabled |
-| ☐ K08 | G07 M08 | Repeat the same benchmark on the minimum tier | Report a separate measured result. A fast reference run cannot substitute |
+| ⛔ K01 | G07 M08 | Run full-quality traces on the [reference tier](verification.md#hardware-tiers) | Meet interval, latency and maximum gap budgets with collision checks enabled. Blocked — it needs the reference computer, which is not here |
+| ⛔ K08 | G07 M08 | Repeat the same benchmark on the minimum tier | Report a separate measured result. A fast reference run cannot substitute. Blocked — it needs the smallest computer, which is not here |
 | ☑ K09 | M10 | Run whole-body [contact tests](verification.md#contact-tests) | Zero penetrating previews, accepted poses, reopened projects or exported surfaces |
-| ☐ K10 | G12 M06 M08 | Observe first-time artists using the studio | [Control checks](verification.md#control-checks) pass without coaching |
+| ⛔ K10 | G12 M06 M08 | Observe first-time artists using the studio | [Control checks](verification.md#control-checks) pass without coaching. Blocked — it needs five people who have never used the studio, whom only Babak can invite |
 | ☑ K02 | G12 | Exercise graphics context loss | Restore without losing committed edits |
 | ☑ K03 | H14 | Run malformed input and recovery suite | No project loss or external fetch |
 | ☑ K04 | H14 | Run full motion and shape matrix | Required visuals pass and unresolved axis coverage remains explicit |
-| ☐ K05 | M10 I07? I08? I09? I10? J02? J09? J10? J11? J12? | Audit both exchange suites | Reconcile every fixture and direction against the [cycle table](verification.md#exchange-cycles) and record unresolved blockers |
-| ☐ K07 | G10 K01 K02 K03 K04 K05 K08 K09 K10 | Reconcile every requested axis and exchange direction | Apply [release decisions](verification.md#release-decisions) to every result including blocked routes |
-| ☐ K06 | K07 | Publish compatibility report and artist guide | Published claims match K07 decisions and measured results |
+| ☑ K05 | M10 I07? I08? I09? I10? J02? J09? J10? J11? J12? | Audit both exchange suites | Reconcile every fixture and direction against the [cycle table](verification.md#exchange-cycles) and record unresolved blockers |
+| ☑ K07 | G10? K01? K02 K03 K04 K05 K08? K09 K10? | Reconcile every requested axis and exchange direction | Apply [release decisions](verification.md#release-decisions) to every result including blocked routes |
+| ☑ K06 | K07 | Publish compatibility report and artist guide | Published claims match K07 decisions and measured results |

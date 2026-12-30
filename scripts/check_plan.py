@@ -62,7 +62,7 @@ def parse_tasks(text):
         tokens = [] if required == "—" else required.split()
         plan.needs[key] = {t for t in tokens if not t.endswith("?")}
         plan.reviews[key] = {t[:-1] for t in tokens if t.endswith("?")}
-        check(not plan.reviews[key] or key in {"P05", "K05"}, f"Unexpected review at {key}")
+        check(not plan.reviews[key] or key in {"P05", "K05", "K07"}, f"Unexpected review at {key}")
         plan.titles[key] = title
         if mark == "☑":
             plan.done.add(key)

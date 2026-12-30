@@ -9,6 +9,7 @@ import { natives } from './lib/cycles.mjs'
 import { textOf } from './lib/glb.mjs'
 import { apart } from './lib/nearest.mjs'
 import { openStudio, pose, takeIn } from './lib/studio.mjs'
+import { compareWeights } from './lib/weights-apart.mjs'
 
 const OUT = 'build/native'
 /** The renamed bones in the order of RENAMED in probes/blender_native.py, by the names of the studio. */
@@ -52,6 +53,7 @@ function run({ name, stands, cycles }) {
     const goal = at => ({ frames: wanted[at].joints, movable: new Set(Object.keys(wanted[at].joints).filter(bone => !('index' in native) || bone !== TIP[1])), surface: wanted[at].points })
     const back = throughBlender(`${path}-${i + 1}`, file, {})
     compare(`${title}, at rest`, back.rest, goal('rest'))
+    compareWeights(`${title}, back in Blender`, glb, back.glb)
     compare(`${title}, back in Blender, ${verdict}, its own correction off`, back['key off'], goal('key off'))
     const [found, hand] = [back.reopened.joints, wanted.stands.joints]
     compareTip(title, found, hand, TIP)
