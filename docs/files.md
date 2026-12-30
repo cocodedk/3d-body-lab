@@ -93,7 +93,19 @@ Run on 29 December 2026 with the arms in `fixtures/`. Repeat with `scripts/probe
 
 **Blender uses the rigged GLB directly.** No adapter is needed. Export with the settings in `probes/blender_arm.py`: each action by its own name, the armature at rest and the armature object removed.
 
-**Bloodshot uses two routes.** A posed GLB carries the exact look. An editable rig needs the companion data adapter of J04 and J05: the studio's own joint and skinning code is Blood, so the adapter can run it inside a Bloodshot scene and hand over the bent points. Until J06 passes, the Bloodshot rig route is blocked and the export dialog must say so.
+**Bloodshot takes the project file.** Its own reader refuses a skeleton, but the core of the studio is plain Blood and also compiles with Bloodshot's compiler, 0.0.23; all its 177 tests passed there on 30 December 2026. So no format in between is needed: `node scripts/install-bloodshot.mjs <checkout>` puts the core into a Bloodshot checkout as the package `limb`. A film scene then opens the project that the studio downloads, turns its joints and shows the body:
+
+```blood
+let project = limb.unpack(file)?
+let body = limb.opened(project.text, project.surface)?
+let _ = body.bend(body.movement("elbow-bend.L") ?? 0, 45.0, false)
+for i in g.glb_scene(body.posed_glb() ?? [])? { scene.instance(i.part.mesh, i.world, i.part.material) }
+let back = body.pack(project.surface, project.character)?
+```
+
+The studio's movements, limits, folds and its check that no part passes through another all work there. `back` opens in the studio as any project. The still shape loses the names of its materials in Bloodshot's own writer; the project keeps them. The export dialog sends an artist who needs only the shape in Bloodshot to “Without skeleton”.
+
+`scripts/check-bloodshot.mjs <checkout>` takes the seven cases of the Blender check through three trips each; the results are in [the table](verification.md#exchange-evidence). It turns both elbows, a shoulder, a hip, an index tip and both eyes. The expected result comes from the same core, so this shows that nothing is lost on the way, not that the folds are right. No picture was rendered for it.
 
 **Consequences for the body mesh.** One mesh, at most four weights per point, unscaled joints and stable joint names suit both routes. Nothing found here limits its topology.
 

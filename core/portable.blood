@@ -46,6 +46,15 @@ pub fn unpack(file: [u8]) -> Portable fails { BadFile } {
     Portable { text: text.clone(), surface: entries[1].bytes.clone(), character }
 }
 
+/// A saved project with the surface of its body, in an editor of its own.
+pub fn opened(text: str, surface: [u8]) -> Editor fails { BadProject, BadBody } {
+    let kind = saved_body(text) ?? fail BadProject.Unreadable
+    let e = Editor.new()
+    e.wear(kind, read_body(kind, surface)?)
+    e.load(text)?
+    e
+}
+
 /// The two files of a bundle, by names every system can write when it unpacks them.
 priv const BUNDLED_PROJECT: str = "project.limb"
 priv const BUNDLED_BODY: str = "body.glb"

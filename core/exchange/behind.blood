@@ -13,7 +13,7 @@ priv fn behind_in(g: Gltf) -> Behind {
     for mesh in g.meshes ?? [] {
         let names = key_names(mesh)
         // Every part of a mesh has the same keys.
-        for k in 0..((mesh.primitives.get(0) ?? continue).targets ?? []).len() {
+        for k in 0..((mesh.primitives.get(0) ?? { continue }).targets ?? []).len() {
             let name = if k < names.len() { names[k].clone() } else { "Shape key ${k + 1}" }
             // The studio works its own correction out again from the pose.
             if name != FOLDS && !keys.contains(name) { keys.push(name) }
@@ -70,7 +70,7 @@ priv fn corners_with(g: Gltf, material: u64) -> u64 {
     for mesh in g.meshes ?? [] {
         for part in mesh.primitives {
             if part.material != .Some(material) { continue }
-            all += ((g.accessors ?? []).get(part.indices ?? continue) ?? continue).count
+            all += ((g.accessors ?? []).get(part.indices ?? { continue }) ?? { continue }).count
         }
     }
     all

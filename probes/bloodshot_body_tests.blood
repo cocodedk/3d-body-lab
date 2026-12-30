@@ -1,0 +1,33 @@
+/// J03 to J06, J10 and J11: opens project files of the studio in a Bloodshot scene, turns joints there and writes the projects
+/// back. scripts/check-bloodshot.mjs fills in the files, and compares.
+namespace bloodshot
+
+@derive(std.Json)
+priv struct LimbTurn { id: str, degrees: f64 }
+
+test "limb body" {
+    provide { std.sys.SystemFs } {
+        for path in [{{paths}}] {
+            let project = limb.unpack(std.sys.Fs.read("${path}.in.limb")?)?
+            let body = limb.opened(project.text, project.surface)?
+            limb_scene("${path}.opened.glb", body.posed_glb() ?? [])?
+            for turn in std.json.decode<Vec<LimbTurn>>(std.text.from_utf8_slice(std.sys.Fs.read("${path}.edits.json")?)?)? {
+                // An eye that is turned by itself no longer goes along with the other.
+                if turn.id.starts_with("eye-") { let _ = body.join_eyes(false, ".L") }
+                assert body.bend(body.movement(turn.id) ?? 0, turn.degrees, false).is_some()
+            }
+            limb_scene("${path}.turned.glb", body.posed_glb() ?? [])?
+            std.sys.Fs.write("${path}.rigged.glb", body.rigged_glb() ?? [])?
+            std.sys.Fs.write("${path}.limb", body.pack(project.surface, [])?)?
+        }
+    }
+}
+
+/// Puts a still shape into a scene and writes that scene with Bloodshot's own writer.
+priv fn limb_scene(path: str, still: [u8]) needs { std.sys.Fs } fails { Error, std.sys.IoError } {
+    let g = Geometry3D {}
+    let scene = Scene3D {}
+    scene.begin(Camera3D { eye: v3(0.0, 1.0, 3.0), target: v3(0.0, 1.0, 0.0), fov_y_deg: 40.0, focus_distance: 3.0 }, Trace3D {})
+    for i in g.glb_scene(still)? { scene.instance(i.part.mesh, i.world, i.part.material) }
+    std.sys.Fs.write(path, export_scene_glb(g, scene)?)?
+}

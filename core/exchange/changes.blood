@@ -30,10 +30,7 @@ priv const MOST_SPLIT: u64 = 4
 /// Compares a saved project and the surface of its body with its GLB file, in an editor of its own. None when the project cannot
 /// be opened.
 pub fn compare(text: str, surface: [u8], glb: [u8]) -> Option<Result<Changes, BadGlb>> {
-    let kind = saved_body(text) ?? return .None
-    let e = Editor.new()
-    e.wear(kind, (try read_body(kind, surface)).ok() ?? return .None)
-    if (try e.load(text)).is_err() { return .None }
+    let e = (try opened(text, surface)).ok() ?? return .None
     .Some(try e.changes_in(glb))
 }
 

@@ -2,7 +2,7 @@ namespace limb
 
 /// Adds the mesh of a node, when it has one. `own` is the place of the node, `places` those of all.
 priv fn add_mesh(g: Gltf, binary: [u8], node: GltfNode, own: Place, places: [Place], mut all: Surface) fails { BadGlb } {
-    let mesh = (g.meshes ?? []).get(node.mesh ?? return) ?? fail .Damaged
+    let mesh = (g.meshes ?? []).get(node.mesh ?? { return }) ?? fail .Damaged
     // The parts of a mesh often share one list of points.
     let known: Vec<(u64, u64)> = []
     for part in mesh.primitives {
@@ -35,7 +35,7 @@ priv fn keyed_points(g: Gltf, binary: [u8], at: u64, keys: [GltfPoints], weights
     let points = vectors_of(g, binary, at)?
     for k in 0..keys.len() {
         if k >= weights.len() || weights[k] == 0.0 { continue }
-        let steps = vectors_of(g, binary, keys[k].POSITION ?? continue)?
+        let steps = vectors_of(g, binary, keys[k].POSITION ?? { continue })?
         if steps.len() != points.len() { fail .Damaged }
         for i in 0..points.len() { points[i] = points[i].plus(steps[i].times(weights[k])) }
     }
