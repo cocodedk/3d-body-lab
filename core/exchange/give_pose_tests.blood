@@ -61,3 +61,23 @@ test "what the studio does not know stays, and only a joint written as a matrix 
     assert with_fields(node, [("matrix", ""), ("more", "true")])? == r#"{"name":"a \"b\"","extras":{"x":[1, 2]},"more":true}"#
     assert list_in(r#"{"a":[ {"b": 1} , 2]}"#, "a")? == ["{\"b\": 1}", "2"] && list_in("{}", "a")?.is_empty()
 }
+
+test "our clip also holds what another clip of the file moves and the pose does not" {
+    let (e, plain) = (in_a_pose(), in_a_pose())
+    let (text, binary) = chunks(plain.rigged_glb() ?? [])?
+    // The clip of our own file moves every joint, the hips and a shape key. By another name it is one of the character's own.
+    let file = packed(text.replace(CLIP, "Walk"), binary)
+    let pairs = read_glb(file)?.pairs
+    let loose = pairs.find_index({ p => p.joint == "Neck" }) ?? 0
+    pairs[loose].to = .None
+    let (raw, all) = halves(e.give_pose(file, pairs)?)?
+    let clips = raw.animations ?? []
+    assert clips.len() == 2 && clips[1].name == .Some(CLIP) && clips[1].channels.len() == clips[0].channels.len()
+    let own = (raw.nodes ?? []).clone()
+    let ours = (held(raw, all)?.nodes ?? []).clone()
+    for i in 0..own.len() {
+        assert place_in(ours[i])?.at.minus(place_in(own[i])?.at).length() < 0.000001
+        if own[i].name == .Some("Neck") { assert ours[i].rotation == .Some([0.0, 0.0, 0.0, 1.0]) }
+        assert (ours[i].weights ?? []).all({ w => w == 0.0 })
+    }
+}

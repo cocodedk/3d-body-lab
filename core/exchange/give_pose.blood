@@ -58,7 +58,17 @@ priv fn with_clip(text: str, binary: [u8], turns: [(u64, Quat)]) -> Vec<u8> fail
     while parts.bytes.len() % 4 != 0 { parts.bytes.push(0) }
     let clip = Clip { name: CLIP, channels: [], samplers: [] }
     let input = accessors + parts.numbers(CLIP_SECONDS)
-    for (node, turn) in turns { add_channel(mut clip, node, "rotation", input, accessors + parts.turns([turn, turn])) }
+    for (node, turn) in turns { add_channel(mut clip, node, "rotation", input, accessors + parts.twice(turn.numbers(), "rotation")) }
+    // What the other clips move besides stays as the file has it. Left out, it would stand in Blender as the clip shown before had it.
+    for other in raw.animations ?? [] {
+        for channel in other.channels {
+            let node = channel.target.node ?? continue
+            if clip.channels.any({ c => c.target.node == node && c.target.path == channel.target.path }) { continue }
+            let path = channel.target.path.clone()
+            let own = own_values(raw, (raw.nodes ?? []).get(node) ?? fail .Damaged, path)?
+            if !own.is_empty() { add_channel(mut clip, node, path, input, accessors + parts.twice(own, path)) }
+        }
+    }
     for i in 0..parts.accessors.len() { parts.accessors[i].bufferView += views }
 
     let (clips, known) = (list_in(text, "animations")?, raw.animations ?? [])
@@ -77,11 +87,26 @@ priv fn with_clip(text: str, binary: [u8], turns: [(u64, Quat)]) -> Vec<u8> fail
     packed(whole, parts.bytes)
 }
 
+/// What the file itself says about one property of a node; nothing when a clip cannot move it.
+priv fn own_values(g: Gltf, node: GltfNode, path: str) -> Vec<f64> fails { BadGlb } {
+    match path {
+        "rotation" => (node.rotation ?? [0.0, 0.0, 0.0, 1.0]).clone()
+        "translation" => (node.translation ?? [0.0, 0.0, 0.0]).clone()
+        "scale" => (node.scale ?? [1.0, 1.0, 1.0]).clone()
+        "weights" => {
+            let mesh = (g.meshes ?? []).get(node.mesh ?? return []) ?? fail .Damaged
+            let first = mesh.primitives.get(0) ?? return []
+            (node.weights ?? mesh.weights ?? [0.0 for _k in first.targets ?? []]).clone()
+        }
+        _ => []
+    }
+}
+
 /// A clip may not turn a node that is written as a matrix, so such a node gets the same place, turn and size in three parts.
 priv fn without_matrix(node: str, read: GltfNode) -> str fails { BadGlb } {
     let m = read.matrix ?? return node.clone()
     let place = place_in(read)?
     let (q, size) = (turn_of(m) ?? fail .Damaged, place.x.length())
-    let (at, turn, sizes): (Vec<f64>, Vec<f64>, Vec<f64>) = ([place.at.x, place.at.y, place.at.z], [q.x, q.y, q.z, q.w], [size, size, size])
+    let (at, turn, sizes): (Vec<f64>, Vec<f64>, Vec<f64>) = ([place.at.x, place.at.y, place.at.z], q.numbers(), [size, size, size])
     with_fields(node, [("matrix", ""), ("translation", std.json.encode(at)), ("rotation", std.json.encode(turn)), ("scale", std.json.encode(sizes))])?
 }
