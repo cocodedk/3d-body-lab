@@ -37,7 +37,8 @@ priv const BENDS: u64 = 0
 
 /// Which piece each triangle and each box belongs to while something moves. Skin of one piece keeps its shape or stretches
 /// evenly, so it cannot run into itself.
-pub struct Pieces { pub faces: Vec<u64>, pub boxes: Vec<u64> }
+/// `reshaped` when a measurement changes on the way.
+pub struct Pieces { pub faces: Vec<u64>, pub boxes: Vec<u64>, pub reshaped: bool }
 
 /// Numbers the pieces of a short movement from one stance to another: bones that go and grow the same way are one piece. The
 /// points are at `before` and `after`.
@@ -75,7 +76,8 @@ pub fn Skin.pieces(s: Skin, from: Stance, before: [Vec3], to: Stance, after: [Ve
         let at = corners_of(s.body.corners, i)
         faces.push(joined(joined(points[at[0]], points[at[1]]), points[at[2]]))
     }
-    s.tree.sorted(move faces)
+    let boxes = s.tree.sorted(faces)
+    Pieces { faces, boxes, reshaped: from.bones != to.bones }
 }
 
 priv fn joined(a: u64, b: u64) -> u64 { if a == b { a } else { BENDS } }
@@ -115,7 +117,8 @@ priv fn same_way(a: [Vec3; 4], b: [Vec3; 4]) -> bool {
     true
 }
 
-priv fn Tree.sorted(t: Tree, move faces: Vec<u64>) -> Pieces {
+/// The piece of each box, from those of its triangles.
+priv fn Tree.sorted(t: Tree, faces: [u64]) -> Vec<u64> {
     let boxes = Vec.filled(t.boxes.len(), BENDS)
     let first = t.leaves - 1
     for leaf in 0..t.leaves {
@@ -125,28 +128,14 @@ priv fn Tree.sorted(t: Tree, move faces: Vec<u64>) -> Pieces {
         boxes[first + leaf] = piece
     }
     for back in 0..first { boxes[first - 1 - back] = joined(boxes[2 * (first - 1 - back) + 1], boxes[2 * (first - 1 - back) + 2]) }
-    Pieces { faces, boxes }
+    boxes
 }
 
 /// Finds a place where the skin passes through itself.
 pub fn Skin.crossing(mut s: Skin, points: [Vec3]) -> Option<Meeting> {
     s.tree.fit(s.body.corners, points, points)
-    let all_bend = Pieces { faces: Vec.filled(s.body.corners.len() / 3, BENDS), boxes: Vec.filled(s.tree.boxes.len(), BENDS) }
+    let all_bend = Pieces { faces: Vec.filled(s.body.corners.len() / 3, BENDS), boxes: Vec.filled(s.tree.boxes.len(), BENDS), reshaped: false }
     s.first_meeting(all_bend, points, points, 0.0)
-}
-
-/// How much of the way two triangles can go before they come nearer than `keep`, looking no further than `far`.
-///
-/// Skin that bends is pressed together in a crease, nearer than any fixed gap, and toes stand that near in neutral. There
-/// only the end counts: they may not cross. The skin is one closed surface, and in a step this short a crossing cannot come and go.
-priv fn Skin.clear_way(s: Skin, one: u64, other: u64, both_bend: bool, before: [Vec3], after: [Vec3], keep: f64, far: f64) -> f64 {
-    let pair = s.pair(one, other, before, after)
-    if !pair.near(keep) { return far }
-    if !both_bend && !pair.joined {
-        let share = pair.clear_share(keep, far)
-        if share >= far || !s.close_at_rest(one, other) { return share }
-    }
-    if pair.end.crosses(pair.other_end) { 0.0 } else { far }
 }
 
 /// The first two triangles that meet while every point goes straight from `before` to `after`.
@@ -171,7 +160,7 @@ pub fn Skin.first_meeting(s: Skin, pieces: Pieces, before: [Vec3], after: [Vec3]
                     let other = t.order[b]
                     let (p, q) = (pieces.faces[one], pieces.faces[other])
                     if p != BENDS && p == q { continue }
-                    let share = s.clear_way(one, other, p == BENDS && q == BENDS, before, after, keep, clear)
+                    let share = s.clear_way(one, other, p == BENDS && q == BENDS, pieces.reshaped, before, after, keep, clear)
                     if share >= clear { continue }
                     clear = share
                     first = .Some(Meeting { share, one, other })

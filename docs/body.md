@@ -121,7 +121,7 @@ On 2026-12-29 every measurement was tried at both ends in all five bodies, with 
 - narrow hips with strong legs: the thighs meet
 - a short torso with narrow shoulders, a small chest and a wide waist, in the neutral body
 - a long forearm with a small hand, in the boy
-- a large head on a long, wide torso, in the girl; her chin meets her throat at 117 percent, so the range ends at 115
+- a large head on a long, wide torso, in the girl; her chin comes too near her throat at 111 percent even on her own torso
 
 ## The other bodies
 
