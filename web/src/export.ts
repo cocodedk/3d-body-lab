@@ -59,7 +59,7 @@ export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, sessi
   const tools: Tool[] = [
     {
       name: 'export_pose',
-      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose, where needed with a shape key, LimbPose folds, that corrects the skin for this pose only; otherwise it is a still shape. With project true it is a ZIP file that holds the one with skeleton as body.glb and the project as project.limb, for the way to another program and back. Refused when its parts would pass through each other in the file.',
+      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose, where needed with a shape key, LimbPose folds, that corrects the skin of bent joints for this pose only; otherwise it is a still shape. With project true it is a ZIP file that holds the one with skeleton as body.glb and the project as project.limb, for the way to another program and back. Refused when its parts would pass through each other in the file.',
       inputSchema: { type: 'object', properties: { skeleton: { type: 'boolean' }, project: { type: 'boolean' } } },
       async execute(input) {
         const { skeleton, project } = given(input)
