@@ -25,13 +25,18 @@ for (const [kind, { id, controls }] of openStudio([]).editor.bodies.entries()) {
     return dragged(editor, () => editor.reshape(at, controls[at].low, false))
   }
 
-  for (const [legs, degrees] of Object.entries(LEGS)) test(`${id}, legs ${legs}: the hips move when they are as narrow as they go`, () => {
-    const editor = wearing(both({ ...ARMS, 'hip-side': degrees }))
-    least(editor, 'hip-width')
-    // It throws when a joint does not get there.
-    pose(editor, { 'hip-lift.L': 60 })
-    pose(editor, { 'hip-lift.L': 0, 'hip-side.L': -4 })
-  })
+  for (const [legs, degrees] of Object.entries(LEGS)) {
+    // His legs touch before they are that near, so nothing makes his hips narrower there.
+    if (id === 'man' && legs === 'a little together') continue
+    test(`${id}, legs ${legs}: the hips move when they are as narrow as they go`, () => {
+      const editor = wearing(both({ ...ARMS, 'hip-side': degrees }))
+      const { start } = controls.find(control => control.id === 'hip-width')
+      assert.ok(least(editor, 'hip-width').value < start)
+      // It throws when a joint does not get there.
+      pose(editor, { 'hip-lift.L': 60 })
+      pose(editor, { 'hip-lift.L': 0, 'hip-side.L': -4 })
+    })
+  }
 
   test(`${id}: the size goes to its least while the body sits`, () => {
     assert.equal(least(wearing(SEATED), 'size').stop, 'free')

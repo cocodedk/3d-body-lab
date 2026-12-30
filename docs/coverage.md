@@ -57,13 +57,14 @@ The numbers come from *Principles of Goniometry*, the companion page of a McGraw
 
 ## On the finished bodies
 
-The ranges in the [register](#register) are the limits of their sources. On a finished body the skin can touch something first, and then the movement stops there. On 2026-12-30 `node scripts/check-matrix.mjs` took all 105 movements to both ends and one degree beyond, on the five bodies, each as made, with all its measurements at their least and with all at their most.
+The ranges in the [register](#register) are the limits of their sources. On a finished body the skin can touch something first, and then the movement stops there. On 2026-12-30 `node scripts/check-matrix.mjs` took all 105 movements to both ends and one degree beyond, on the five bodies, each as made, with all its measurements at their least and with all at their most, one after the other and as far as the skin lets them.
 
 - That is 3,150 ends. At 570 of them the movement is at rest, because it goes one way only from 0°. The other 2,580 have to be travelled to.
 - 2,251 of those were reached: 754 of 860 in the bodies as made, 751 at the least measurements and 746 at the most. At the other 329 two parts touch first.
 - The turn, measured from the bones, was within 0.01° of what the studio answered. No bone moved that the joint does not carry, and nothing went past the limit of its source.
 - Every movement can go at least one way in every body and shape. Left and right stopped at the same place, and the skin of one side mirrored the other within 0.002 mm.
 - With the ranges of NASA only, all 76 movements from outside NASA stayed locked.
+- A measurement that skin stops on the way stays there, and the check names it. At the least that is the width of the shoulders and the hips in every body. At the most it is body mass in the neutral body, the woman, the man and the girl, and muscle in all but the man. The man gets no heavier than he is made then, because the skin of his chest already touches itself with the other measurements.
 
 These stop early in a body as made. Every other end is reached in all five. Each number is the farthest of the poses that were tried, which move the arms, legs, fingers or toes beside it out of the way. Another pose may let it go further.
 

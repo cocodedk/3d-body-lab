@@ -66,7 +66,10 @@ function run({ name, body, shape }) {
   editor.chooseBody(kind)
   editor.chooseRanges(true)
   editor.joinEyes(false, 0)
-  if (SHAPES[shape]) editor.bodies[kind].controls.forEach((control, i) => dragged(editor, () => editor.reshape(i, control[SHAPES[shape]], false)))
+  if (SHAPES[shape]) {
+    const short = editor.bodies[kind].controls.filter((control, i) => dragged(editor, () => editor.reshape(i, control[SHAPES[shape]], false)).stop !== 'free')
+    console.log(`${name}: a touch stopped ${short.map(({ id }) => id).join(', ') || 'no measurement'}`)
+  }
   const start = editor.save()
   const twins = twinsOf(skin())
 

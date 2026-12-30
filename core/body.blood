@@ -45,7 +45,10 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
         parts.push(next_u32(mut r)?)
         corners += parts[i]
     }
-    if bytes.len() != HEAD_BYTES + bones * PLACE_BYTES + points * POINT_BYTES + corners * CORNER_BYTES + CHANGES * points * CHANGE_BYTES { fail .WrongLength }
+    let as_made = HEAD_BYTES + bones * PLACE_BYTES + points * POINT_BYTES + corners * CORNER_BYTES
+    // The body in an older project file has no changes: its mass and muscle move nothing.
+    let older = bytes.len() == as_made
+    if !older && bytes.len() != as_made + CHANGES * points * CHANGE_BYTES { fail .WrongLength }
     let skeleton = template(kind)
     let rest = world_frames(skeleton, [], [])
     if bones != rest.len() || parts.any({ count => count % 3 != 0 }) { fail .WrongLength }
@@ -61,7 +64,7 @@ pub fn read_body(kind: u64, bytes: [u8]) -> Body fails { BadBody } {
         if at.to_u64() >= points { fail .WrongCorner { corner } }
         body.corners.push(at)
     }
-    for _change in 0..CHANGES {
+    for _change in 0..(if older { 0 } else { CHANGES }) {
         let all: Vec<Vec3> = []
         for point in 0..points {
             let by = next_change(mut r)?
