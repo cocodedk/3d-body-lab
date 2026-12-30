@@ -29,10 +29,13 @@ export async function meshOf(body) {
 
 /** The order in which core/measure.blood reads the changes of a body. */
 const CHANGES = ['thin', 'heavy', 'slack', 'strong']
+/** The neutral body changes by the average of the woman and the man. */
+const CHANGED_LIKE = { neutral: ['woman', 'man'] }
 /** Where the points of a mesh are with each change of the body at its most. */
 export const changedPoints = (body, mesh) => Promise.all(CHANGES.map(async name => {
   const changed = { points: mesh.points.map(point => [...point]) }
-  reshape(changed, await Promise.all(changes[body][name].map(source)))
+  const targets = (CHANGED_LIKE[body] ?? [body]).flatMap(like => changes[like][name])
+  reshape(changed, await Promise.all(targets.map(source)))
   return changed.points
 }))
 

@@ -57,8 +57,9 @@ test "a sound body is read, and a damaged one is refused with the place that is 
 
 test "the body of an older project file has no changes, and mass moves nothing" {
     let file = good_body()
+    let whole = read_body(NEUTRAL, file)?
     let e = Editor.new()
-    e.wear(NEUTRAL, read_body(NEUTRAL, file.slice(0, file.len() - CHANGES * 4 * 6))?)
+    e.wear(NEUTRAL, read_body(NEUTRAL, file.slice(0, file.len() - CHANGES * whole.points.len() * CHANGE_BYTES))?)
     let start = e.surface() ?? []
     assert start.len() == 4 && reshaped(mut e, "body-mass", 1.2, false).stop == .Free && e.surface() == .Some(start)
 }

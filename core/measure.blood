@@ -1,7 +1,8 @@
 namespace limb
 
 // The measurements of a body an artist can change. Most work the same way: bones grow along some of the axes they have
-// in neutral, and the joints and the skin that hang from them follow. Body mass and muscle move only the skin.
+// in neutral, and the joints and the skin that hang from them follow. Girths stretch only the skin,
+// and body mass and muscle move it toward a stored shape.
 
 /// Lengths and widths are metres of the body before its size is counted in. A share is 1 for the body as it was made.
 @derive(Copy, Eq, Show, std.Json)
@@ -37,7 +38,7 @@ priv const LARGEST_PART_METRES: f64 = 0.3
 priv const USUAL_REACH: f64 = 0.2
 /// The stored changes: thin, heavy, slack and strong.
 pub const CHANGES: u64 = 4
-/// A change is a share of a part as well, so no point may go farther in one.
+/// `farthest_metres` counts a whole change as this far, so a point that goes farther would outrun the steps of contact.
 pub const MOST_CHANGE_METRES: f64 = LARGEST_PART_METRES * USUAL_REACH
 /// A larger head would press the chin of the girl into her throat.
 priv const HEAD_REACH: f64 = 0.15
