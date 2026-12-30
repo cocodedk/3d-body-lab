@@ -74,21 +74,25 @@ priv fn held(move g: Gltf, binary: [u8]) -> Gltf fails { BadGlb } {
     let nodes = (g.nodes ?? []).clone()
     for channel in clip.channels {
         let sampler = clip.samplers.get(channel.sampler) ?? fail .Damaged
-        let keys = accessor_of(g, sampler.input)?.count
         let node = channel.target.node ?? continue
         if node >= nodes.len() { fail .Damaged }
-        let wide: u64 = match channel.target.path { "rotation" => 4, "translation" => 3, "weights" => 1, _ => fail .Damaged }
-        let numbers = rows_of(g, binary, sampler.output, wide)?
-        let each = numbers.len() / keys
-        if each == 0 { fail .Damaged }
-        for i in 0..numbers.len() { if numbers[i] != numbers[i % each] { fail .Damaged } }
-        let still = numbers[0..each].to_vec()
         match channel.target.path {
-            "rotation" => nodes[node].rotation = .Some(still)
-            "translation" => nodes[node].translation = .Some(still)
-            _ => nodes[node].weights = .Some(still)
+            "rotation" => nodes[node].rotation = .Some(still_of(g, binary, sampler, 4)?)
+            "translation" => nodes[node].translation = .Some(still_of(g, binary, sampler, 3)?)
+            "scale" => nodes[node].scale = .Some(still_of(g, binary, sampler, 3)?)
+            "weights" => nodes[node].weights = .Some(still_of(g, binary, sampler, 1)?)
+            _ => fail .Damaged
         }
     }
     g.nodes = .Some(nodes)
     g
+}
+
+/// The one value that a property keeps from the first moment of a clip to the last.
+priv fn still_of(g: Gltf, binary: [u8], s: GltfSampler, wide: u64) -> Vec<f64> fails { BadGlb } {
+    let numbers = rows_of(g, binary, s.output, wide)?
+    let each = numbers.len() / accessor_of(g, s.input)?.count
+    if each == 0 { fail .Damaged }
+    for i in 0..numbers.len() { if numbers[i] != numbers[i % each] { fail .Damaged } }
+    numbers[0..each].to_vec()
 }

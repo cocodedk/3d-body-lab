@@ -61,18 +61,12 @@ pub fn Parts.numbers(mut p: Parts, all: [f64]) -> u64 {
     p.add(start, move kind, .None)
 }
 
-/// Turns over time.
-pub fn Parts.turns(mut p: Parts, all: [Quat]) -> u64 {
+/// The same values of a node at both moments of a clip.
+pub fn Parts.twice(mut p: Parts, own: [f64], path: str) -> u64 {
     let start = p.bytes.len()
-    for q in all { for x in [q.x, q.y, q.z, q.w] { p.float(x) } }
-    p.add(start, move plain(FLOAT, all.len(), "VEC4"), .None)
-}
-
-/// Places over time.
-pub fn Parts.places(mut p: Parts, all: [Vec3]) -> u64 {
-    let start = p.bytes.len()
-    for v in all { for x in [v.x, v.y, v.z] { p.float(x) } }
-    p.add(start, move plain(FLOAT, all.len(), "VEC3"), .None)
+    for _moment in CLIP_SECONDS { for x in own { p.float(x) } }
+    let (shape, each): (str, u64) = match path { "rotation" => ("VEC4", 1), "weights" => ("SCALAR", own.len()), _ => ("VEC3", 1) }
+    p.add(start, move plain(FLOAT, CLIP_SECONDS.len() * each, shape), .None)
 }
 
 /// The matrix that takes a resting point into each joint's own frame. No joint is turned at rest.

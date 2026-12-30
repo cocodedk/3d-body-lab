@@ -40,6 +40,8 @@ pub fn Quat.turn(q: Quat, p: Vec3) -> Vec3 {
     p.plus(t.times(q.w)).plus(axis.cross(t))
 }
 
+pub fn Quat.numbers(q: Quat) -> Vec<f64> { [q.x, q.y, q.z, q.w] }
+
 /// The turn that undoes this one.
 pub fn Quat.back(q: Quat) -> Quat { Quat { x: 0.0 - q.x, y: 0.0 - q.y, z: 0.0 - q.z, w: q.w } }
 
