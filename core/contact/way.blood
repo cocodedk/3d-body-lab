@@ -5,23 +5,35 @@ namespace limb
 priv const KEEP_METRES: f64 = 0.0002
 /// The same after that much rounding of the way, for the last look at the place where a movement stops.
 priv const KEPT_METRES: f64 = 0.00015
+/// A step that is refused at its start is tried again in halves, down to this part of it.
+priv const MOST_PARTS: f64 = 16.0
+/// The shares of the way add up to all of it but for this.
+priv const ROUNDING: f64 = 0.000000001
 
-/// Follows a movement in equal steps from a clear pose, and says where it has to stop. None when all of it is clear.
+/// Follows a movement in steps from a clear pose, and says where it has to stop. None when all of it is clear.
 ///
-/// `stance_at` gives the bones at a share of the way. Each step may turn the joints by one degree at most.
+/// `stance_at` gives the bones at a share of the way. Each of the `steps` may turn the joints by one degree at most.
 pub fn Skin.follow(mut s: Skin, steps: u64, stance_at: f64 -> Stance) -> Option<Meeting> {
     let from = stance_at(0.0)
     let before = s.posed(from)
-    for step in 0..steps {
-        let to = stance_at((step + 1).to_f64() / steps.to_f64())
+    let (at, whole): (f64, f64) = (0.0, 1.0 / steps.to_f64())
+    let size = whole
+    while at < 1.0 {
+        let next = if at + size > 1.0 - ROUNDING { 1.0 } else { at + size }
+        let to = stance_at(next)
         let after = s.posed(to)
         let pieces = s.pieces(from, before, to, after)
         s.tree.fit(s.body.corners, before, after)
         if s.first_meeting(pieces, before, after, KEEP_METRES) is .Some(m) {
-            let start = Meeting { share: step.to_f64() / steps.to_f64(), one: m.one, other: m.other }
+            // Two that touch may give a little in each step, so what a whole one asks too much for can go in smaller ones.
+            if m.share == 0.0 && size > whole / MOST_PARTS {
+                size = size / 2.0
+                continue
+            }
+            let start = Meeting { share: at, one: m.one, other: m.other }
             if m.share == 0.0 { return .Some(start) }
             // The place itself is looked at once more, and the last clear step is the answer when it is not clear.
-            let share = (step.to_f64() + m.share) / steps.to_f64()
+            let share = at + m.share * (next - at)
             let there = s.posed(stance_at(share))
             s.tree.fit(s.body.corners, before, there)
             if s.first_meeting(pieces, before, there, KEPT_METRES).is_some() { return .Some(start) }
@@ -29,6 +41,8 @@ pub fn Skin.follow(mut s: Skin, steps: u64, stance_at: f64 -> Stance) -> Option<
         }
         before = after
         from = to
+        at = next
+        size = whole
     }
     .None
 }
