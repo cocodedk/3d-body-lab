@@ -6,7 +6,7 @@ import { PLACE_VALUES } from './wasm'
 
 const COLOURS = { bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82, end: 0x6fb8ff, touch: 0xff5a4d }
 export const ARC_RADIUS_METRES = 0.2
-const ARC_STEPS = 48
+export const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
 const END_RADIUS_METRES = 0.026
 const TOUCH_SIZE_METRES = 0.036

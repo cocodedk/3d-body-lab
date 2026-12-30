@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { call } from '../../scripts/lib/webmcp.mjs'
 
-// The one browser test: the page starts, and its own tools reach the Blood core and answer.
-// Rules and numbers are tested in core/*_tests.blood, not here.
+// The page starts, and its own tools reach the Blood core and answer. The hook runs this one before each commit.
+// Rules and numbers are tested in core/*_tests.blood; the other files here use the page with mouse, finger and keys.
 
 test('the studio starts and answers', async ({ page }) => {
   const errors = []
