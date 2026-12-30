@@ -125,7 +125,7 @@ For each A → B → A route, start with the authored input in A. Make exactly t
 
 | Route | Geometry | Materials | Editable rig | Changed pose | Corrections | Report |
 |---|---|---|---|---|---|---|
-| Studio → Blender → Studio | Pending | Pending | Pending | Pending | Pending | Pending |
+| Studio → Blender → Studio | Pass: at rest and as opened within 0.001 mm | Pass: names, colours and roughness unchanged | Pass: joints within 0.001 mm, also after saving and reopening. Weights not compared | Pass: seven cases, three cycles each, every movement within 0.001° on return | Blocked in Blender: up to 18 mm at an elbow, 49 mm at a hip and 75 mm at a shoulder. Worked out again on return. Knee, wrist, neck and toes not turned there | [Measured](files.md#pose-dependent-deformation) with `scripts/check-blender.mjs`, 30 December 2026, Blender 5.3.1 |
 | Blender → Studio → Blender | Pending | Pending | Pending | Pending | Pending | Pending |
 | Studio → Bloodshot → Studio | Pending | Pending | Pending | Pending | Pending | Pending |
 | Bloodshot → Studio → Bloodshot | Pending | Pending | Pending | Pending | Pending | Pending |

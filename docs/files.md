@@ -123,7 +123,24 @@ Use a fixture with renamed joints, a rotated local elbow frame and an unmapped h
 
 ## Pose-dependent deformation
 
-The studio corrects the folds of the shoulders and the hips. The rigged GLB carries them as one shape key, `LimbPose folds`: 0 at rest and 1 in the clip, so the pose looks as on the page. It belongs to that one pose. After bending a shoulder or a hip much further in another program, turn it down by hand there.
+The studio corrects the skin wherever a joint bends: the shoulders, the hips, the neck, the elbows, the knees, the wrists, the fingers and the toes. The rigged GLB carries all of it as one shape key, `LimbPose folds`: 0 at rest and 1 in the clip, so the pose looks as on the page. It belongs to that one pose.
+
+Measured with `scripts/check-blender.mjs` on 30 December 2026, Blender 5.3.1, the neutral body. After a joint is turned in Blender, the skin further than 0.35 m from it is right to 0.001 mm. Near the joint it is off, until the file is back in the studio, which works the folds out again. The knee, the wrist, the neck and the toes were not turned there. Each number is the worst point of the whole skin:
+
+| Turned in Blender | Most off, shape key on | Most off, shape key off |
+|---|---|---|
+| Elbow 0° → 45° | 12.8 mm | 12.8 mm |
+| Elbow 45° → 0° | 13.8 mm | 0.0 mm |
+| Elbow 73° → 95°, a knee and a wrist bent | 7.2 mm | 18.0 mm |
+| Elbow 95° → 73°, the same | 8.6 mm | 17.7 mm |
+| Elbow 60° → 0°, the other elbow bent | 17.8 mm | 17.7 mm |
+| Fingertip 40° → 0°, a toe bent | 1.5 mm | 4.6 mm |
+| Upper arm 0° → 145° | 75.3 mm | 75.3 mm |
+| Upper arm 145° → 0° | 51.9 mm | 33.8 mm |
+| Thigh 0° → 90° | 41.4 mm | 41.4 mm |
+| Thigh 90° → 0° | 48.5 mm | 0.0 mm |
+
+So the key is best left on. Turned down it takes the correction from every other bent joint too, and that is only better once no joint is bent. The upper arm is off furthest because a helper bone in the shoulder, which turns half as far, is not turned along there.
 
 E15 creates corrections only where skinning and weight adjustments leave a documented defect. Store each correction with template hash, vertex deltas, affected joint IDs, driving angle samples and interpolation rule. Evaluate the correction in shaped rest space before skinning. Neutral must have zero contribution. Save the original deltas and rules in the native project.
 
