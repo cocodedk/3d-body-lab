@@ -1,6 +1,7 @@
 namespace limb
 
 priv const FIGURE: str = "Figure"
+priv const HAIR: str = "Hair"
 
 /// The open body in its pose as one GLB file: a still shape without a skeleton, exactly the surface on the page. None without
 /// a surface.
@@ -12,7 +13,9 @@ pub fn Editor.posed_glb(mut e: Editor) -> Option<Vec<u8>> {
     let normal = parts.vectors(smooth(points, skin.body.corners), false)
     let mesh = skin.body.mesh(mut parts, Attributes { POSITION: position, NORMAL: normal, JOINTS_0: .None, WEIGHTS_0: .None }, .None)
     let node = Node { name: FIGURE, mesh: .Some(0), skin: .None, children: [], translation: [] }
-    .Some(finished(skin.body, parts, [0], [move node], move mesh, [], []))
+    let looks = skin.body.looks()
+    let hair: Option<HairPart> = if e.hair() is .Some(points) { .Some(HairPart { points, look: hair_looks()[e.doc.hair].clone(), bone: .None }) } else { .None }
+    .Some(finished(move looks, move parts, [0], [move node], move mesh, move hair, [], []))
 }
 
 /// The triangles of each part of the body over one list of points. `fold` holds how far each point moves with the shape key.
@@ -35,15 +38,44 @@ pub fn Body.mesh(body: Body, mut parts: Parts, points: Attributes, fold: Option<
     }
 }
 
-priv fn finished(body: Body, parts: Parts, move roots: Vec<u64>, move nodes: Vec<Node>, move mesh: Mesh, move skins: Vec<Rig>, move animations: Vec<Clip>) -> Vec<u8> {
+/// The hair is a mesh of its own. With `bone` it hangs from that one alone.
+priv struct HairPart { points: Vec<Vec3>, look: Look, bone: Option<u64> }
+
+priv fn HairPart.mesh(h: HairPart, mut parts: Parts, material: u64) -> Mesh {
+    let corners = hair_corners()
+    let position = parts.vectors(h.points, true)
+    let normal = parts.vectors(smooth(h.points, corners), false)
+    let attributes = Attributes { POSITION: position, NORMAL: normal, JOINTS_0: .None, WEIGHTS_0: .None }
+    if h.bone is .Some(b) {
+        let pulled = [Hold { first: b, second: b }.pull(at) for at in h.points]
+        attributes.JOINTS_0 = .Some(parts.joints(pulled))
+        attributes.WEIGHTS_0 = .Some(parts.weights(pulled))
+    }
+    Mesh { name: HAIR, primitives: [Primitive { attributes, indices: parts.indices(corners), material, targets: [] }], weights: [], extras: .None }
+}
+
+/// How the parts look that this body has.
+pub fn Body.looks(body: Body) -> Vec<Look> {
     let all = looks()
+    [all[i].clone() for i in 0..all.len() if body.parts[i] > 0]
+}
+
+priv fn finished(move looks: Vec<Look>, move parts: Parts, move roots: Vec<u64>, move nodes: Vec<Node>, move mesh: Mesh, move hair: Option<HairPart>, move skins: Vec<Rig>, move animations: Vec<Clip>) -> Vec<u8> {
+    let meshes: Vec<Mesh> = [move mesh]
+    if hair is .Some(h) {
+        roots.push(nodes.len())
+        // The skeleton of a file is its first skin.
+        nodes.push(Node { name: HAIR, mesh: .Some(meshes.len()), skin: if h.bone.is_some() { .Some(0) } else { .None }, children: [], translation: [] })
+        meshes.push(h.mesh(mut parts, looks.len()))
+        looks.push(h.look.clone())
+    }
     let document = Document {
         asset: Asset { version: "2.0", generator: GENERATOR }
         scene: 0
         scenes: [Scene { nodes: roots }]
         nodes
-        meshes: [mesh]
-        materials: [all[i].material() for i in 0..all.len() if body.parts[i] > 0]
+        meshes
+        materials: [look.material() for look in looks]
         skins
         animations
         accessors: parts.accessors.clone()

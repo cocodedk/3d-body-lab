@@ -1,0 +1,123 @@
+namespace limb
+
+/// A head as a box of 16 by 20 cm around the axis of the neutral one, from below the root of the neck to 1.76 m.
+priv fn with_head() -> Editor {
+    let body = bare_body()
+    add_box(mut body, "Head", v3(-0.08, 1.4, -0.1), v3(0.08, 1.76, 0.1))
+    body.parts = [body.corners.len(), 0, 0, 0, 0]
+    let e = Editor.new()
+    e.wear(NEUTRAL, body)
+    e
+}
+
+priv fn measure_to(mut e: Editor, id: str, value: f64) {
+    let _ = e.reshape(e.control(id) ?? 0, value, false)
+}
+
+priv fn with_hair(length: f64) -> Editor {
+    let e = with_head()
+    measure_to(mut e, HAIR_LENGTH, length)
+    e
+}
+
+priv fn strands(length: f64) -> Vec<Vec3> {
+    let e = with_hair(length)
+    e.hair() ?? []
+}
+
+priv fn lowest(points: [Vec3]) -> f64 {
+    let low = std.f64.INFINITY
+    for p in points { low = lesser(low, p.y) }
+    low
+}
+
+test "a body starts bald, and its hair is one closed shell" {
+    let e = with_head()
+    let nothing = Editor.new()
+    assert e.hair().is_none() && nothing.hair().is_none()
+    let hair = strands(0.05)
+    assert hair.len() == HAIR_POINTS
+    let corners = hair_corners()
+    let edges: Vec<(u32, u32)> = []
+    for t in 0..corners.len() / 3 { for k in 0..3 { edges.push((corners[t * 3 + k], corners[t * 3 + (k + 1) % 3])) } }
+    edges.sort_by_key({ edge => edge.0.to_u64() * HAIR_POINTS + edge.1.to_u64() })
+    let back = [(b, a) for (a, b) in edges]
+    back.sort_by_key({ edge => edge.0.to_u64() * HAIR_POINTS + edge.1.to_u64() })
+    // Every edge is there once in each direction.
+    assert edges == back
+    for i in 1..edges.len() { assert edges[i] != edges[i - 1] }
+}
+
+test "hair lies on the head as thick as asked, hangs down by its length and ends above the shoulders" {
+    let short = with_hair(0.02)
+    let points = short.hair() ?? []
+    // The crown, 15 mm above the head, and the same place inside.
+    assert (points[0].y - 1.775).abs() < HAIR_ERROR && (points[(HAIR_POINTS / 2)].y - 1.759).abs() < HAIR_ERROR
+    measure_to(mut short, HAIR_THICKNESS, 0.03)
+    assert ((short.hair() ?? [])[0].y - 1.78).abs() < HAIR_ERROR
+    measure_to(mut short, HAIR_LENGTH, 0.05)
+    assert ((short.hair() ?? [])[0].y - 1.79).abs() < HAIR_ERROR
+    // The hairline at the back is 77 mm below the eyes, which are at 1.625 m, and the root of the neck at 1.49 m.
+    let (at_2, at_5, longest) = (lowest(points), lowest(strands(0.05)), lowest(strands(0.15)))
+    assert (at_2 - 1.5285).abs() < 0.001 && (at_5 - 1.4985).abs() < 0.001 && (longest - 1.49).abs() < HAIR_ERROR
+}
+
+/// Rays go down 0.01 mm beside the middle.
+priv const HAIR_ERROR: f64 = 0.0001
+
+test "hair turns with the head and grows with the body, and changes nothing else" {
+    let e = with_hair(0.1)
+    let (rest, skin, frames) = (e.hair() ?? [], e.surface() ?? [], e.frames())
+    let bald = with_head()
+    assert (e.resting_hair() ?? []) == rest && (bald.surface() ?? []) == skin
+    e.choose_ranges(true)
+    turn(mut e, "neck-turn", 40.0)
+    let head = bone_number(template(NEUTRAL), "Head") ?? 0
+    let way = frames[head].way(e.frames()[head])
+    let turned = e.hair() ?? []
+    for i in 0..rest.len() { assert near(turned[i], way.point(rest[i])) }
+    assert (e.resting_hair() ?? []) == rest
+    turn(mut e, "neck-turn", 0.0)
+    let _ = reshaped(mut e, SIZE, 1.1, false)
+    // The inside stays 1 mm under the skin.
+    let (grown, root) = (e.hair() ?? [], frames[0].at)
+    for i in 0..rest.len() { assert grown[i].minus(root).minus(rest[i].minus(root).times(1.1)).length() < 2.0 * HAIR_ERROR }
+}
+
+test "the colour of the hair is one step to undo, is saved by its name and stays with another body, as its length does" {
+    let e = Editor.new()
+    let brown = e.doc.clone()
+    assert !e.choose_hair(hair_looks().len()) && !e.can_undo()
+    assert e.choose_hair(2) && e.doc.hair == 2
+    let opened = Editor.new()
+    opened.load(e.save())?
+    assert opened.doc == e.doc
+    measure_to(mut e, HAIR_LENGTH, 0.1)
+    assert e.choose_body(1) == .Some(.Free) && e.doc.hair == 2 && e.measure(HAIR_LENGTH) == 0.1
+    assert e.undo() && e.undo() && e.undo() && e.doc == brown
+    let old = r#"{"schema":1,"angles":[],"shape":[]}"#
+    opened.load(old)?
+    assert opened.doc == brown
+    let unknown = r#"{"schema":1,"hair":"Green","angles":[],"shape":[]}"#
+    assert (try opened.load(unknown)).err() == .Some(.UnknownId { id: "Green" })
+}
+
+test "both files hold the hair as a part of its own with its colour, and none for a bald head" {
+    let e = with_hair(0.1)
+    let _ = e.choose_hair(3)
+    for file in [e.posed_glb() ?? [], e.rigged_glb() ?? []] {
+        let (g, _binary) = halves(file)?
+        let meshes = g.meshes ?? []
+        let materials = g.materials ?? []
+        assert inspect(file) == .Clear
+        assert meshes.len() == 2 && materials.len() == 2 && materials[1].name == .Some("Red") && meshes[1].primitives[0].material == .Some(1)
+    }
+    // The still one can stand beside the body, with its hair.
+    assert read_still(e.posed_glb() ?? [])?.points.len() == HAIR_POINTS + 8
+    let own = e.rigged_glb() ?? []
+    assert e.changes_in(own)?.same
+    let _ = e.choose_hair(0)
+    assert e.changes_in(own)?.painted
+    let bald = with_head()
+    assert ((halves(bald.rigged_glb() ?? [])?).0.meshes ?? []).len() == 1
+}

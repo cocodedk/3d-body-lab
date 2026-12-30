@@ -10,9 +10,9 @@ pub struct Value { pub id: str, pub value: f64 }
 
 /// The saved form. `extended`, `body`, `lift`, `kept` and `eyes_apart` are missing in files from before they existed, and then mean
 /// no, neutral, 0, none and whatever the angles of the eyes say. `gaze` is there only while the eyes are aimed at a point.
-/// `kept_at` are the places of the kept ends, and `camera` is where the page looks from and at, and `character` the file of another program whose pose was taken. Every number carries the name of what it sets, so the order can change later.
+/// `hair` is the name of its colour. `kept_at` are the places of the kept ends, and `camera` is where the page looks from and at, and `character` the file of another program whose pose was taken. Every number carries the name of what it sets, so the order can change later.
 @derive(Eq, Show, std.Json)
-priv struct Project { schema: u64, surface: Option<str>, extended: Option<bool>, body: Option<str>, lift: Option<f64>, kept: Option<Vec<str>>, kept_at: Option<Vec<Vec<f64>>>, camera: Option<Vec<f64>>, eyes_apart: Option<bool>, gaze: Option<Vec<f64>>, angles: Vec<Value>, shape: Vec<Value>, character: Option<Character> }
+priv struct Project { schema: u64, surface: Option<str>, extended: Option<bool>, body: Option<str>, lift: Option<f64>, kept: Option<Vec<str>>, kept_at: Option<Vec<Vec<f64>>>, camera: Option<Vec<f64>>, eyes_apart: Option<bool>, gaze: Option<Vec<f64>>, hair: Option<str>, angles: Vec<Value>, shape: Vec<Value>, character: Option<Character> }
 
 /// A character of another program that is kept with the project, by its file's name and hash, which of its joints are ours, and
 /// how its pose was taken. The last is missing in projects from before it was kept.
@@ -46,6 +46,7 @@ pub fn Editor.text(e: Editor, move surface: Option<str>) -> str {
         camera: if e.camera is .Some(c) { .Some(c.numbers()) } else { .None }
         eyes_apart: .Some(e.doc.eyes_apart)
         gaze: if e.doc.gaze is .Some(at) { .Some([at.x, at.y, at.z]) } else { .None }
+        hair: .Some(hair_looks()[e.doc.hair].name.clone())
         angles: e.angle_values()
         shape: [Value { id: controls[i].id.clone(), value: e.doc.shape[i] } for i in 0..controls.len()]
         character: e.character.clone()
@@ -59,14 +60,18 @@ priv struct BoneName { joint: str, parent: Option<u64> }
 @derive(Eq, Show, std.Json)
 priv struct BodyFacts { id: str, child: bool, controls: Vec<ShapeControl> }
 
+/// How many points and triangle corners the hair has, and the colours to choose from.
 @derive(Eq, Show, std.Json)
-priv struct Catalogue { bodies: Vec<BodyFacts>, bones: Vec<BoneName>, motions: Vec<Motion>, rules: Vec<str>, looks: Vec<Look> }
+priv struct HairFacts { points: u64, corners: u64, looks: Vec<Look> }
+
+@derive(Eq, Show, std.Json)
+priv struct Catalogue { bodies: Vec<BodyFacts>, bones: Vec<BoneName>, motions: Vec<Motion>, rules: Vec<str>, looks: Vec<Look>, hair: HairFacts }
 
 /// Everything an artist can choose or change, with the sources of the movements, in the order the editor numbers them.
 pub fn catalogue() -> str {
     let bodies = [BodyFacts { id: BODIES[kind].0.clone(), child: BODIES[kind].1, controls: shape_controls(kind) } for kind in 0..BODIES.len()]
     let bones = [BoneName { joint: b.joint.clone(), parent: b.parent } for b in template(NEUTRAL)]
-    std.json.encode(Catalogue { bodies, bones, motions: movements(), rules: [r.id.clone() for r in posture_rules()], looks: looks() })
+    std.json.encode(Catalogue { bodies, bones, motions: movements(), rules: [r.id.clone() for r in posture_rules()], looks: looks(), hair: HairFacts { points: HAIR_POINTS, corners: hair_corners().len(), looks: hair_looks() } })
 }
 
 /// Reads a saved project into the editor. On any problem the open project stays as it was.
@@ -90,6 +95,10 @@ pub fn Editor.load(mut e: Editor, text: str) fails { BadProject } {
     for v in project.shape {
         let .Some(at) = fresh.control(v.id) else { fail .UnknownId { id: v.id.clone() } }
         take(fresh.reshape(at, v.value, false), v)?
+    }
+    if project.hair is .Some(name) {
+        let .Some(colour) = hair_looks().find_index({ l => l.name == name }) else { fail .UnknownId { id: name.clone() } }
+        fresh.doc.hair = colour
     }
     fresh.doc.lift = project.lift ?? 0.0
     if !(fresh.doc.lift.abs() <= MOST_LIFT_METRES) { fail .OutOfRange { id: "lift" } }

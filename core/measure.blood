@@ -42,6 +42,11 @@ priv const HEAVY: u64 = 1
 priv const SLACK: u64 = 2
 priv const STRONG: u64 = 3
 pub const CHANGES: u64 = 4
+/// In metres, as least, most and start. 0 is a bald head, and the longest hair ends just above the shoulders.
+pub const HAIR_LENGTH: str = "hair-length"
+priv const HAIR_LENGTHS: (f64, f64, f64) = (0.0, 0.15, 0.0)
+pub const HAIR_THICKNESS: str = "hair-thickness"
+priv const HAIR_THICKNESSES: (f64, f64, f64) = (0.005, 0.04, 0.015)
 /// A larger head would press the chin of the girl into her throat.
 priv const HEAD_REACH: f64 = 0.15
 
@@ -78,6 +83,7 @@ priv fn placed_measures() -> Vec<Placed> {
     all
 }
 
+/// Those of the hair come last.
 pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
     let offsets = left_offsets(kind)
     let controls: Vec<ShapeControl> = []
@@ -90,6 +96,8 @@ pub fn shape_controls(kind: u64) -> Vec<ShapeControl> {
             low: start * (1.0 - m.reach), high: start * (1.0 + m.reach), start
         })
     }
+    // Hair changes neither the bones nor the skin, so it is no `Measure`.
+    for (id, (low, high, start)) in [(HAIR_LENGTH, HAIR_LENGTHS), (HAIR_THICKNESS, HAIR_THICKNESSES)] { controls.push(ShapeControl { id: id.clone(), joint: "Neck", unit: .Metres, low, high, start }) }
     controls
 }
 

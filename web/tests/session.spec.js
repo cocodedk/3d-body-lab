@@ -8,7 +8,7 @@ const bend = page => control(page, 'Bend').number
 async function growAll(page) {
   for (const part of await page.locator('#part option').allTextContents()) {
     await select(page, part)
-    const sliders = page.locator('#panel .movement').filter({ hasNotText: /°|Body mass|Muscle/ }).locator('input[type=range]')
+    const sliders = page.locator('#panel .movement').filter({ hasNotText: /°|Body mass|Muscle|Hair/ }).locator('input[type=range]')
     for (const slider of await sliders.all()) await slider.press('End')
   }
 }

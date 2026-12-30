@@ -1,0 +1,80 @@
+namespace limb
+
+// Where hair stands on a head: columns of places on the skin, all around it and from the crown down to the root of the neck.
+
+priv const COLUMNS: u64 = 48
+/// The places on the skin of one column: from the crown to the height of the eyes, and from there to the root of the neck.
+priv const UPPER: u64 = 12
+priv const LOWER: u64 = 12
+
+/// The bodies have a seam right in the middle, which a line may miss, so the lines run this far beside it.
+priv const BESIDE_SEAM_METRES: f64 = 0.00001
+/// Rays start outside of any head.
+priv const OUTSIDE_METRES: f64 = 0.5
+/// A place on the skin: a triangle and what each of its corners counts.
+@derive(Copy, Eq, Show)
+priv struct Root { triangle: u64, shares: [f64; 3] }
+
+/// The places under every column, found on the body as it was made. Empty for a body without a head.
+pub fn Body.roots(body: Body, bones: [Bone]) -> Vec<Root> {
+    let places = [p.at for p in body.points]
+    let near = [["Head", "Neck", "Chest"].any({ name => name == b.joint }) for b in bones]
+    let own = [i for i in 0..body.corners.len() / 3 if near[body.points[corners_of(body.corners, i)[0]].main_bone()]]
+    let axis = body.axis(bones)
+    let roots: Vec<Root> = []
+    for column in 0..COLUMNS {
+        // All lines of a column lie in one upright plane, which only a few triangles cross.
+        let across = axis.line(column, UPPER).1.cross(v3(0.0, 1.0, 0.0))
+        let crossed: Vec<u64> = []
+        for i in own {
+            let t = triangle_at(places, body.corners, i)
+            let sides = [p.minus(axis.eyes).dot(across) for p in [t.a, t.b, t.c]]
+            if sides.any({ s => s <= 0.0 }) && sides.any({ s => s >= 0.0 }) { crossed.push(i) }
+        }
+        for row in 0..=UPPER + LOWER {
+            let (from, out) = axis.line(column, row)
+            let start = from.plus(out.times(OUTSIDE_METRES))
+            let (nearest, triangle) = first_met(places, body.corners, crossed, start, out.times(-1.0)) ?? return []
+            roots.push(Root { triangle, shares: triangle_at(places, body.corners, triangle).shares(start.minus(out.times(nearest))) })
+        }
+    }
+    roots
+}
+
+/// What each corner counts at a place in the triangle.
+priv fn Triangle.shares(t: Triangle, p: Vec3) -> [f64; 3] {
+    let (ab, ac, ap) = (t.b.minus(t.a), t.c.minus(t.a), p.minus(t.a))
+    let across = ab.cross(ac)
+    let whole = across.dot(across)
+    let (b, c) = (ap.cross(ac).dot(across) / whole, ab.cross(ap).dot(across) / whole)
+    [1.0 - b - c, b, c]
+}
+
+/// The line down the middle of a head: `eyes` lies at the height of the eyes, and `deep` is how far the neck goes down from there.
+@derive(Copy, Eq, Show)
+pub struct Axis { pub eyes: Vec3, pub deep: f64 }
+
+pub fn Body.axis(body: Body, bones: [Bone]) -> Axis {
+    let (head, eye, neck) = (body.resting(bones, "Head"), body.resting(bones, "Eye.L"), body.resting(bones, "Neck"))
+    Axis { eyes: v3(head.x + BESIDE_SEAM_METRES, eye.y, head.z), deep: eye.y - neck.y }
+}
+
+priv fn Body.resting(body: Body, bones: [Bone], joint: str) -> Vec3 { body.rest[bone_number(bones, joint) ?? 0].at }
+
+/// Where a line to the skin starts, and its way outward.
+pub fn Axis.line(a: Axis, column: u64, row: u64) -> (Vec3, Vec3) {
+    let around = degrees_of(column) * RADIANS_PER_DEGREE
+    let out = v3(std.f64.sin(around), 0.0, std.f64.cos(around))
+    if row >= UPPER { return (a.eyes.minus(v3(0.0, a.deep * (row - UPPER).to_f64() / LOWER.to_f64(), 0.0)), out) }
+    let down = row.to_f64() / UPPER.to_f64() * 90.0 * RADIANS_PER_DEGREE
+    (a.eyes, out.times(std.f64.sin(down)).plus(v3(0.0, std.f64.cos(down), 0.0)))
+}
+
+/// From the front toward the left side of the body.
+priv fn degrees_of(column: u64) -> f64 { column.to_f64() * FULL_TURN / COLUMNS.to_f64() }
+
+pub fn Body.place_of(body: Body, root: Root) -> Vec3 {
+    let (at, corners) = (v3(0.0, 0.0, 0.0), corners_of(body.corners, root.triangle))
+    for k in 0..corners.len() { at = at.plus(body.points[corners[k]].at.times(root.shares[k])) }
+    at
+}

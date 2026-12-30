@@ -57,6 +57,27 @@ pub fn Editor.surface(mut e: Editor) -> Option<Vec<Vec3>> {
     .Some(points)
 }
 
+/// Where every point of the hair of the open body is. None while the head is bald.
+pub fn Editor.hair(mut e: Editor) -> Option<Vec<Vec3>> { e.hair_in(e.doc.stance(e.motions)) }
+
+/// The same for the body at rest, with its measurements.
+pub fn Editor.resting_hair(mut e: Editor) -> Option<Vec<Vec3>> {
+    let measured = measured(e.doc.kind, e.doc.shape)
+    let frames = world_frames(measured.bones, [], [])
+    e.hair_in(Stance { measured, frames })
+}
+
+priv fn Editor.hair_in(mut e: Editor, stance: Stance) -> Option<Vec<Vec3>> {
+    let kind = e.doc.kind
+    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
+    let size = e.measure(SIZE)
+    let points = skin.hair(stance, e.measure(HAIR_LENGTH) * size, e.measure(HAIR_THICKNESS) * size)
+    e.skins[kind] = .Some(move skin)
+    points
+}
+
+pub fn Editor.measure(e: Editor, id: str) -> f64 { e.doc.shape[e.control(id) ?? 0] }
+
 /// From the crown to the lower sole in neutral. None without a surface.
 pub fn Editor.height(mut e: Editor) -> Option<f64> {
     let kind = e.doc.kind
@@ -89,9 +110,11 @@ pub fn Editor.place_on_floor(mut e: Editor) -> bool {
 /// carry the two parts, or None when it arrived.
 priv fn Editor.arrive(mut e: Editor, from: Doc) -> Option<(u64, u64)> {
     let kind = e.doc.kind
-    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
     let to = e.doc.clone()
     let motions = e.motions.clone()
+    // What moves no skin, such as hair or a colour, cannot make it touch.
+    if from.stance(motions) == to.stance(motions) { return .None }
+    let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
     let meeting = skin.follow(steps_between(motions, from, to, skin.body), { share => from.toward(to, share).stance(motions) })
     let touching: Option<(u64, u64)> = .None
     if meeting is .Some(m) {
@@ -158,7 +181,7 @@ priv fn Skin.middle_of(s: Skin, m: Meeting, points: [Vec3]) -> Vec3 {
 /// The bone that carries most of a triangle's first corner.
 pub fn Skin.bone_under(s: Skin, triangle: u64) -> u64 { s.body.points[corners_of(s.body.corners, triangle)[0]].main_bone() }
 
-priv fn SkinPoint.main_bone(p: SkinPoint) -> u64 {
+pub fn SkinPoint.main_bone(p: SkinPoint) -> u64 {
     let best: u64 = 0
     for k in 1..p.shares.len() { if p.shares[k] > p.shares[best] { best = k } }
     p.bones[best]

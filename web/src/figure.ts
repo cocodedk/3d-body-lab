@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import type { Bodies } from './body'
 import type { Editor } from './editor'
+import { makeHair, materialOf } from './hair'
 import { PLACE_VALUES } from './wasm'
 
 const COLOURS = { bone: 0x8fb7c9, arc: 0xa0f2cf, handle: 0xffcf82, end: 0x6fb8ff, touch: 0xff5a4d }
@@ -15,7 +16,7 @@ export const NO_MOVEMENT = -1
 
 export function makeFigure(editor: Editor, bodies: Bodies) {
   const group = new THREE.Group()
-  const materials = editor.looks.map(({ colour, roughness }) => new THREE.MeshStandardMaterial({ color: colour, roughness }))
+  const materials = editor.looks.map(materialOf)
   let selected = NO_MOVEMENT
 
   const arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COLOURS.arc, depthTest: false }))
@@ -41,6 +42,8 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
   const skin = new THREE.Mesh(new THREE.BufferGeometry(), materials)
   skin.frustumCulled = false
   group.add(skin)
+  const hair = makeHair(editor)
+  group.add(hair.mesh)
   let worn = -1
 
   /** Takes the triangles of one body. */
@@ -61,6 +64,7 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
     const surface = skin.geometry.getAttribute('position') as THREE.BufferAttribute
     surface.copyArray(editor.surface()).needsUpdate = true
     skin.geometry.computeVertexNormals()
+    hair.bend()
     editor.frames().forEach(([x = 0, y = 0, z = 0], i) => places.setXYZ(i, x, y, z))
     places.needsUpdate = true
     const held = endAt()

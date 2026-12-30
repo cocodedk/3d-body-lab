@@ -9,7 +9,9 @@ const SHAPES: Record<string, string> = {
   'forearm-length': 'Forearm length', 'upper-arm-length': 'Upper arm length', 'thigh-length': 'Thigh length', 'shin-length': 'Lower leg length',
   'torso-length': 'Torso length', 'shoulder-width': 'Shoulder width', 'hip-width': 'Hip width', size: 'Size',
   'hand-size': 'Hand size', 'foot-size': 'Foot size', 'head-size': 'Head size', 'chest-girth': 'Chest', 'waist-girth': 'Waist', 'hip-girth': 'Hips', 'body-mass': 'Body mass', muscle: 'Muscle',
+  'hair-length': 'Hair length', 'hair-thickness': 'Hair thickness',
 }
+export const HAIR_COLOUR = 'Hair colour'
 export const KEYS = 'The arrow keys change this by 1, and with Shift by 0.1.'
 export const ALSO_HERE = 'Also here:'
 export const NO_PART = 'No body part has that name. Try “left hand” or “knee”.'
@@ -29,7 +31,7 @@ export const UNVERIFIED = 'Each of these limits is checked on its own. How far t
 /** What an artist should know about the controls of a part. */
 export const ABOUT: Record<string, string> = {
   Pelvis: 'With less muscle the body gets softer and a little larger. For a thinner body, lower Body mass.',
-  Neck: "Forward and back is locked, because NASA's table gives two ranges that contradict each other.",
+  Neck: "Forward and back is locked, because NASA's table gives two ranges that contradict each other. To see hair, set Hair length above 0. Hair thickness and colour show only then.",
 }
 /** The measurement every length is multiplied by. */
 export const SIZE = 'size'

@@ -51,7 +51,7 @@ export function openEditor(wasm: Wasm) {
   const { core, lend, take, send, read, readText } = wasm
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
-  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[]; looks: Look[] }
+  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[]; looks: Look[]; hair: { points: number; corners: number; looks: Look[] } }
   const boneCount = catalogue.bones.length
   /** How many points the skin of each body has. */
   const pointsOf: number[] = []
@@ -163,6 +163,18 @@ export function openEditor(wasm: Wasm) {
     },
     /** Where every one of the points of the open body is, three numbers each. */
     surface: () => take(Float32Array, (pointsOf[core.studio_body(handle)] ?? 0) * PLACE_VALUES, (at, count) => core.studio_surface(handle, at, count)),
+    /** The corners of the triangles of the hair, the same for every head. */
+    hairCorners: () => take(Uint32Array, catalogue.hair.corners, core.studio_hair_corners),
+    /** Where every point of the hair is, three numbers each; null for a bald head. */
+    hairPoints() {
+      const count = catalogue.hair.points * PLACE_VALUES
+      let status = OK
+      const points = lend(Float32Array, count, address => { status = core.studio_hair(handle, address, count) })
+      return status === OK ? points : null
+    },
+    /** The colour of the hair, by its place in `hair.looks`. */
+    hairColour: () => core.studio_hair_colour(handle),
+    chooseHair: (colour: number) => core.studio_choose_hair(handle, colour) === OK,
     /** The joints whose skin shows along lines of sight, six numbers each; what the first line meets comes first. */
     pick(lines: number[]) {
       const [count = 0, ...bones] = ask([lines], 1 + lines.length / RAY_VALUES, ([at = 0], out, room) => core.studio_pick(handle, at, lines.length, out, room)) ?? []

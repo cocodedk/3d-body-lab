@@ -2,9 +2,9 @@ namespace limb
 
 /// What the artist authored: which body, one angle per movement, one value per shape control, whether ranges from outside
 /// NASA may be used, how far the whole character was moved up to stand on the floor, where each of `ENDS` is kept,
-/// whether each eye turns alone, and the point both are aimed at, as the head has it.
+/// whether each eye turns alone, the point both are aimed at, as the head has it, and which of `hair_looks` the hair has.
 @derive(Eq, Show)
-pub struct Doc { pub kind: u64, pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool, pub lift: f64, pub kept: Vec<Option<Vec3>>, pub eyes_apart: bool, pub gaze: Option<Vec3> }
+pub struct Doc { pub kind: u64, pub angles: Vec<f64>, pub shape: Vec<f64>, pub extended: bool, pub lift: f64, pub kept: Vec<Option<Vec3>>, pub eyes_apart: bool, pub gaze: Option<Vec3>, pub hair: u64 }
 
 /// The open project with its history. A drag is one gesture and becomes one undo step.
 pub struct Editor {
@@ -26,7 +26,7 @@ pub struct Editor {
 
 pub fn Editor.new() -> Editor {
     let motions = movements()
-    let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false, lift: 0.0, kept: [.None for _e in ENDS], eyes_apart: false, gaze: .None }
+    let doc = Doc { kind: NEUTRAL, angles: [0.0 for _m in motions], shape: [c.start for c in shape_controls(NEUTRAL)], extended: false, lift: 0.0, kept: [.None for _e in ENDS], eyes_apart: false, gaze: .None, hair: BROWN }
     Editor { motions, rules: posture_rules(), doc, before: .None, undone: [], done: [], touched: .None, skins: [.None for _b in 0..BODIES.len()], camera: .None, character: .None }
 }
 
@@ -77,6 +77,8 @@ pub fn Editor.choose_body(mut e: Editor, kind: u64) -> Option<Stop> {
     let to = e.doc.clone()
     to.kind = kind
     for i in 0..now.len() {
+        // Also hair, whose length starts at 0 and so has no share.
+        if before[i].start == now[i].start { continue }
         if hold(to.shape[i] / before[i].start * now[i].start, now[i].low, now[i].high) is .Some(a) { to.shape[i] = a.value }
     }
     .Some(e.go(move to))

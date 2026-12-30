@@ -1,0 +1,26 @@
+namespace bridge
+
+/// Writes where every point of the hair of the open body is, three numbers each. BAD_REQUEST while the head is bald.
+@export("studio_hair")
+pub fn hair(handle: u64, mut out: [f32]) -> i32 {
+    let answer = std.hot.try_with_box_mut<limb.Editor, Option<Vec<limb.Vec3>>>(handle) { mut e => e.hair() } ?? return NO_PROJECT
+    let points = answer ?? return BAD_REQUEST
+    done(.Some(write_places(points, mut out)))
+}
+
+/// Writes the corners of the triangles of the hair, which are the same for every head.
+@export("studio_hair_corners")
+pub fn hair_corners(mut out: [u32]) -> i32 {
+    let corners = limb.hair_corners()
+    if corners.len() != out.len() { return BAD_REQUEST }
+    for i in 0..out.len() { out[i] = corners[i] }
+    OK
+}
+
+/// The place of the colour of the hair in the catalogue, -1 when the handle is unknown.
+@export("studio_hair_colour")
+pub fn hair_colour(handle: u64) -> i32 { std.hot.try_with_box<limb.Editor, i32>(handle) { e => e.doc.hair.to_i32() } ?? -1 }
+
+/// Colours the hair.
+@export("studio_choose_hair")
+pub fn choose_hair(handle: u64, colour: u32) -> i32 { done(std.hot.try_with_box_mut<limb.Editor, bool>(handle) { mut e => e.choose_hair(colour.to_u64()) }) }

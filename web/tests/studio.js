@@ -3,21 +3,23 @@ import { mkdirSync } from 'node:fs'
 import { expect, test as base } from '@playwright/test'
 import { ARC_STEPS } from '../src/figure.ts'
 import { PLACE_VALUES } from '../src/wasm.ts'
+import { HAIR_POINTS } from './parts.js'
 
 export { expect }
 
 /** The skin is by far the longest list of points, and only the arc of a movement has as many numbers as an arc. */
 const SKIN_NUMBERS = 30000
 const ARC_NUMBERS = (ARC_STEPS + 1) * PLACE_VALUES
+const HAIR_NUMBERS = HAIR_POINTS * PLACE_VALUES
 /** Enough of a list to tell places from directions. */
 const SOME_NUMBERS = 300
 const PICTURES = 'test-results/pictures'
 
 /** Runs in the page before its own code, and keeps what goes to the graphics card. */
-function watch({ least, arc, some }) {
+function watch({ least, arc, hair, some }) {
   const card = WebGL2RenderingContext.prototype
   const held = new Map()
-  const seen = { bad: 0, uploads: 0, arc: null, skin: null }
+  const seen = { bad: 0, uploads: 0, arc: null, skin: null, hair: null }
   let bound = null
   const wrap = (name, before) => {
     const real = card[name]
@@ -26,18 +28,22 @@ function watch({ least, arc, some }) {
       return real.apply(this, given)
     }
   }
+  /** The other list of the same length holds directions, and those are one long. */
+  const holdsDirections = list => {
+    let directions = 0
+    for (let i = 0; i < some; i += 3) if (Math.abs(Math.hypot(list[i], list[i + 1], list[i + 2]) - 1) < 1e-3) directions++
+    return directions >= some / 6
+  }
   const keep = (target, ...rest) => {
     const list = rest.find(value => value instanceof Float32Array)
     if (target !== WebGL2RenderingContext.ARRAY_BUFFER || !list) return
     if (list.length === arc) seen.arc = list.slice()
+    if (list.length === hair && !holdsDirections(list)) seen.hair = list.slice()
     if (list.length < least) return
     seen.uploads++
     for (const value of list) if (!Number.isFinite(value)) seen.bad++
     held.set(bound, list.slice())
-    // The other long list holds directions, and those are one long.
-    let directions = 0
-    for (let i = 0; i < some; i += 3) if (Math.abs(Math.hypot(list[i], list[i + 1], list[i + 2]) - 1) < 1e-3) directions++
-    if (directions < some / 6) seen.skin = bound
+    if (!holdsDirections(list)) seen.skin = bound
   }
   wrap('bindBuffer', (target, buffer) => { if (target === WebGL2RenderingContext.ARRAY_BUFFER) bound = buffer })
   wrap('bufferData', keep)
@@ -73,12 +79,18 @@ export async function skin(page) {
     return found
   })
 }
+/** The points of the hair as they were drawn last, or null when it never was. */
+export const hairOf = page => page.evaluate(async () => {
+  await new Promise(requestAnimationFrame)
+  await new Promise(requestAnimationFrame)
+  return window.studioWatch.seen.hair && [...window.studioWatch.seen.hair]
+})
 /** The arc of the selected movement, as places in the world. */
 export const arcOf = page => page.evaluate(() => [...window.studioWatch.seen.arc])
 
 /** Opens the page and waits until the body stands there. */
 async function enter(page) {
-  await page.addInitScript(watch, { least: SKIN_NUMBERS, arc: ARC_NUMBERS, some: SOME_NUMBERS })
+  await page.addInitScript(watch, { least: SKIN_NUMBERS, arc: ARC_NUMBERS, hair: HAIR_NUMBERS, some: SOME_NUMBERS })
   await page.goto('/')
   await expect(page.locator('#panel h2')).toBeVisible()
   await skin(page)

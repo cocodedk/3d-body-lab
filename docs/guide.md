@@ -24,6 +24,7 @@ This is an early version. Please read [what to expect](#what-to-expect-from-this
 - **Handle.** The yellow ball in the picture turns the selected joint along its line.
 - **Blue point.** Select a wrist or an ankle, then drag the blue point. The whole arm or leg follows. With **Keep in place** the hand or foot stays there while you change the rest.
 - **Body mass and Muscle.** Type “whole body” in **Find a body part** and press Enter. A lower **Body mass** makes the body thinner, a higher one heavier. A higher **Muscle** makes it stronger. A lower one makes it softer and often a little larger, not thinner. The percent is a scale from 80 to 120, not a weight.
+- **Hair.** Type “neck” in **Find a body part** and press Enter. Raise **Hair length** above 0 and the hair appears. **Hair thickness** and **Hair colour** then change how it looks. The longest hair ends just above the shoulders. It turns with the head as one piece, so on a turned or tilted head long hair can go into the shoulder.
 - **Link sides.** Left and right then change by the same amount.
 - **Mirror pose.** Each side gets the pose of the other.
 - **Place on floor.** The body moves up or down until its lower foot stands on the floor.

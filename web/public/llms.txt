@@ -13,6 +13,7 @@ An agent outside the browser gets the same tools from the local MCP server `mcp/
 - `choose_ranges`: chooses NASA ranges only, or Extended with ranges from other sources for fingers, toes, foot roll and eyes.
 - `describe_body`: lists every movement and measurement with its value, range and unit, and the height of the body.
 - `set_value`: bends a joint or changes a measurement as one undoable edit. When two parts of the body would touch on the way, nothing changes and the answer names them. Send `linked` as true to change both sides by the same amount; the eyes are left out.
+- `choose_hair_colour`: colours the hair black, brown, blond, red or grey, as one undoable edit. The body is bald until `set_value` puts `hair-length` above 0.
 - `place_on_floor`: moves the whole body up or down until its lower foot stands on the floor, as one undoable edit.
 - `move_to`: moves a hand or a foot to a place in centimetres, and the limb follows, as one undoable edit.
 - `keep_in_place`: keeps a hand or a foot where it is while the rest of the body changes, or lets go of it.

@@ -32,7 +32,10 @@ pub fn read_still(file: [u8]) -> Surface fails { BadGlb } {
     let (raw, binary) = halves(file)?
     if has_joints(raw) { fail .HasSkeleton }
     let all = surface_in(raw, binary)?
-    let skin = all.as_skin()
-    if skin.crossing(all.points).is_some() { fail .Crossing }
+    // A file with nothing but hair has nothing to check.
+    if (try surface_in(without_hair(raw), binary)).ok() is .Some(checked) {
+        let skin = checked.as_skin()
+        if skin.crossing(checked.points).is_some() { fail .Crossing }
+    }
     all
 }

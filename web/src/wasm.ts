@@ -4,6 +4,10 @@ export interface Exports extends WebAssembly.Exports {
   __wasm_call_ctors(): void
   blood_alloc(bytes: number, align: number): number
   blood_free(address: number, bytes: number): void
+  studio_hair(handle: bigint, out: number, count: number): number
+  studio_hair_colour(handle: bigint): number
+  studio_choose_hair(handle: bigint, colour: number): number
+  studio_hair_corners(out: number, count: number): number
   studio_view_eye(view: number, camera: number, count: number): number
   studio_frame_distance(radius: number, fovDegrees: number, aspect: number): number
   studio_time_frames(gaps: number, count: number, out: number, outCount: number): number

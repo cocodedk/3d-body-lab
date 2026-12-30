@@ -52,6 +52,13 @@ priv fn surface_in(raw: Gltf, binary: [u8]) -> Surface fails { BadGlb } {
     all
 }
 
+/// The file without the mesh of any node with the name of our hair. Hair lies in the skin and takes no part in the check.
+priv fn without_hair(g: Gltf) -> Gltf {
+    let nodes = [n.clone() for n in g.nodes ?? []]
+    for i in 0..nodes.len() { if nodes[i].name == .Some(HAIR) { nodes[i].mesh = .None } }
+    Gltf { nodes: .Some(nodes), ..g.clone() }
+}
+
 /// Where each joint of a skin takes a resting point.
 priv fn pulls_of(g: Gltf, binary: [u8], skin: u64, places: [Place]) -> Vec<Place> fails { BadGlb } {
     let s = (g.skins ?? []).get(skin) ?? fail .Damaged

@@ -14,6 +14,18 @@ pub fn Triangle.met(t: Triangle, eye: Vec3, toward: Vec3) -> Option<f64> {
     if u < 0.0 || v < 0.0 || u + v > 1.0 || ahead <= 0.0 { .None } else { .Some(ahead) }
 }
 
+/// The nearest of these triangles that a ray meets: how many times `toward` it goes, and which one.
+priv fn first_met(points: [Vec3], corners: [u32], triangles: [u64], eye: Vec3, toward: Vec3) -> Option<(f64, u64)> {
+    let (nearest, seen): (f64, Option<u64>) = (std.f64.INFINITY, .None)
+    for i in triangles {
+        if triangle_at(points, corners, i).met(eye, toward) is .Some(ahead) && ahead < nearest {
+            nearest = ahead
+            seen = .Some(i)
+        }
+    }
+    .Some((nearest, seen ?? return .None))
+}
+
 /// The joints whose skin shows along lines of sight, in the order of the lines and each one once.
 pub fn Editor.picked(mut e: Editor, rays: [(Vec3, Vec3)]) -> Vec<u64> {
     let joints: Vec<u64> = []
@@ -21,15 +33,9 @@ pub fn Editor.picked(mut e: Editor, rays: [(Vec3, Vec3)]) -> Vec<u64> {
     let .Some(skin) = e.skins[e.doc.kind] else { return joints }
     let bones = template(e.doc.kind)
     let movable = [e.motions.any({ m => m.joint == b.joint }) for b in bones]
+    let all = [i for i in 0..skin.body.corners.len() / 3]
     for (eye, toward) in rays {
-        let (nearest, seen): (f64, Option<u64>) = (std.f64.INFINITY, .None)
-        for i in 0..skin.body.corners.len() / 3 {
-            if triangle_at(points, skin.body.corners, i).met(eye, toward) is .Some(ahead) && ahead < nearest {
-                nearest = ahead
-                seen = .Some(i)
-            }
-        }
-        if seen is .Some(i) {
+        if first_met(points, skin.body.corners, all, eye, toward) is .Some((_ahead, i)) {
             let joint = joint_for(bones, movable, skin.bone_under(i))
             if !joints.contains(joint) { joints.push(joint) }
         }

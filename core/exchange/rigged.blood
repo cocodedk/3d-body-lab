@@ -30,7 +30,9 @@ pub fn Editor.rigged_glb(mut e: Editor) -> Option<Vec<u8>> {
     for i in 0..bones.len() { nodes.push(bone_node(bones, i)) }
     let rig = Rig { inverseBindMatrices: parts.rests(bones), skeleton: FIRST_BONE_NODE, joints: [i + FIRST_BONE_NODE for i in 0..bones.len()] }
     let clip = pose_clip(mut parts, bones, stance.frames, fold.is_some())
-    .Some(finished(body, parts, [FIGURE_NODE, FIRST_BONE_NODE], move nodes, move mesh, [move rig], [move clip]))
+    let looks = body.looks()
+    let hair: Option<HairPart> = if e.resting_hair() is .Some(points) { .Some(HairPart { points, look: hair_looks()[e.doc.hair].clone(), bone: bone_number(bones, "Head") }) } else { .None }
+    .Some(finished(move looks, move parts, [FIGURE_NODE, FIRST_BONE_NODE], move nodes, move mesh, move hair, [move rig], [move clip]))
 }
 
 /// Holds every bone, the place of the first one and the shape key still for the length of the clip.
