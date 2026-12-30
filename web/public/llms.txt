@@ -4,6 +4,8 @@
 
 The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use them instead of reading the screen.
 
+An agent outside the browser gets the same tools from the local MCP server `mcp/server.mjs` in the [repository](https://github.com/cocodedk/3d-body-lab#let-an-agent-use-it). There a file is given by its name in the server's folder, where this list says base64.
+
 - `describe`: says which body is chosen, which joint is selected, which ones can be, where the camera is and what is shown.
 - `choose_body`: puts another body in the same pose: neutral, woman, man, girl or boy.
 - `select_joint`: selects a joint, so its controls and its handle show.

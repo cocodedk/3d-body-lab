@@ -157,7 +157,7 @@ async function start() {
   registerTools([
     {
       name: 'describe',
-      description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for, what is shown and whether a shape to compare with stands beside the body, and which character of another program the project keeps.',
+      description: 'Start here. Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for, what is shown and whether a shape to compare with stands beside the body, and which character of another program the project keeps.',
       annotations: { readOnlyHint: true },
       execute: async () => ({ ok: true, page: '3D Body Lab', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown, reference: !element('#reference').hidden, character: character.name() }),
     },

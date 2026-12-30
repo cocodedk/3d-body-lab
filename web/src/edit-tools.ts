@@ -21,7 +21,7 @@ export function editTools(session: Session, panel: Panel, rows: Row[]): Tool[] {
   return [
     {
       name: 'describe_body',
-      description: 'Lists every movement and measurement you can change, with its current value, its range and its unit, and the height of the body in metres.',
+      description: 'Lists every movement and measurement you can change, with its current value, its range and its unit, and the height of the body in metres. A name that ends in .L or .R is for the left or right side of the body.',
       annotations: { readOnlyHint: true },
       execute: async () => ({ ok: true, values: current(), height: session.editor.height(), ...history() }),
     },

@@ -17,7 +17,8 @@ export function give(bytes: Uint8Array<ArrayBuffer>, type: string, project: stri
   const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: safe + ending })
   link.click()
   URL.revokeObjectURL(link.href)
-  return { name: link.download, bytes: file.size }
+  // The MCP server waits for the file when it reads `download`.
+  return { name: link.download, bytes: file.size, download: true }
 }
 
 /** A file an agent sends as base64; null when it is not. */
@@ -26,8 +27,10 @@ const fileFrom = (base64: string) => fetch(`data:${FILE_TYPE};base64,${base64}`)
 /** The bytes of a file. Too large a file is not even read whole; the core says so about its first bytes. */
 export const bytesOf = async (editor: Editor, file: Blob) => new Uint8Array(await file.slice(0, editor.mostFileBytes + 1).arrayBuffer())
 
+/** The field of a tool that takes a file. The MCP server finds these fields by their encoding, and gives agents a file name instead. */
+export const SENT_FILE = { type: 'string', contentEncoding: 'base64', description: 'The file as base64.' }
 /** What a tool says when it was sent no file. */
-export const GIVE_GLB = 'Give the GLB file as base64.'
+export const GIVE_GLB = 'Give the GLB file in the way this tool describes.'
 /** The bytes of a file an agent sends as base64; null when it is not. */
 export async function bytesFrom(editor: Editor, sent: unknown) {
   const file = typeof sent === 'string' ? await fileFrom(sent) : null

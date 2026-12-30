@@ -45,6 +45,7 @@ Use the [shared conventions](studio.md#transform-conventions). A parent translat
 | `drag` | Every movement of the neutral body by its handle, the main joints of the others, a wrist and an ankle by their point, Keep in place |
 | `session` | Find, Link sides, undo and redo, Escape, all bodies in one session, a body that is refused, the buttons around the picture, the eyes, Ranges, a reload |
 | `files` | Projects, a project file, a pose or a still shape from a GLB file, a kept character, the ZIP file, a file that is none of ours |
+| `mcp` | The MCP server as an agent starts it: every tool of the page, files out to its folder and back, projects after the window or the agent was closed, two agents at once |
 | `phone` | 390 × 844 with a finger: nothing is cut off, targets are large enough, handle, slider, number, tap and swipe |
 
 A failed test prints its message and puts one picture in `test-results/pictures`, with the body hidden.
