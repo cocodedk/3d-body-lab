@@ -1,0 +1,106 @@
+/// J07: makes characters in Bloodshot, posed there by hand, and takes the pose of one that comes back from the studio.
+/// scripts/check-kite.mjs fills in the job, and compares.
+namespace bloodshot
+
+/// One character to write. `from` is a file from the studio to take the pose of; without it `turns` are made by hand.
+@derive(std.Json)
+priv struct LimbJob { out: str, from: Option<str>, turns: Vec<LimbHandTurn>, longer: Vec<LimbLonger>, fingers: bool }
+
+/// Turns a joint, with all that hangs from it, about a line through it in the directions of the world.
+@derive(std.Json)
+priv struct LimbHandTurn { joint: str, axis: Vec<f64>, degrees: f64 }
+
+/// Moves a joint away from the one it hangs from, in metres.
+@derive(std.Json)
+priv struct LimbLonger { joint: str, by: Vec<f64> }
+
+priv const LIMB_FRAMES: u64 = 2
+priv const LIMB_FPS: u64 = 30
+
+test "limb kite" {
+    provide { std.sys.SystemFs } {
+        for job in std.json.decode<Vec<LimbJob>>(std.text.from_utf8_slice(std.sys.Fs.read("{{job}}")?)?)? {
+            let offsets = perf_offsets_all()
+            for l in job.longer {
+                let j = perf_joint_index(l.joint) ?? 0
+                offsets[j] = pv3_add(offsets[j], pv3(l.by[0], l.by[1], l.by[2]))
+            }
+            let stand = if job.from is .Some(path) { limb_stand(std.sys.Fs.read(path)?, offsets.view_of())? } else { limb_by_hand(offsets.view_of(), job.turns) }
+            // Both frames are the same, so that the character stands still.
+            let (p, g, digits): (Vec<PerfVec3>, Vec<PerfMat3>, Vec<PerfVec3>) = ([], [], [])
+            for _frame in 0..LIMB_FRAMES {
+                for at in stand.position { p.push(at) }
+                for turn in stand.rotation { g.push(turn.clone()) }
+                for turn in stand.fingers { digits.push(turn) }
+            }
+            let shape = PerfRetShape { rest: limb_places(offsets.view_of()), offset: offsets.clone() }
+            std.sys.Fs.write(job.out, perf_skin_encode_capture(p.view_of(), g.view_of(), LIMB_FPS, perf_skin_contacts_empty(),
+                if job.fingers { .Some(limb_with_fingers()?) } else { .None }, if job.fingers { .Some(digits) } else { .None }, .Some(shape))?)?
+        }
+    }
+}
+
+priv fn limb_places(offsets: [PerfVec3]) -> Vec<PerfVec3> {
+    let places = offsets.to_vec()
+    for j in PERF_TOPO_ORDER { places[j] = pv3_add(places[j], places[PERF_PARENTS[j].to_u64()]) }
+    places
+}
+
+/// The turns one after the other, from the way the character rests: arms out to the sides, palms down.
+priv fn limb_by_hand(offsets: [PerfVec3], turns: [LimbHandTurn]) -> LimbStand {
+    let stand = LimbStand { position: limb_places(offsets), rotation: [pm3_eye() for _j in 0..PERF_RIG_JOINTS], fingers: [pv3_zero() for _f in PERF_FINGER_NAMES] }
+    for t in turns {
+        let by = pv3_scale(pv3(t.axis[0], t.axis[1], t.axis[2]), t.degrees * std.f64.PI / 180.0)
+        if PERF_FINGER_NAMES.find_index({ name => name == t.joint }) is .Some(finger) { stand.fingers[finger] = by; continue }
+        let at = perf_joint_index(t.joint) ?? 0
+        let (turn, middle) = (pm3_from_rotvec(by), stand.position[at])
+        for j in 0..PERF_RIG_JOINTS {
+            let up = j.to_i64()
+            while up >= 0 && up != at.to_i64() { up = PERF_PARENTS[up.to_u64()] }
+            if up < 0 { continue }
+            stand.position[j] = pv3_add(middle, pm3_mul_vec(turn, pv3_sub(stand.position[j], middle)))
+            stand.rotation[j] = pm3_mul(turn, stand.rotation[j])
+        }
+    }
+    stand
+}
+
+/// How far the first link of each finger is from the wrist, and the way and the length of the links, in metres. The arm goes to
+/// the side, the palm faces down and the thumb forward.
+priv const LIMB_KNUCKLES: [[f64; 3]; 5] = [[0.03, -0.015, 0.025], [0.09, 0.0, 0.03], [0.095, 0.0, 0.01], [0.09, 0.0, -0.01], [0.08, 0.0, -0.03]]
+priv const LIMB_WAYS: [[f64; 3]; 5] = [[0.86, -0.2, 0.47], [1.0, 0.0, 0.05], [1.0, 0.0, 0.0], [1.0, 0.0, -0.04], [1.0, 0.0, -0.1]]
+priv const LIMB_LINKS: [f64; 3] = [0.04, 0.025, 0.02]
+/// The links of the left hand come first.
+priv const LIMB_FINGERS_LEFT: u64 = 15
+priv const LIMB_FINGER_WIDTH: f64 = 0.014
+priv const LIMB_ROUND: f64 = 0.004
+
+/// Kite, with a block for each link of its fingers, through Bloodshot's own way in for characters of others. That way in knows
+/// some joints by the names other programs give them.
+priv fn limb_with_fingers() -> PerfMannInput fails { PerfError } {
+    let names = [name.clone() for name in PERF_RIG_NAMES]
+    let heads = perf_bind_all()
+    let links: Vec<PerfVec3> = []
+    for i in 0..PERF_FINGER_NAMES.len() {
+        let (side, wrist): (f64, u64) = if i < LIMB_FINGERS_LEFT { (1.0, PERF_FINGER_WRIST_JOINTS[0]) } else { (-1.0, PERF_FINGER_WRIST_JOINTS[1]) }
+        let finger = i % LIMB_FINGERS_LEFT / LIMB_LINKS.len()
+        let (k, way) = (LIMB_KNUCKLES[finger], LIMB_WAYS[finger])
+        heads.push(if i % LIMB_LINKS.len() == 0 { pv3_add(heads[wrist], pv3(side * k[0], k[1], k[2])) } else { pv3_add(heads[heads.len() - 1], links[i - 1]) })
+        links.push(pv3_scale(pv3_unit(pv3(side * way[0], way[1], way[2])), LIMB_LINKS[i % LIMB_LINKS.len()]))
+        names.push(PERF_FINGER_NAMES[i].clone())
+    }
+    let soup = perf_kite_build(names.view_of(), heads.view_of())
+    for i in 0..links.len() {
+        perf_kite_block(mut soup, names.view_of(), heads.view_of(), PERF_FINGER_NAMES[i], pv3_scale(links[i], 0.5),
+            pv3(pv3_norm(links[i]), LIMB_FINGER_WIDTH, LIMB_FINGER_WIDTH), LIMB_ROUND, PERF_KITE_INK, [0.0, 0.0, 0.0], false, 1.0)
+    }
+    let raw = PerfSkinRaw { position: [], normal: [], colour: [], joint: [], weight: [], triangle: [] }
+    perf_skin_collect(soup, 1.0, pv3_zero(), mut raw)
+    let part = perf_skin_weld(raw)
+    let outside = [("Spine", "Spine1"), ("Chest", "Spine2"), ("LeftClavicle", "LeftShoulder"), ("RightClavicle", "RightShoulder")]
+    let bones = [match outside.find_index({ o => o.0 == name }) { .Some(o) => outside[o].1.clone(), .None => name.clone() } for name in names]
+    PerfMannInput {
+        position: part.position.clone(), joint: part.joint.clone(), weight: part.weight.clone(), triangle: part.triangle.clone()
+        accent: [], colour: .Some(part.colour.clone()), bones, heads, parents: [-1 for _n in names]
+    }
+}

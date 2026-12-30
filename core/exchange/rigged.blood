@@ -1,7 +1,7 @@
 namespace limb
 
 /// The clip that holds the pose, and its two times: a clip without length is dropped by some programs.
-priv const CLIP: str = "LimbPose"
+pub const CLIP: str = "LimbPose"
 priv const CLIP_SECONDS: [f64; 2] = [0.0, 1.0 / 30.0]
 /// The shape key that carries what the studio corrects in the folds of this pose.
 priv const FOLDS: str = "LimbPose folds"
