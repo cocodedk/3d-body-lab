@@ -1,4 +1,4 @@
-/// J07: makes characters in Bloodshot, posed there by hand, and takes the pose of one that comes back from the studio.
+/// J07 to J09: makes characters in Bloodshot, posed there by hand, and takes the pose of one that comes back from the studio.
 /// scripts/check-kite.mjs fills in the job, and compares.
 namespace bloodshot
 

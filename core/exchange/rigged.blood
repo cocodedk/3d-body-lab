@@ -38,8 +38,7 @@ priv fn pose_clip(mut parts: Parts, bones: [Bone], pose: [Frame], keyed: bool) -
     let clip = Clip { name: CLIP, channels: [], samplers: [] }
     let input = parts.numbers(CLIP_SECONDS)
     for i in 0..bones.len() {
-        let turn = if bones[i].parent is .Some(p) { pose[p].turn.back().times(pose[i].turn) } else { pose[i].turn }
-        add_channel(mut clip, i + FIRST_BONE_NODE, "rotation", input, parts.twice(turn.numbers(), "rotation"))
+        add_channel(mut clip, i + FIRST_BONE_NODE, "rotation", input, parts.twice(turn_from(pose, bones[i].parent, i).numbers(), "rotation"))
     }
     add_channel(mut clip, FIRST_BONE_NODE, "translation", input, parts.twice([pose[0].at.x, pose[0].at.y, pose[0].at.z], "translation"))
     if keyed { add_channel(mut clip, FIGURE_NODE, "weights", input, parts.numbers([1.0, 1.0])) }

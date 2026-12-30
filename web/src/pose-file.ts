@@ -88,7 +88,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
   take.addEventListener('click', async () => {
     const text = takenText(session.openPose(file, moment()), fingers.checked)
     if (text) return show(text)
-    if (keep.checked) await character.keep(file, content.name, content.bytes)
+    if (keep.checked) await character.keep(file, content.name, content.bytes, moment())
     dialog.close()
   })
 
@@ -121,7 +121,7 @@ export function makePoseFile(dialog: HTMLDialogElement, session: Session, refere
     tool('open_pose', 'Puts the open body in the pose at a time of one clip of a GLB file, given as base64, as one undoable edit, and lists the joints that could not get there and the materials, shape keys and extensions that stay behind. With fingers false they stay as they are; with keep true the project keeps that character under the given name, for export_character.', async ({ sent, moment, seen: { off, behind }, bytes, asked: { keep: kept, name } }) => {
       const text = takenText(session.openPose(sent, moment), moment.fingers)
       if (text) return refuse(text)
-      if (kept === true) await character.keep(sent, textIn(name) || NO_NAME, bytes)
+      if (kept === true) await character.keep(sent, textIn(name) || NO_NAME, bytes, moment)
       return { ok: true, off, stays_behind: kept === true ? null : behind, keeps: character.name() }
     }, { keep: { type: 'boolean' }, name: { type: 'string' } }),
   ]

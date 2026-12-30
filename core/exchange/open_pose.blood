@@ -7,11 +7,14 @@ namespace limb
 pub struct PoseSeen { clips: Vec<ClipSeen>, names: Vec<str>, pairs: Vec<Link>, ours: bool, off: Vec<JointOff>, behind: Behind, problem: Option<BadGlb> }
 
 /// Which moment of a file is meant. Without `fingers` ours stay as they are.
-@derive(Copy, Eq, Show)
+@derive(Copy, Eq, Show, std.Json)
 pub struct Moment { pub clip: Option<u64>, pub seconds: f64, pub fingers: bool }
 
 @derive(std.Json)
 priv struct ClipSeen { name: str, seconds: f64 }
+
+/// The only clip of a file needs no choosing.
+pub fn PoseFile.clip_of(f: PoseFile, m: Moment) -> Option<u64> { if m.clip.is_none() && !f.clips.is_empty() { .Some(0) } else { m.clip } }
 
 /// One moment of a file on the open body. A file with several clips needs one chosen, and without any clip it is the pose the
 /// file shows by itself. A time outside the clip is refused, never moved.
@@ -20,7 +23,7 @@ pub fn Editor.pose_at(e: Editor, read: PoseFile, moment: Moment) -> Fitted fails
     let bones = template(e.doc.kind)
     for main in main_joints() { if read.partner(main).is_none() { fail .MissingJoint { about: main.clone() } } }
     if clip.is_none() && read.clips.len() > 1 { fail .ChooseClip }
-    let chosen: Option<u64> = if clip.is_none() && !read.clips.is_empty() { .Some(0) } else { clip }
+    let chosen = read.clip_of(moment)
     if chosen is .Some(c) {
         if c >= read.clips.len() { fail .NoSuchClip }
         if !(seconds >= 0.0 && seconds <= read.clips[c].seconds) { fail .BadTime }

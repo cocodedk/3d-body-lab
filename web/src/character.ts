@@ -2,6 +2,7 @@
 // stored beside the projects, one time for each file.
 import type { Editor } from './editor'
 import { characterGone, CHARACTER_NOT_STORED, CHARACTER_UNREAD } from './file-words'
+import type { Moment } from './portable'
 import { openTable, settle, type Store } from './store'
 
 const DATABASE = 'limb-studio-files'
@@ -61,10 +62,10 @@ export function makeCharacter(editor: Editor, store: Store | null, save: () => P
         say(CHARACTER_UNREAD)
       }
     },
-    /** Keeps the character of an open pose file; `content` are its bytes. */
-    keep: (file: bigint, name: string, content: Uint8Array) =>
+    /** Keeps the character of an open pose file with the moment that was opened; `content` are its bytes. */
+    keep: (file: bigint, name: string, content: Uint8Array, moment: Moment) =>
       changing(() => {
-        editor.keepCharacter(file, content, name)
+        editor.keepCharacter(file, content, name, moment)
         bytes = content
         return put()
       }),

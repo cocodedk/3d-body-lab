@@ -22,7 +22,7 @@ test "a joint that turned, one that is gone, another clip and a rebuilt shape ar
     let gone = e.changes_in(rewritten(file, "\"Little3.L\"", "\"extra\"")?)?
     assert gone.missing == ["Little3.L"] && gone.added == ["extra"] && gone.shape == .Same
     let walking = rewritten(file, CLIP, "Walk")?
-    let more = e.changes_in(e.give_pose(walking, read_glb(walking)?.pairs)?)?
+    let more = e.changes_in(e.give_pose(walking, read_glb(walking)?.pairs, .None)?)?
     assert more.animated && more.turned.is_empty()
     let red = e.changes_in(rewritten(file, "\"roughnessFactor\":0.75", "\"roughnessFactor\":0.25")?)?
     assert red.painted && !red.same && red.shape == .Same && red.posed == .Same

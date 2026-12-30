@@ -35,7 +35,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_close_pose_file(file: bigint): void
   studio_see_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, bytes: number): number
   studio_open_pose(handle: bigint, file: bigint, clip: number, seconds: number, fingers: number, out: number, count: number): number
-  studio_keep_character(handle: bigint, file: bigint, content: number, contentBytes: number, name: number, nameBytes: number): number
+  studio_keep_character(handle: bigint, file: bigint, content: number, contentBytes: number, name: number, nameBytes: number, clip: number, seconds: number, fingers: number): number
   studio_drop_character(handle: bigint): number
   studio_character(handle: bigint, out: number, bytes: number): number
   studio_character_glb(handle: bigint, file: number, fileBytes: number, out: number, bytes: number): number
