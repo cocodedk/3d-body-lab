@@ -11,11 +11,10 @@ import bpy  # type: ignore[import-not-found]  # only exists inside Blender
 from mathutils import Vector  # type: ignore[import-not-found]
 
 sys.path.insert(0, str(Path(__file__).parent))
-from bones import TO_BLENDER, begin, character, key_turn, save_and_reopen
+from bones import CLIP, TO_BLENDER, begin, character, key_turn, save_and_reopen
 
 SOURCE, RECORD, OUT = (Path(p) for p in sys.argv[sys.argv.index("--") + 1 :])
 SAME_PLACE_METRES = 0.00001
-CLIP = "LimbPose"
 EXPORT = {
     "export_format": "GLB",
     "export_yup": True,

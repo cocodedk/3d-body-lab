@@ -6,6 +6,8 @@ import validator from 'gltf-validator'
 
 const LARGEST_ERROR_METRES = 0.000001
 const SAME_PLACE_METRES = 0.00001
+/** The clip that holds the pose of the studio. */
+export const CLIP = 'LimbPose'
 export const expected = JSON.parse(readFileSync('fixtures/arm-landmarks.json', 'utf8'))
 
 export function report(right, text) {
