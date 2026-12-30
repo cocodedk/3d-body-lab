@@ -73,3 +73,21 @@ pub fn Pair.clear_share(p: Pair, keep: f64, far: f64) -> f64 {
     }
     share
 }
+
+/// Skin that is nearer than this lies in a crease already.
+priv const APART_METRES: f64 = 0.0001
+
+/// How much of the way two triangles can go before they come nearer than `keep`, looking no further than `far`.
+///
+/// Skin that bends is pressed together in a crease, nearer than any fixed gap, and toes stand that near in neutral. There
+/// only the end counts: they may not cross. The skin is one closed surface, and in a step this short a crossing cannot come and go.
+/// While the body is `reshaped`, what stands apart before stays as far apart as a movement needs, or no joint could move after it.
+pub fn Skin.clear_way(s: Skin, one: u64, other: u64, both_bend: bool, reshaped: bool, before: [Vec3], after: [Vec3], keep: f64, far: f64) -> f64 {
+    let pair = s.pair(one, other, before, after)
+    if !pair.near(keep) { return far }
+    if !pair.joined && (!both_bend || (reshaped && pair.gap(0.0) >= APART_METRES)) {
+        let share = pair.clear_share(keep, far)
+        if share >= far || !s.close_at_rest(one, other) { return share }
+    }
+    if pair.end.crosses(pair.other_end) { 0.0 } else { far }
+}
