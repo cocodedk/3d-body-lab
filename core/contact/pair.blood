@@ -74,6 +74,20 @@ pub fn Pair.clear_share(p: Pair, keep: f64, far: f64) -> f64 {
     share
 }
 
+/// Two in one crease are farther apart than this while the body stands. Only the pose brings them together.
+priv const CLOSE_STANDING: f64 = 0.005
+
+/// A triangle where it is while the body stands, with the measurements it has now.
+priv fn Skin.standing(s: Skin, i: u64) -> Triangle {
+    let at = corners_of(s.body.corners, i)
+    Triangle { a: s.body.points[at[0]].at, b: s.body.points[at[1]].at, c: s.body.points[at[2]].at }
+}
+
+/// Whether a pose can press the two into one crease: they follow one bone, and are apart while the body stands.
+priv fn Skin.may_crease(s: Skin, one: u64, other: u64) -> bool {
+    s.bone_under(one) == s.bone_under(other) && s.standing(one).gap(s.standing(other)) > CLOSE_STANDING
+}
+
 /// Skin that is nearer than this lies in a crease already.
 priv const APART_METRES: f64 = 0.0001
 
@@ -81,11 +95,13 @@ priv const APART_METRES: f64 = 0.0001
 ///
 /// Skin that bends is pressed together in a crease, nearer than any fixed gap, and toes stand that near in neutral. There
 /// only the end counts: they may not cross. The skin is one closed surface, and in a step this short a crossing cannot come and go.
-/// While the body is `reshaped`, what stands apart before stays as far apart as a movement needs, or no joint could move after it.
+/// While the body is `reshaped`, what stands apart before stays as far apart as a movement needs, or no joint could move
+/// after it. Only what a pose can crease may come nearer.
 pub fn Skin.clear_way(s: Skin, one: u64, other: u64, both_bend: bool, reshaped: bool, before: [Vec3], after: [Vec3], keep: f64, far: f64) -> f64 {
     let pair = s.pair(one, other, before, after)
     if !pair.near(keep) { return far }
-    if !pair.joined && (!both_bend || (reshaped && pair.gap(0.0) >= APART_METRES)) {
+    let creased = both_bend && (!reshaped || pair.gap(0.0) < APART_METRES || s.may_crease(one, other))
+    if !pair.joined && !creased {
         let share = pair.clear_share(keep, far)
         if share >= far || !s.close_at_rest(one, other) { return share }
     }
