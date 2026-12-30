@@ -10,7 +10,7 @@ trap 'rm -r "$logs"' EXIT
 plan() { python3 scripts/check_plan.py && python3 -m unittest discover -s scripts -p 'test_*.py' -q; }
 rules() { blood test && blood check && blood lint; }
 types() { npx tsc -p web; }
-page() { scripts/build-core.sh && npx vite build web --logLevel warn && npx playwright test; }
+page() { scripts/build-core.sh && node --test scripts/*.test.mjs && npx vite build web --logLevel warn && npx playwright test; }
 
 lanes="plan rules types page"
 for lane in $lanes; do

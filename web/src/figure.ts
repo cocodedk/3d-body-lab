@@ -59,7 +59,7 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
   function bend() {
     if (editor.body() !== worn) wear(editor.body())
     const surface = skin.geometry.getAttribute('position') as THREE.BufferAttribute
-    surface.copyArray(editor.surface(bodies.get(worn).points)).needsUpdate = true
+    surface.copyArray(editor.surface()).needsUpdate = true
     skin.geometry.computeVertexNormals()
     editor.frames().forEach(([x = 0, y = 0, z = 0], i) => places.setXYZ(i, x, y, z))
     places.needsUpdate = true

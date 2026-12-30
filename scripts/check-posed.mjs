@@ -54,10 +54,9 @@ function compareLooks(id, meshes, { corners, parts }) {
 for (const [kind, { id }] of editor.bodies.entries()) {
   editor.resetPose()
   editor.chooseBody(kind)
-  const { points } = bodies[kind]
-  const resting = editor.surface(points)
+  const resting = editor.surface()
   pose(editor, POSE)
-  const shown = editor.surface(points)
+  const shown = editor.surface()
   for (const skeleton of [false, true]) {
     const file = await exported(skeleton)
     compareLooks(id, file.meshes, bodies[kind])
