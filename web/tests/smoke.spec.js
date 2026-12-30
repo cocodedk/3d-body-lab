@@ -1,22 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { call } from '../../scripts/lib/webmcp.mjs'
 
 // The one browser test: the page starts, and its own tools reach the Blood core and answer.
 // Rules and numbers are tested in core/*_tests.blood, not here.
-async function call(page, name, input = {}) {
-  const names = () => page.evaluate(async () => (await document.modelContext?.getTools())?.map(tool => tool.name))
-  await expect.poll(names).toContain(name)
-  return page.evaluate(async ([wanted, given]) => {
-    const tools = await document.modelContext.getTools()
-    const tool = tools.find(({ name: held }) => held === wanted)
-    const run = value => document.modelContext.executeTool(tool, value)
-    // Chrome 153 takes the input as text, later versions as an object.
-    const answer = run(JSON.stringify(given)).catch(error => {
-      if (error instanceof TypeError) return run(given)
-      throw error
-    })
-    return JSON.parse(await answer)
-  }, [name, input])
-}
 
 test('the studio starts and answers', async ({ page }) => {
   const errors = []
