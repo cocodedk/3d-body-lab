@@ -5,6 +5,8 @@ priv const CLIP: str = "LimbPose"
 priv const CLIP_SECONDS: [f64; 2] = [0.0, 1.0 / 30.0]
 /// The shape key that carries what the studio corrects in the folds of this pose.
 priv const FOLDS: str = "LimbPose folds"
+/// Less than this is rounding and no fold.
+priv const LEAST_FOLD_METRES: f64 = 1.0e-9
 priv const FIGURE_NODE: u64 = 0
 priv const FIRST_BONE_NODE: u64 = 1
 
@@ -22,7 +24,7 @@ pub fn Editor.rigged_glb(mut e: Editor) -> Option<Vec<u8>> {
     let normal = parts.vectors(smooth(rest, body.corners), false)
     let points = Attributes { POSITION: position, NORMAL: normal, JOINTS_0: .Some(parts.joints(body.points)), WEIGHTS_0: .Some(parts.weights(body.points)) }
     let moved = body.folds(stance.frames, posed)
-    let fold: Option<u64> = if moved.any({ far => far.length() > 0.0 }) { .Some(parts.vectors(moved, true)) } else { .None }
+    let fold: Option<u64> = if moved.any({ far => far.length() > LEAST_FOLD_METRES }) { .Some(parts.vectors(moved, true)) } else { .None }
     let mesh = body.mesh(mut parts, points, fold)
     let nodes: Vec<Node> = [Node { name: FIGURE, mesh: .Some(0), skin: .Some(0), children: [], translation: [] }]
     for i in 0..bones.len() { nodes.push(bone_node(bones, i)) }

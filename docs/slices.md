@@ -243,15 +243,15 @@ Use the [standalone study](gaze.md) as a reference. These rows cover full studio
 |---|---|---|---|
 | ☑ J01 | P02 | Pin Bloodshot and probe known GLB import and export | Record commands and capability matrix |
 | ☐ J02 | H14 J01 | Load static studio fixture and render reference views | Scale, side markers and materials are correct |
-| ☐ J03 | H14 J01 | Probe skin and pose access on the rigged fixture | Document writable joints and any dropped data |
-| ☐ J04 | J03 | Bridge missing rig reads if necessary | Target can edit studio elbow or gap remains blocked |
-| ☐ J05 | J04 | Bridge missing rig writes if necessary | Target edit reaches GLB or companion data |
-| ☐ J06 | J05 | Reimport edited target character | Edited pose and weights pass tolerances |
-| ☐ J10 | J06 | Verify Studio-first corrections in Bloodshot | Compare edited surface in Bloodshot and after return or document E14 exemption |
+| ☑ J03 | H14 J01 | Probe skin and pose access on the rigged fixture | Document writable joints and any dropped data |
+| ☑ J04 | J03 | Bridge missing rig reads if necessary | Target can edit studio elbow or gap remains blocked |
+| ☑ J05 | J04 | Bridge missing rig writes if necessary | Target edit reaches GLB or companion data |
+| ☑ J06 | J05 | Reimport edited target character | Edited pose and weights pass tolerances |
+| ☑ J10 | J06 | Verify Studio-first corrections in Bloodshot | Compare edited surface in Bloodshot and after return or document E14 exemption |
 | ☐ J07 | H14 J01 | Import independent Bloodshot fixture | Verify rig mapping and skin weights or keep blocked |
 | ☐ J08 | J07 | Return a Studio edit to an independent Bloodshot rig | Re-evaluated target vertices and digit changes pass the reverse route |
 | ☐ J09 | J08 | Verify Bloodshot-first corrections | Compare the Studio edit and its return to Bloodshot or document E14 exemption |
-| ☐ J11 | M10 J06 | Return a Studio-first gaze through Bloodshot | Check each eye after target edits and preserve the head transform |
+| ☑ J11 | M10 J06 | Return a Studio-first gaze through Bloodshot | Check each eye after target edits and preserve the head transform |
 | ☐ J12 | M10 J08 | Return a Bloodshot-first gaze through Studio | Verify both eye edits on the independently authored rig |
 
 ## K Release

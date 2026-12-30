@@ -54,8 +54,8 @@ pub fn Editor.aim(e: Editor, mut to: Doc) {
         let eye = bone_number(bones, "Eye$side") ?? return
         let d = point.minus(bones[eye].offset)
         let outward = if side == MIRRORED_SIDE { 0.0 - d.x } else { d.x }
-        to.angles[e.movement("$EYE_SIDE$side") ?? return] = std.f64.atan2(outward, d.z) / RADIANS_PER_DEGREE
-        to.angles[e.movement("$EYE_LIFT$side") ?? return] = std.f64.atan2(d.y, (d.x * d.x + d.z * d.z).sqrt()) / RADIANS_PER_DEGREE
+        to.angles[e.movement("$EYE_SIDE$side") ?? { return }] = std.f64.atan2(outward, d.z) / RADIANS_PER_DEGREE
+        to.angles[e.movement("$EYE_LIFT$side") ?? { return }] = std.f64.atan2(d.y, (d.x * d.x + d.z * d.z).sqrt()) / RADIANS_PER_DEGREE
     }
 }
 

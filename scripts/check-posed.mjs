@@ -56,7 +56,6 @@ for (const [kind, { id }] of editor.bodies.entries()) {
   editor.chooseBody(kind)
   const { points } = bodies[kind]
   const resting = editor.surface(points)
-  editor.joinEyes(false, 0)
   pose(editor, POSE)
   const shown = editor.surface(points)
   for (const skeleton of [false, true]) {
