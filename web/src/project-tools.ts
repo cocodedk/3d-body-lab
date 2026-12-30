@@ -38,7 +38,7 @@ export function projectTools({ begin, openRead, openSaved, rename, save, nameNow
     },
     {
       name: 'open_project',
-      description: 'Opens a kept project by its id, or a project file given as base64 as another project; the open one is saved and stays in the list. With a GLB file in glb it first says how that differs from what the project would export (pose, joints, animations and shape, not colours), and opens only with despite_changes true; open_pose then takes the pose of that file.',
+      description: 'Opens a kept project by its id, or a project file given as base64 as another project; the open one is saved and stays in the list. With a GLB file in glb it first says how that differs from what the project would export (pose, joints, animations, shape and colours), and opens only with despite_changes true; open_pose then takes the pose of that file.',
       inputSchema: { type: 'object', properties: { id: { type: 'string' }, file: { type: 'string' }, name: { type: 'string' }, glb: { type: 'string' }, despite_changes: { type: 'boolean' }, ...sure } },
       execute: async input => {
         const { id, file, name: wanted, glb, despite_changes: despite } = given(input)

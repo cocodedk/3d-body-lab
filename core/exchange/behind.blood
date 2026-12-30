@@ -1,0 +1,77 @@
+namespace limb
+
+// What a file holds besides a pose: how its parts look, and what the studio does not know.
+
+/// The names of what stays behind when only the pose of a file is taken.
+@derive(Eq, Show, std.Json)
+pub struct Behind { pub materials: Vec<str>, pub keys: Vec<str>, pub extensions: Vec<str> }
+
+priv fn behind_in(g: Gltf) -> Behind {
+    let materials: Vec<str> = []
+    for m in g.materials ?? [] { materials.push((m.name ?? "Material ${materials.len() + 1}").clone()) }
+    let keys: Vec<str> = []
+    for mesh in g.meshes ?? [] {
+        let names = key_names(mesh)
+        // Every part of a mesh has the same keys.
+        for k in 0..((mesh.primitives.get(0) ?? continue).targets ?? []).len() {
+            let name = if k < names.len() { names[k].clone() } else { "Shape key ${k + 1}" }
+            // The studio works its own correction out again from the pose.
+            if name != FOLDS && !keys.contains(name) { keys.push(name) }
+        }
+    }
+    Behind { materials, keys, extensions: (g.extensionsUsed ?? []).clone() }
+}
+
+/// They stand where every program may write what it likes, so anything else there counts as no names.
+priv fn key_names(mesh: GltfMesh) -> Vec<str> {
+    let .Some(extras) = mesh.extras else { return [] }
+    let .Object { keys, values } = extras else { return [] }
+    for i in 0..keys.len() {
+        if keys[i] == "targetNames" && values[i] is .List { items } { return [if items[n] is .Str { value } { value.clone() } else { "" } for n in 0..items.len()] }
+    }
+    []
+}
+
+/// How far a stored colour can be from ours and look the same.
+priv const SAME_COLOUR: f64 = 0.002
+
+/// Whether a file has other materials than ours, or a picture, or an extension, which ours never has. While the shape is the same
+/// it also tells when a material was given to another part of the skin.
+priv fn painted_over(ours: Gltf, theirs: Gltf, same_shape: bool) -> bool {
+    let mine = ours.materials ?? []
+    let other = theirs.materials ?? []
+    if mine.len() != other.len() || !(theirs.textures ?? []).is_empty() || !(theirs.extensionsUsed ?? []).is_empty() { return true }
+    for i in 0..mine.len() {
+        let j = other.find_index({ m => m.name == mine[i].name }) ?? return true
+        let (a, b) = (shine(mine[i]), shine(other[j]))
+        for k in 0..a.len() { if (a[k] - b[k]).abs() > SAME_COLOUR { return true } }
+        if same_shape && corners_with(ours, i) != corners_with(theirs, j) { return true }
+    }
+    false
+}
+
+/// Its base colour, how metallic and how rough it is, and the light it gives by itself.
+priv fn shine(m: GltfMaterial) -> Vec<f64> {
+    let all: Vec<f64> = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]
+    if m.pbrMetallicRoughness is .Some(p) {
+        let colour = p.baseColorFactor ?? []
+        for i in 0..colour.len() { if i < 4 { all[i] = colour[i] } }
+        all[4] = p.metallicFactor ?? 1.0
+        all[5] = p.roughnessFactor ?? 1.0
+    }
+    let light = m.emissiveFactor ?? []
+    for i in 0..light.len() { if i < 3 { all[6 + i] = light[i] } }
+    all
+}
+
+/// How many corners of triangles have this material.
+priv fn corners_with(g: Gltf, material: u64) -> u64 {
+    let all: u64 = 0
+    for mesh in g.meshes ?? [] {
+        for part in mesh.primitives {
+            if part.material != .Some(material) { continue }
+            all += ((g.accessors ?? []).get(part.indices ?? continue) ?? continue).count
+        }
+    }
+    all
+}

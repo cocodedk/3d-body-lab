@@ -21,15 +21,15 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `mirror_pose`: gives each side of the body the pose of the other side, as one undoable edit.
 - `reset_pose`: takes every movement back to zero and lets go of every kept hand and foot; the measurements stay.
 - `list_projects`: lists the projects this browser keeps and says which one is open.
-- `open_project`: opens a kept project by its id, or a project file given as base64 as another project. The open one stays in the list. With a GLB file in `glb` it first says how that differs from what the project would export (pose, joints, animations and shape, not colours), and opens only with `despite_changes` true.
+- `open_project`: opens a kept project by its id, or a project file given as base64 as another project. The open one stays in the list. With a GLB file in `glb` it first says how that differs from what the project would export (pose, joints, animations, shape and colours), and opens only with `despite_changes` true.
 - `new_project`: begins a new project. The open one stays in the list.
 - `rename_project`: gives the open project another name.
 - `download_project`: downloads the open project as one file that opens on any computer.
-- `export_pose`: downloads the body as a GLB file for Blender and other 3D programs, as a still shape or with a skeleton and the pose as a clip. Refused when its parts would pass through each other in the file. With `project` true: a ZIP file of the one with skeleton and the project, for the way to another program and back.
+- `export_pose`: downloads the body as a GLB file for Blender and other 3D programs, as a still shape or with a skeleton and the pose as a clip. If the latter has a shape key `LimbPose folds`, it corrects the skin for this pose only. Refused when its parts would pass through each other in the file. With `project` true: a ZIP file of the one with skeleton and the project, for the way to another program and back.
 - `export_character`: downloads the character that the project keeps, with the pose of the body added as the clip LimbPose. Refused when its parts would pass through each other; `note` says when that could not be checked.
 - `drop_character`: stops keeping that character.
-- `read_pose`: reads one moment of a GLB file given as base64 and says which of its joints are which of ours and which cannot get there. Nothing changes.
-- `open_pose`: puts the open body in the pose of that moment. For a skeleton of another program, `joints` corrects which joint is which. With `keep` the project keeps that character.
+- `read_pose`: reads one moment of a GLB file given as base64 and says which of its joints are which of ours and which cannot get there, and names the materials, shape keys and extensions that stay behind. Nothing changes.
+- `open_pose`: puts the open body in the pose of that moment. For a skeleton of another program, `joints` corrects which joint is which. It names what stays behind in the file. With `keep` the project keeps that character.
 - `show_reference`: shows a GLB file without a skeleton, given as base64, as a still shape beside the body to compare with. It is not saved or exported.
 - `remove_reference`: takes that shape away.
 - `undo`, `redo`: take back or repeat the last edit.

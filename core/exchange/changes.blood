@@ -11,12 +11,13 @@ pub struct JointMoved { pub joint: str, pub millimetres: f64 }
 pub enum ShapeChange { Same, Moved { millimetres: f64 }, Rebuilt }
 
 /// `missing`, `added` and `moved` are about the joints at rest. `turned` is about the pose, at the moment `at`, and `animated` says
-/// that the file holds other clips than ours, or one that does not hold still. `shape` is all that can be seen at rest, with every
-/// shape key off. `posed` is what can be seen in our clip, where also the place of the body and the pull of the joints show; it says nothing once a joint turned.
+/// that the file holds other clips than ours, or one that does not hold still. `painted` covers colours and pictures, `keys` new shape keys. `shape` is
+/// all that can be seen at rest, with every shape key off. `posed` is what can be seen in our clip, where also the place of the
+/// body and the pull of the joints show; it says nothing once a joint turned.
 @derive(Eq, Show, std.Json)
 pub struct Changes {
     pub same: bool, pub missing: Vec<str>, pub added: Vec<str>, pub moved: Vec<JointMoved>, pub turned: Vec<JointOff>, pub at: f64
-    pub animated: bool, pub shape: ShapeChange, pub posed: ShapeChange
+    pub animated: bool, pub painted: bool, pub keys: Vec<str>, pub shape: ShapeChange, pub posed: ShapeChange
 }
 
 /// Nearer than this is the noise of short numbers.
@@ -65,11 +66,14 @@ pub fn Editor.changes_in(mut e: Editor, glb: [u8]) -> Changes fails { BadGlb } {
     }
     let ((mine, my_bytes), (other, its_bytes)) = (halves(own)?, halves(glb)?)
     let shape = shape_change(shown(without_keys(mine), my_bytes), shown(without_keys(other), its_bytes))
+    let painted = painted_over(mine, other, shape == .Same)
+    // One that is off does not show, so only its name tells.
+    let keys = [key.clone() for key in theirs.behind.keys if !ours.behind.keys.contains(key)]
     let still = (try held(other, its_bytes)).ok()
     let animated = theirs.clips.len() > 1 || last > STILL_SECONDS || still.is_none()
     let posed: ShapeChange = if still is .Some(s) && turned.is_empty() { shape_change(shown(held(mine, my_bytes)?, my_bytes), shown(s, its_bytes)) } else { ShapeChange.Same }
-    let same = missing.is_empty() && added.is_empty() && moved.is_empty() && turned.is_empty() && !animated && shape == .Same && posed == .Same
-    Changes { same, missing, added, moved, turned, at, animated, shape, posed }
+    let same = missing.is_empty() && added.is_empty() && moved.is_empty() && turned.is_empty() && !animated && !painted && keys.is_empty() && shape == .Same && posed == .Same
+    Changes { same, missing, added, moved, turned, at, animated, painted, keys, shape, posed }
 }
 
 /// The file with every shape key off. Blender saves ours as on, because the pose has it on.

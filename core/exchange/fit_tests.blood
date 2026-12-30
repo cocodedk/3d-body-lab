@@ -93,7 +93,7 @@ test "left and right stay apart when the file lists its nodes the other way roun
         let n = file.nodes[last - i]
         nodes.push(NodeIn { name: n.name.clone(), parent: if n.parent is .Some(p) { .Some(last - p) } else { .None }, turn: n.turn })
     }
-    let other = PoseFile { nodes, joints: [JointIn { node: last - j.node, back: j.back, at: j.at } for j in file.joints], clips: [], pairs: file.pairs, ours: file.ours }
+    let other = PoseFile { nodes, joints: [JointIn { node: last - j.node, back: j.back, at: j.at } for j in file.joints], clips: [], pairs: file.pairs, ours: file.ours, behind: file.behind }
     for clip in file.clips { other.clips.push(ClipIn { name: clip.name.clone(), seconds: clip.seconds, tracks: [Track { node: last - t.node, between: t.between, seconds: t.seconds.clone(), turns: t.turns.clone() } for t in clip.tracks] }) }
     assert e.fit(other.turns_at(template(NEUTRAL), .Some(0), 0.0)).angles == e.doc.angles
 }

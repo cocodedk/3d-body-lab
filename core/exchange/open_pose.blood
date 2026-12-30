@@ -1,9 +1,10 @@
 namespace limb
 
 /// What the page shows about a pose in a file before an artist takes it: the clips, the names of its joints, which of them are
-/// ours and whether the file itself is, the joints that are not quite where the file has them, and why there is no pose when there is none.
+/// ours and whether the file itself is, the joints that are not quite where the file has them, what is in the file besides, and why
+/// there is no pose when there is none.
 @derive(std.Json)
-pub struct PoseSeen { clips: Vec<ClipSeen>, names: Vec<str>, pairs: Vec<Link>, ours: bool, off: Vec<JointOff>, problem: Option<BadGlb> }
+pub struct PoseSeen { clips: Vec<ClipSeen>, names: Vec<str>, pairs: Vec<Link>, ours: bool, off: Vec<JointOff>, behind: Behind, problem: Option<BadGlb> }
 
 /// Which moment of a file is meant. Without `fingers` ours stay as they are.
 @derive(Copy, Eq, Show)
@@ -36,12 +37,12 @@ pub fn Editor.pose_at(e: Editor, read: PoseFile, moment: Moment) -> Fitted fails
 pub fn Editor.see_pose(e: Editor, file: Result<PoseFile, BadGlb>, moment: Moment) -> PoseSeen {
     let read = match file {
         .Ok(f) => f
-        .Err(why) => return PoseSeen { clips: [], names: [], pairs: [], ours: false, off: [], problem: .Some(why.clone()) }
+        .Err(why) => return PoseSeen { clips: [], names: [], pairs: [], ours: false, off: [], behind: Behind { materials: [], keys: [], extensions: [] }, problem: .Some(why.clone()) }
     }
     let clips = [ClipSeen { name: c.name.clone(), seconds: c.seconds } for c in read.clips]
     let names = [read.nodes[j.node].name.clone() for j in read.joints]
     let pairs = [Link { joint: joint.clone(), to: read.partner(joint) } for joint in asked_joints()]
-    let seen = PoseSeen { clips, names, pairs, ours: read.ours, off: [], problem: .None }
+    let seen = PoseSeen { clips, names, pairs, ours: read.ours, off: [], behind: read.behind.clone(), problem: .None }
     match try e.pose_at(read, moment) {
         .Ok(fitted) => seen.off = fitted.off
         .Err(why) => seen.problem = .Some(why)

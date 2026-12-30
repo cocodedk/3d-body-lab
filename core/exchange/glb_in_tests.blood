@@ -84,3 +84,16 @@ test "a list that writes only the rows that differ is read whole, and one that p
         if good { assert read.ok() == .Some([0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 0.0, 0.0, 0.0]) } else { assert read.err() == .Some(.Damaged) }
     }
 }
+
+test "a file says by name what stays behind when only its pose is taken" {
+    let e = in_a_pose()
+    let file = e.rigged_glb() ?? []
+    let behind = read_glb(file)?.behind
+    assert behind.materials == ["Skin"] && behind.extensions.is_empty()
+    let keyed = r#"{"primitives":[{"attributes":{},"targets":[{},{}]}],"extras":{"targetNames":["Smile \"1\""]}}"#
+    let cases: Vec<(str, Vec<str>)> = [(r#"{"primitives":[{"attributes":{},"targets":[{},{}]}],"extras":{"targetNames":["LimbPose folds","Frown"]}}"#, ["Frown"]), (keyed, ["Smile \"1\"", "Shape key 2"]), (r#"{"primitives":[{"attributes":{},"targets":[{},{}]}],"extras":"mine"}"#, ["Shape key 1", "Shape key 2"])]
+    for (mesh, names) in cases {
+        let text = "{\"meshes\":[$mesh],\"materials\":[{}],\"extensionsUsed\":[\"KHR_materials_sheen\"]}"
+        assert behind_in(std.json.decode<Gltf>(text)?) == Behind { materials: ["Material 1"], keys: names.clone(), extensions: ["KHR_materials_sheen"] }
+    }
+}

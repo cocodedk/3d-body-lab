@@ -8,8 +8,18 @@ priv struct Gltf {
     buffers: Option<Vec<GltfBuffer>>, bufferViews: Option<Vec<GltfView>>, accessors: Option<Vec<GltfAccessor>>
     nodes: Option<Vec<GltfNode>>, skins: Option<Vec<GltfSkin>>, animations: Option<Vec<GltfClip>>
     scene: Option<u64>, scenes: Option<Vec<GltfScene>>, meshes: Option<Vec<GltfMesh>>
-    extensionsRequired: Option<Vec<str>>
+    materials: Option<Vec<GltfMaterial>>, textures: Option<Vec<GltfTexture>>
+    extensionsRequired: Option<Vec<str>>, extensionsUsed: Option<Vec<str>>
 }
+
+@derive(std.Json)
+priv struct GltfMaterial { name: Option<str>, pbrMetallicRoughness: Option<GltfMetal>, emissiveFactor: Option<Vec<f64>> }
+
+@derive(std.Json)
+priv struct GltfMetal { baseColorFactor: Option<Vec<f64>>, metallicFactor: Option<f64>, roughnessFactor: Option<f64> }
+
+@derive(std.Json)
+priv struct GltfTexture { source: Option<u64> }
 
 @derive(std.Json)
 priv struct GltfBuffer { uri: Option<str> }
@@ -37,10 +47,10 @@ priv struct GltfNode {
 priv struct GltfScene { nodes: Option<Vec<u64>> }
 
 @derive(std.Json)
-priv struct GltfMesh { primitives: Vec<GltfPart>, weights: Option<Vec<f64>> }
+priv struct GltfMesh { primitives: Vec<GltfPart>, weights: Option<Vec<f64>>, extras: Option<std.json.Value> }
 
 @derive(std.Json)
-priv struct GltfPart { attributes: GltfPoints, indices: Option<u64>, mode: Option<u32>, targets: Option<Vec<GltfPoints>> }
+priv struct GltfPart { attributes: GltfPoints, indices: Option<u64>, material: Option<u64>, mode: Option<u32>, targets: Option<Vec<GltfPoints>> }
 
 @derive(std.Json)
 priv struct GltfPoints { POSITION: Option<u64>, JOINTS_0: Option<u64>, WEIGHTS_0: Option<u64>, JOINTS_1: Option<u64> }

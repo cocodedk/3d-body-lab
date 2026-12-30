@@ -1,7 +1,7 @@
 // What an artist reads while opening a pose from another 3D program.
 import type { Stop } from './editor'
-import { isHand, jointName, partOf } from './names'
-import type { GlbProblem, PoseSeen } from './portable'
+import { isHand, jointName, listed, partOf } from './names'
+import type { Behind, GlbProblem, PoseSeen } from './portable'
 import { ruleText, wouldTouch } from './words'
 
 export const NO_CLIPS = 'No animation: the pose as the file shows it'
@@ -39,6 +39,13 @@ export function problemText({ problem }: Pick<PoseSeen, 'problem'>) {
 }
 export const clipText = ({ name, seconds }: PoseSeen['clips'][number], index: number) => `${index + 1}. ${name} (${seconds.toFixed(2)} s)`
 export const offText = ({ joint, degrees }: PoseSeen['off'][number]) => `${jointName(joint)}: ${degrees.toFixed(1)}° from the file`
+
+/** What the file holds that does not come along with its pose; empty when there is nothing. */
+export function behindText(behind: Behind) {
+  const kinds = [['materials', behind.materials], ['shape keys', behind.keys], ['extensions', behind.extensions]] as const
+  const there = kinds.filter(([, names]) => names.length).map(([kind, names]) => `${kind} (${listed(names)})`)
+  return there.length ? `Limb Studio takes only the pose. Unless you keep this character with the project, these stay behind: ${there.join(', ')}.` : ''
+}
 
 /** Why the body did not take the pose; empty when it did. */
 export function takenText({ stop, rule, touching }: Stop, fingers: boolean) {
