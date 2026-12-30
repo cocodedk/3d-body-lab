@@ -55,13 +55,21 @@ test "a sound body is read, and a damaged one is refused with the place that is 
     for (bytes, reason) in bad { assert (try read_body(NEUTRAL, bytes)).err() == .Some(reason) }
 }
 
-test "the body of an older project file has no changes, and mass moves nothing" {
+test "the body of an older project file has fewer changes, and a missing one moves nothing" {
     let file = good_body()
-    let whole = read_body(NEUTRAL, file)?
-    let e = Editor.new()
-    e.wear(NEUTRAL, read_body(NEUTRAL, file.slice(0, file.len() - CHANGES * whole.points.len() * CHANGE_BYTES))?)
-    let start = e.surface() ?? []
-    assert start.len() == 4 && reshaped(mut e, "body-mass", 1.2, false).stop == .Free && e.surface() == .Some(start)
+    let one = read_body(NEUTRAL, file)?.points.len() * CHANGE_BYTES
+    for had in 0..CHANGES {
+        let older = file.slice(0, file.len() - (CHANGES - had) * one)
+        let e = Editor.new()
+        e.wear(NEUTRAL, read_body(NEUTRAL, older)?)
+        let start = e.surface() ?? []
+        // Heavy is the second change, and strong the last one.
+        assert reshaped(mut e, "muscle", 1.2, false).stop == .Free && e.surface() == .Some(start.clone())
+        assert reshaped(mut e, "body-mass", 1.2, false).stop == .Free && (e.surface() == .Some(start)) == (had < 2)
+        assert (try read_body(NEUTRAL, older.slice(0, older.len() - 1))).err() == .Some(.WrongLength)
+    }
+    file.push(0)
+    assert (try read_body(NEUTRAL, file)).err() == .Some(.WrongLength)
 }
 
 test "an unposed body keeps its points, and a longer forearm stretches them evenly" {
