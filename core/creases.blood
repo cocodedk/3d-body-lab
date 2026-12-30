@@ -83,8 +83,11 @@ priv fn crease(bones: [Bone], rest: [Frame], points: [SkinPoint], joint: u64) ->
         for k in 0..own_bones.len() { if halfway[p.bones[k]] { own_bones[k] = if beyond_plane { joint } else { parent } } }
         let own: [f64; 4] = [0.0; 4]
         let sum = 0.0
-        for k in 0..own.len() { if beyond[own_bones[k]] == beyond_plane { sum += p.shares[k] } }
-        for k in 0..own.len() { if sum > 0.0 && beyond[own_bones[k]] == beyond_plane { own[k] = p.shares[k] / sum } }
+        // Skin above the joint that hangs from bones above it alone stays as it is, or this crease would undo what another one did
+        // to it. Skin beyond the joint goes back to its limb, which the other crease does not belong to.
+        let both_sides = beyond_plane || own_bones != p.bones
+        for k in 0..own.len() { if beyond[own_bones[k]] == beyond_plane { sum += p.shares[k] } else if p.shares[k] > 0.0 { both_sides = true } }
+        for k in 0..own.len() { if both_sides && sum > 0.0 && beyond[own_bones[k]] == beyond_plane { own[k] = p.shares[k] / sum } }
         squeezed.push(Squeezed { point: i, side: if beyond_plane { 1.0 } else { -1.0 }, amount, bones: own_bones, own })
     }
     Crease { joint, parent, along, reach, squeezed }

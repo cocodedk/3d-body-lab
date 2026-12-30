@@ -66,6 +66,10 @@ pub fn Skin.pieces(s: Skin, from: Stance, before: [Vec3], to: Stance, after: [Ve
         for i in c.pressed(from.frames, before) { points[i] = BENDS }
         for i in c.pressed(to.frames, after) { points[i] = BENDS }
     }
+    // Where creases meet, as in the palm, one moves what another has laid. So the way a point really goes has the last word.
+    for i in 0..points.len() {
+        if points[i] != BENDS && gone(ways[points[i] - 1], before[i]).minus(after[i]).length() >= SAME { points[i] = BENDS }
+    }
     let faces: Vec<u64> = []
     for i in 0..s.body.corners.len() / 3 {
         let at = corners_of(s.body.corners, i)
@@ -98,6 +102,12 @@ priv fn way_of(from: Stance, to: Stance, bone: u64) -> [Vec3; 4] {
     let ends: [Vec3; 4] = [v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)]
     for i in 0..ends.len() { ends[i] = end.point(back.turn(ends[i].minus(start.at)).stretched(more)) }
     ends
+}
+
+/// Where that way takes a point.
+priv fn gone(way: [Vec3; 4], p: Vec3) -> Vec3 {
+    let o = way[0]
+    o.plus(way[1].minus(o).times(p.x)).plus(way[2].minus(o).times(p.y)).plus(way[3].minus(o).times(p.z))
 }
 
 priv fn same_way(a: [Vec3; 4], b: [Vec3; 4]) -> bool {
