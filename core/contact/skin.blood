@@ -2,29 +2,30 @@ namespace limb
 
 /// The surface of a body with boxes around its triangles, so what could touch is found without comparing every pair.
 ///
-/// `body` is fitted to the measurements of `bones`; `made` keeps it as it was made, and `neutral` its points.
-pub struct Skin { pub body: Body, priv bones: Vec<Bone>, priv made: Body, priv neutral: Vec<Vec3>, priv tree: Tree }
+/// `body` is fitted to the measurements of `bones` and `amounts`; `made` keeps it as it was made, and `neutral` its points.
+pub struct Skin { pub body: Body, priv bones: Vec<Bone>, priv amounts: Vec<f64>, priv made: Body, priv neutral: Vec<Vec3>, priv tree: Tree }
 
-/// The measured bones of a body and where they are in a pose.
+/// The measured bones of a body, where they are in a pose, and how much its skin has of each stored change.
 @derive(Eq, Show)
-pub struct Stance { pub bones: Vec<Bone>, pub frames: Vec<Frame> }
+pub struct Stance { pub bones: Vec<Bone>, pub frames: Vec<Frame>, pub amounts: Vec<f64> }
 
 pub fn Skin.new(move body: Body) -> Skin {
     let neutral = [p.at for p in body.points]
     let tree = Tree.new(Surface { points: neutral.clone(), corners: body.corners.clone() })
-    Skin { made: body.clone(), body, bones: [], neutral, tree }
+    Skin { made: body.clone(), body, bones: [], amounts: [], neutral, tree }
 }
 
 /// Gives the body these measurements, when they are not the ones it has.
-pub fn Skin.fit(mut s: Skin, bones: [Bone]) {
-    if s.bones == bones { return }
-    s.body.fit_to(bones, s.made)
+pub fn Skin.fit(mut s: Skin, bones: [Bone], amounts: [f64]) {
+    if s.bones == bones && s.amounts == amounts { return }
+    s.body.fit_to(bones, amounts, s.made)
     s.bones = [b.clone() for b in bones]
+    s.amounts = amounts.to_vec()
 }
 
 /// Where every point is.
 pub fn Skin.posed(mut s: Skin, stance: Stance) -> Vec<Vec3> {
-    s.fit(stance.bones)
+    s.fit(stance.bones, stance.amounts)
     s.body.posed(stance.frames)
 }
 
@@ -77,7 +78,7 @@ pub fn Skin.pieces(s: Skin, from: Stance, before: [Vec3], to: Stance, after: [Ve
         faces.push(joined(joined(points[at[0]], points[at[1]]), points[at[2]]))
     }
     let boxes = s.tree.sorted(faces)
-    Pieces { faces, boxes, reshaped: from.bones != to.bones }
+    Pieces { faces, boxes, reshaped: from.bones != to.bones || from.amounts != to.amounts }
 }
 
 priv fn joined(a: u64, b: u64) -> u64 { if a == b { a } else { BENDS } }

@@ -1,6 +1,7 @@
 // The body we use, made from the MakeHuman mesh: which joints each point follows, and where it stands on our joints.
 import * as THREE from 'three'
 import { SIDES } from './body-names.mjs'
+import { movesBetween, settled } from './change-body.mjs'
 import { carriers } from './fit-body.mjs'
 import { EYE_PARTS, globe } from './globe.mjs'
 import { placed, SKIN, vector } from './stand-body.mjs'
@@ -46,53 +47,63 @@ const split = (faces, points) => faces.flatMap(([a, b, c, d]) =>
 
 /**
  * The surface of one body on its own joints. With `suited`, it wears the suit and has no skin under it. The pattern is the
- * mesh the triangles are cut on: bodies that share one also share the order of their triangles.
+ * mesh the triangles are cut on: bodies that share one also share the order of their triangles. `changedPoints` is where
+ * the points of the mesh are with each change of the body.
  */
-export function makeBody({ mesh, weights, joints, suited, pattern }) {
+export function makeBody({ mesh, changedPoints, weights, joints, suited, pattern }) {
   const numbers = new Map(joints.map(({ joint }, i) => [joint, i]))
   const ours = Object.fromEntries(joints.map(({ joint, place }) => [joint, vector(place)]))
-  const { at, joints: theirs, crown } = placed(mesh)
+  const { metres, joints: theirs, crown } = placed(mesh)
   addTrunk(theirs, ours)
   theirs.hinge = Object.fromEntries(SIDES.map(side => [side, bentHinge(theirs, side)]))
   ours.hinge = Object.fromEntries(SIDES.map(side => [side, HINGE]))
   const carry = carriers(theirs, ours, crown)
-  const following = shares(weights, at, theirs)
+  const following = shares(weights, i => metres(mesh.points[i]), theirs)
 
-  const points = []
-  const places = new Map()
-  const add = (point, own) => {
-    const place = new THREE.Vector3()
-    const total = [...own.values()].reduce((sum, share) => sum + share, 0)
-    for (const [joint, share] of own) place.addScaledVector(at(point).applyMatrix4(carry[joint]), share / total)
-    places.set(point, points.push({ place: place.toArray(), own }) - 1)
-  }
   const cover = suited ? dress(pattern) : { skin: mesh.groups[SKIN], suit: [], seams: [] }
   const triangles = [cover.skin, cover.suit].map(faces => split(faces, pattern.points))
-  for (const point of [...new Set(triangles.flat(2))].toSorted((a, b) => a - b)) add(point, following.get(point))
-  const placeOf = point => points[places.get(point)].place
-  legsApart(places.keys(), placeOf, mesh.points, ours['Hip.L'].y)
-  if (suited) plain(cover.suit, placeOf, point => following.get(point))
+  const used = [...new Set(triangles.flat(2))].toSorted((a, b) => a - b)
+  /** Where the points in use stand on our joints when those of the mesh are at `from`. */
+  function standing(from) {
+    const places = new Map(used.map(point => {
+      const place = new THREE.Vector3()
+      const own = following.get(point)
+      const total = [...own.values()].reduce((sum, share) => sum + share, 0)
+      for (const [joint, share] of own) place.addScaledVector(metres(from[point]).applyMatrix4(carry[joint]), share / total)
+      return [point, place.toArray()]
+    }))
+    const placeOf = point => places.get(point)
+    legsApart(used, placeOf, mesh.points, ours['Hip.L'].y)
+    if (suited) plain(cover.suit, placeOf, point => following.get(point))
+    return [...places.values()]
+  }
+  const places = standing(mesh.points)
+  const moves = changedPoints.map(from => movesBetween(places, standing(from)))
+
   triangles[0].push(...bands(cover.seams, point => pattern.points[point]))
-  const [skin, suit] = triangles.map(part => part.map(triangle => triangle.map(point => places.get(point))))
-  const standing = points.map(({ place }) => place)
-  const before = [...places.keys()].map(point => mesh.points[point])
+  const numberOf = new Map(used.map((point, i) => [point, i]))
+  const [skin, suit] = triangles.map(part => part.map(triangle => triangle.map(point => numberOf.get(point))))
+  const before = used.map(point => mesh.points[point])
   const outside = [...skin, ...suit]
-  untangle(standing, outside, before)
-  unfold(standing, outside)
+  untangle(places, outside, before)
+  unfold(places, outside)
   // Smoothing can press skin together again. The audit makes sure that this leaves no new fold.
-  untangle(standing, outside, before)
-  evened(points.map(({ own }) => own), outside).forEach((own, i) => {
+  untangle(places, outside, before)
+  const changes = moves.map(move => settled(places, outside, move))
+  const points = evened(used.map(point => following.get(point)), outside).map((own, i) => {
     const pulls = rounded(own)
-    points[i] = { place: points[i].place, bones: fill(pulls.map(([joint]) => numbers.get(joint))), weights: fill(pulls.map(([, share]) => share)) }
+    return { place: places[i], bones: fill(pulls.map(([joint]) => numbers.get(joint))), weights: fill(pulls.map(([, share]) => share)) }
   })
 
+  // The eyes keep their size.
   const eyes = Object.fromEntries(EYE_PARTS.map(part => [part, []]))
   for (const side of SIDES) {
     const eye = ours[`Eye.${side}`]
     const { points: ball, parts } = globe(eye.toArray(), ours[`EyeFront.${side}`].distanceTo(eye))
     const first = points.length
     for (const place of ball) points.push({ place, bones: fill([numbers.get(`Eye.${side}`)]), weights: fill([WHOLE]) })
+    for (const change of changes) change.push(...ball.map(() => [0, 0, 0]))
     for (const part of EYE_PARTS) eyes[part].push(...parts[part].map(triangle => triangle.map(point => first + point)))
   }
-  return { points, parts: [skin, ...EYE_PARTS.map(part => eyes[part]), suit] }
+  return { points, changes, parts: [skin, ...EYE_PARTS.map(part => eyes[part]), suit] }
 }

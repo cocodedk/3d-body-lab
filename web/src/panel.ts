@@ -3,7 +3,7 @@ import type { Applied } from './editor'
 import { make } from './make'
 import type { Session } from './session'
 import { jointName } from './names'
-import { ADULT_LIMITS, hasSides, heightText, KEYS, LINK_HINT, LINK_SIDES, LOCKED, NEEDS_EXTENDED, RELEASE, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
+import { ABOUT, ADULT_LIMITS, hasSides, heightText, KEYS, LINK_HINT, LINK_SIDES, NEEDS_EXTENDED, RELEASE, rowLabel, SIZE, stopText, UNVERIFIED, type Row } from './words'
 
 const STEP = 0.1
 /** What an arrow key changes, in shown units; with Shift it is STEP. */
@@ -139,7 +139,7 @@ export function makePanel(panel: HTMLElement, session: Session) {
   function show(joint: string, rows: Row[], extras: HTMLElement[], use: (row: Row) => void) {
     leaveIt()
     inputs = rows.map(row => makeRow(row, use))
-    panel.replaceChildren(make('h2', {}, jointName(joint)), ...extras, ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, LOCKED[joint] ?? ''), locked, notice, adults, foot)
+    panel.replaceChildren(make('h2', {}, jointName(joint)), ...extras, ...inputs.map(({ group }) => group), linking, tall, make('p', { className: 'hint' }, ABOUT[joint] ?? ''), locked, notice, adults, foot)
     refresh()
   }
 

@@ -15,7 +15,7 @@ priv fn followed(tip: (Vec3, Vec3), other: (Vec3, Vec3), start: Vec3, end: Vec3,
         let pose = rest.clone()
         pose[left].at = rest[left].at.plus(start.toward(end, share))
         pose[right].at = rest[right].at.plus(toward.times(share))
-        Stance { bones: template(NEUTRAL), frames: pose }
+        Stance { bones: template(NEUTRAL), frames: pose, amounts: [] }
     }
     if meeting is .Some(m) { m.share } else { 1.0 }
 }

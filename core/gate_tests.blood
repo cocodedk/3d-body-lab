@@ -2,7 +2,7 @@ namespace limb
 
 /// The neutral bones without any skin.
 priv fn bare_body() -> Body {
-    Body { points: [], corners: [], parts: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [], shoulders: [] }
+    Body { points: [], corners: [], parts: [], changes: [], rest: world_frames(template(NEUTRAL), [], []), creases: [], groins: [], shoulders: [] }
 }
 
 /// A box whose eight corners all follow one bone.

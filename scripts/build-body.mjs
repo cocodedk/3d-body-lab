@@ -2,8 +2,8 @@
 // The last step of `npm run body`, run by hand after a change to the skeleton. The results are committed.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { meshOf, readWeights } from './lib/body-source.mjs'
-import { audit } from './lib/audit-body.mjs'
+import { changedPoints, meshOf, readWeights } from './lib/body-source.mjs'
+import { audit, auditChange } from './lib/audit-body.mjs'
 import { makeBody } from './lib/make-body.mjs'
 import { lining, shrinkMouth } from './lib/mouth.mjs'
 import { bodies, restingJoints } from './lib/resting-joints.mjs'
@@ -17,11 +17,13 @@ const HEADER_BYTES = 32
 const POINT_BYTES = 20
 const PLACE_BYTES = 12
 const CORNER_BYTES = 2
+const CHANGE_BYTES = 6
+const CHANGE_STEPS_PER_METRE = 1e5
 
 /** Whole numbers only, little-endian: the core reads them back without rounding. The layout is in core/body.blood. */
-function packed({ joints, points, parts }) {
+function packed({ joints, points, parts, changes }) {
   const corners = parts.flat(2)
-  const out = Buffer.alloc(HEADER_BYTES + joints.length * PLACE_BYTES + points.length * POINT_BYTES + corners.length * CORNER_BYTES)
+  const out = Buffer.alloc(HEADER_BYTES + joints.length * PLACE_BYTES + points.length * POINT_BYTES + corners.length * CORNER_BYTES + changes.length * points.length * CHANGE_BYTES)
   let at = 0
   const place = metres => { for (const value of metres) at = out.writeInt32LE(Math.round(value * MICRONS_PER_METRE), at) }
   for (const count of [MAGIC, joints.length, points.length, ...parts.map(part => part.length * 3)]) at = out.writeUInt32LE(count, at)
@@ -31,6 +33,7 @@ function packed({ joints, points, parts }) {
     for (const value of [...bones, ...weights]) at = out.writeUInt8(value, at)
   }
   for (const corner of corners) at = out.writeUInt16LE(corner, at)
+  for (const value of changes.flat(2)) at = out.writeInt16LE(Math.round(value * CHANGE_STEPS_PER_METRE), at)
   return out
 }
 
@@ -50,8 +53,9 @@ for (const [kind, { id, child }] of bodies.entries()) {
   const joints = restingJoints(kind)
   const mesh = await meshOf(id)
   shrinkMouth(mesh, mouth)
-  const body = makeBody({ mesh, weights, joints, suited: child, pattern: child ? suit : adult })
+  const body = makeBody({ mesh, changedPoints: await changedPoints(id, mesh), weights, joints, suited: child, pattern: child ? suit : adult })
   audit(id, body)
+  for (const [i, change] of body.changes.entries()) auditChange(`${id}, change ${i + 1}`, body, change)
   checkOrder(id, body)
   const bytes = packed({ joints, ...body })
   writeFileSync(`${OUT}/${id}.bin`, bytes)

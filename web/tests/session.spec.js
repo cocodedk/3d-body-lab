@@ -4,11 +4,11 @@ import { thumbPath } from './picture.js'
 import { choose, chooseBody, control, expect, press, saved, select, skin, test, type } from './studio.js'
 
 const bend = page => control(page, 'Bend').number
-/** The measurements at their most, by key, as far as the body lets them. */
+/** The lengths, widths, girths and sizes at their most, by key, as far as the body lets them. A heavy body on top fits no other. */
 async function growAll(page) {
   for (const part of await page.locator('#part option').allTextContents()) {
     await select(page, part)
-    const sliders = page.locator('#panel .movement').filter({ hasNotText: '°' }).locator('input[type=range]')
+    const sliders = page.locator('#panel .movement').filter({ hasNotText: /°|Body mass|Muscle/ }).locator('input[type=range]')
     for (const slider of await sliders.all()) await slider.press('End')
   }
 }

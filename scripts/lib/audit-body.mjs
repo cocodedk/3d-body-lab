@@ -1,11 +1,14 @@
 // The last look at a finished body in neutral. A flaw stops the build, so none can reach the studio.
 import * as THREE from 'three'
+import { movedBy } from './change-body.mjs'
 import { crossings, triangleOf } from './crossings.mjs'
 import { edgesOf } from './stitch.mjs'
 import { folds } from './unfold.mjs'
 
 const LEAST_AREA = 1e-12 // Square metres, twice the area of a triangle.
 const LEAST_LID_GAP_METRES = 0.0003
+/** A body that is changed as far as it goes may have this many sharp folds. They cross early when a joint nearby moves, and the core stops there. */
+const MOST_FOLDS_CHANGED = 6
 
 /** The edges that are not shared by exactly two triangles that run along it opposite ways. */
 function openEdges(triangles) {
@@ -21,7 +24,13 @@ function lidGap(places, skin, ball) {
   return Math.min(...near.map(triangle => triangle.closestPointToPoint(center, new THREE.Vector3()).distanceTo(center))) - radius
 }
 
-export function audit(id, { points, parts }) {
+/** The same look at a body that has one change in full. */
+export function auditChange(id, { points, parts }, change) {
+  const places = movedBy(points.map(({ place }) => place), change)
+  audit(id, { points: points.map((point, i) => ({ ...point, place: places[i] })), parts }, MOST_FOLDS_CHANGED)
+}
+
+export function audit(id, { points, parts }, mostFolds = 0) {
   const [skin, white, iris, pupil, suit] = parts
   const [outside, eyes] = [[...skin, ...suit], [...white, ...iris, ...pupil]]
   const places = points.map(({ place }) => place)
@@ -30,7 +39,7 @@ export function audit(id, { points, parts }) {
   const flaws = {
     'open edges': openEdges(outside) + openEdges(eyes),
     'flat triangles': [...outside, ...eyes].filter(triangle => triangleOf(places, triangle).getArea() * 2 < LEAST_AREA).length,
-    'folded edges': folds(places, outside).length,
+    'folded edges': Math.max(0, folds(places, outside).length - mostFolds),
     'crossing triangles': crossings(places, outside).length,
     'eyes too near a lid': gaps.filter(gap => !(gap >= LEAST_LID_GAP_METRES)).length,
   }

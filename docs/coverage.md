@@ -60,7 +60,7 @@ The numbers come from *Principles of Goniometry*, the companion page of a McGraw
 The ranges in the [register](#register) are the limits of their sources. On a finished body the skin can touch something first, and then the movement stops there. On 2026-12-30 `node scripts/check-matrix.mjs` took all 105 movements to both ends and one degree beyond, on the five bodies, each as made, with all its measurements at their least and with all at their most.
 
 - That is 3,150 ends. At 570 of them the movement is at rest, because it goes one way only from 0°. The other 2,580 have to be travelled to.
-- 2,238 of those were reached: 754 of 860 in the bodies as made, 744 at the least measurements and 740 at the most. At the other 342 two parts touch first.
+- 2,251 of those were reached: 754 of 860 in the bodies as made, 751 at the least measurements and 746 at the most. At the other 329 two parts touch first.
 - The turn, measured from the bones, was within 0.01° of what the studio answered. No bone moved that the joint does not carry, and nothing went past the limit of its source.
 - Every movement can go at least one way in every body and shape. Left and right stopped at the same place, and the skin of one side mirrored the other within 0.002 mm.
 - With the ranges of NASA only, all 76 movements from outside NASA stayed locked.
@@ -89,8 +89,8 @@ These stop early in a body as made. Every other end is reached in all five. Each
 
 Degrees, rounded down. At the ends of the measurements more stops come in. The hardest:
 
-- With every measurement at its most, the arm of the neutral body, the woman and the man cannot go across the body at all, the woman lifts an arm only to 62 of 145°, and the girl's head cannot turn right or tilt.
-- With every measurement at its least, the girl's big toe goes down only 5 of 45° and her second toe up only 6 of 40°, and the woman's little toe goes down only 12 of 40°.
+- With every measurement at its most, the arm of the neutral body, the woman and the boy cannot go across the body at all, and that of the man only 2 of 45°. The woman lifts an arm only to 59 of 145°. The girl's head turns 12 of 73° and tilts 14 of 35°.
+- With every measurement at its least, the woman's arm goes across the body only 2 of 45°. The girl's big toe goes down only 5 of 45° and her second toe up only 6 of 40°, and the woman's little toe goes down only 12 of 40°.
 
 Pictures of hands, feet and heads at their extremes were looked at on 2026-12-30 in all five bodies, and shoulders, elbows, hips and knees on 2026-12-29. Nothing collapsed or tore. The throat of the boy shows hard folds when the head turns. Claude looked at them, not an artist. The hips were not pictured again after the [turn of the thigh](body.md#skin-in-a-bend) was corrected on 2026-12-30. There only the skin was measured: in the turn of a thigh the edges of its triangles are 0.34 to 1.76 times as long as at rest in the three adult bodies, against 0.16 to 2.76 times when a thigh is lifted.
 

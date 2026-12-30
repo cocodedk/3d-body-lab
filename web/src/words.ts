@@ -8,7 +8,7 @@ export const ADULT_LIMITS = 'NASA measured these limits on adults. A child may m
 const SHAPES: Record<string, string> = {
   'forearm-length': 'Forearm length', 'upper-arm-length': 'Upper arm length', 'thigh-length': 'Thigh length', 'shin-length': 'Lower leg length',
   'torso-length': 'Torso length', 'shoulder-width': 'Shoulder width', 'hip-width': 'Hip width', size: 'Size',
-  'hand-size': 'Hand size', 'foot-size': 'Foot size', 'head-size': 'Head size', 'chest-girth': 'Chest', 'waist-girth': 'Waist', 'hip-girth': 'Hips', muscle: 'Arm and leg muscle',
+  'hand-size': 'Hand size', 'foot-size': 'Foot size', 'head-size': 'Head size', 'chest-girth': 'Chest', 'waist-girth': 'Waist', 'hip-girth': 'Hips', 'body-mass': 'Body mass', muscle: 'Muscle',
 }
 export const KEYS = 'The arrow keys change this by 1, and with Shift by 0.1.'
 export const ALSO_HERE = 'Also here:'
@@ -26,8 +26,9 @@ const CHOSEN = '3D Body Lab chose this range. It is not a medical limit.'
 const BADGES: Partial<Record<Motion['basis'], string>> = { Published: 'Not NASA: published table', Studio: 'Not NASA: chosen by 3D Body Lab' }
 export const NEEDS_EXTENDED = 'Locked, because NASA gives no range for this. To use it, choose Extended under Ranges.'
 export const UNVERIFIED = 'Each of these limits is checked on its own. How far they go together is not verified.'
-/** What a joint cannot do yet, and why. */
-export const LOCKED: Record<string, string> = {
+/** What an artist should know about the controls of a part. */
+export const ABOUT: Record<string, string> = {
+  Pelvis: 'With less muscle the body gets softer and a little larger. For a thinner body, lower Body mass.',
   Neck: "Forward and back is locked, because NASA's table gives two ranges that contradict each other.",
 }
 /** The measurement every length is multiplied by. */

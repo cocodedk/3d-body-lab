@@ -27,8 +27,12 @@ priv fn small_body(moved: Vec3, shares: [u8; 4], bone: u64, corner: u8) -> Vec<u
     }
     let corners: Vec<u8> = [0, 1, 2, 1, 2, corner]
     for c in corners { out.push(c); out.push(0) }
+    for by in CHANGED { for _point in 0..pulls.len() { for value in [0u16, 0u16, by] { out.push_u16_le(value) } } }
     out
 }
+
+/// How far forward each change takes every point, in hundredths of a millimetre: 1 cm back, 2 cm, half a cm back and 3 cm.
+priv const CHANGED: [u16; 4] = [64536, 2000, 65036, 3000]
 
 priv const STILL: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 0.0 }
 priv fn good_body() -> Vec<u8> { small_body(STILL, [128, 127, 0, 0], 0, 3) }
@@ -44,6 +48,10 @@ test "a sound body is read, and a damaged one is refused with the place that is 
         (small_body(STILL, [128, 128, 0, 0], 0, 3), .WrongPoint { point: 3 }), (small_body(STILL, [128, 126, 0, 0], 0, 3), .WrongPoint { point: 3 })
         (small_body(STILL, [255, 0, 0, 0], bones, 3), .WrongPoint { point: 3 }), (small_body(STILL, [255, 0, 0, 0], 0, 4), .WrongCorner { corner: 5 })
     ]
+    let far = good_body()
+    // The last number is the highest byte of how far forward the last point goes.
+    far[far.len() - 1] = 100
+    bad.push((far, .WrongChange { point: 3 }))
     for (bytes, reason) in bad { assert (try read_body(NEUTRAL, bytes)).err() == .Some(reason) }
 }
 
@@ -58,6 +66,20 @@ test "an unposed body keeps its points, and a longer forearm stretches them even
     let long = e.surface() ?? []
     let down: Vec<f64> = [0.0, 0.015, 0.03, 0.0225]
     for i in 0..long.len() { assert near(long[i], body.points[i].at.minus(v3(0.0, down[i], 0.0))) }
+}
+
+test "body mass and muscle take the skin toward their own changes, together and back, and no joint" {
+    let e = Editor.new()
+    e.wear(NEUTRAL, read_body(NEUTRAL, good_body())?)
+    let (start, joints) = (e.surface() ?? [], e.frames())
+    // Each time the two shares, and how far forward the skin is then.
+    let cases: Vec<(f64, f64, f64)> = [(0.8, 1.0, -0.01), (1.2, 1.0, 0.02), (1.1, 1.0, 0.01), (1.1, 0.8, 0.005), (1.2, 1.2, 0.05), (1.0, 1.0, 0.0)]
+    for (mass, muscle, forward) in cases {
+        for (id, share) in [("body-mass", mass), ("muscle", muscle)] { assert reshaped(mut e, id, share, false).stop == .Free }
+        let now = e.surface() ?? []
+        for i in 0..now.len() { assert near(now[i], start[i].plus(v3(0.0, 0.0, forward))) }
+        assert e.frames() == joints
+    }
 }
 
 test "the forearm twists evenly from elbow to wrist" {

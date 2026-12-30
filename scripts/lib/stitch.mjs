@@ -7,6 +7,12 @@ export const middleOf = list => [0, 1, 2].map(axis => mean(list, axis))
 /** Every edge of every face as [start, end], in the direction its face goes around. */
 export const edgesOf = faces => faces.flatMap(face => face.map((start, i) => [start, face[(i + 1) % face.length]]))
 
+/** Gives, for values by point number, the one halfway between a point's own and the middle of its neighbours'. */
+export function towardNeighbours(triangles) {
+  const beside = Map.groupBy(edgesOf(triangles), ([start]) => start)
+  return (values, point) => middleOf([values[point], middleOf(beside.get(point).map(([, next]) => values[next]))])
+}
+
 /** The faces that hang together by their corners, piece by piece, as places in the list. */
 export function pieces(faces) {
   const around = Map.groupBy(faces.flatMap((face, i) => face.map(corner => [corner, i])), ([corner]) => corner)

@@ -57,7 +57,10 @@ export function shown(editor) {
 export function ready({ extended, shape = {}, start, look }) {
   const { editor } = openStudio([BODY])
   if (extended) editor.chooseRanges(true)
-  for (const [id, value] of Object.entries(shape)) editor.reshape(editor.bodies[BODY].controls.findIndex(control => control.id === id), value, false)
+  for (const [id, value] of Object.entries(shape)) {
+    const { stop } = editor.reshape(editor.bodies[BODY].controls.findIndex(control => control.id === id), value, false)
+    if (stop !== 'free') throw Error(`${id} did not reach ${value}: ${JSON.stringify(stop)}`)
+  }
   const resting = shown(editor)
   pose(editor, start)
   if (look) editor.lookAt(look(editor))

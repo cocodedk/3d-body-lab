@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readMesh, reshape } from './mesh-reader.mjs'
 
 const CACHE = 'build/body-source'
-const { files, shapes } = JSON.parse(readFileSync('assets/body-source.json', 'utf8'))
+const { files, shapes, changes } = JSON.parse(readFileSync('assets/body-source.json', 'utf8'))
 
 async function source({ url, sha256 }) {
   mkdirSync(CACHE, { recursive: true })
@@ -26,5 +26,14 @@ export async function meshOf(body) {
   reshape(mesh, await Promise.all(shapes[body].map(source)))
   return mesh
 }
+
+/** The order in which core/measure.blood reads the changes of a body. */
+const CHANGES = ['thin', 'heavy', 'slack', 'strong']
+/** Where the points of a mesh are with each change of the body at its most. */
+export const changedPoints = (body, mesh) => Promise.all(CHANGES.map(async name => {
+  const changed = { points: mesh.points.map(point => [...point]) }
+  reshape(changed, await Promise.all(changes[body][name].map(source)))
+  return changed.points
+}))
 
 export const readWeights = async () => JSON.parse(await source(files.weights)).weights
