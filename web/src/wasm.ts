@@ -39,6 +39,7 @@ export interface Exports extends WebAssembly.Exports {
   studio_drop_character(handle: bigint): number
   studio_character(handle: bigint, out: number, bytes: number): number
   studio_character_glb(handle: bigint, file: number, fileBytes: number, out: number, bytes: number): number
+  studio_inspect(file: number, fileBytes: number): number
   studio_still(handle: bigint, file: number, fileBytes: number): bigint
   studio_close_still(still: bigint): void
   studio_see_still(still: bigint, out: number, bytes: number): number

@@ -25,7 +25,7 @@ priv struct GltfSparse { count: u64 }
 
 @derive(std.Json)
 priv struct GltfNode {
-    name: Option<str>, children: Option<Vec<u64>>, mesh: Option<u64>
+    name: Option<str>, children: Option<Vec<u64>>, mesh: Option<u64>, skin: Option<u64>, weights: Option<Vec<f64>>
     translation: Option<Vec<f64>>, rotation: Option<Vec<f64>>, scale: Option<Vec<f64>>, matrix: Option<Vec<f64>>
 }
 
@@ -33,13 +33,13 @@ priv struct GltfNode {
 priv struct GltfScene { nodes: Option<Vec<u64>> }
 
 @derive(std.Json)
-priv struct GltfMesh { primitives: Vec<GltfPart> }
+priv struct GltfMesh { primitives: Vec<GltfPart>, weights: Option<Vec<f64>> }
 
 @derive(std.Json)
-priv struct GltfPart { attributes: GltfPoints, indices: Option<u64>, mode: Option<u32> }
+priv struct GltfPart { attributes: GltfPoints, indices: Option<u64>, mode: Option<u32>, targets: Option<Vec<GltfPoints>> }
 
 @derive(std.Json)
-priv struct GltfPoints { POSITION: Option<u64> }
+priv struct GltfPoints { POSITION: Option<u64>, JOINTS_0: Option<u64>, WEIGHTS_0: Option<u64>, JOINTS_1: Option<u64> }
 
 @derive(std.Json)
 priv struct GltfSkin { inverseBindMatrices: Option<u64>, joints: Vec<u64> }
@@ -74,6 +74,14 @@ priv fn rows_at(g: Gltf, binary: [u8], a: GltfAccessor, wide: u64, size: u64) ->
     Rows { from: from + first, step, count: a.count }
 }
 
+/// Where the joints of a skin rest, 16 numbers for each. Without them every joint rests at the middle of the world, unturned.
+priv fn rests_of(g: Gltf, binary: [u8], skin: GltfSkin) -> Option<Vec<f64>> fails { BadGlb } {
+    let .Some(at) = skin.inverseBindMatrices else { return .None }
+    let rests = rows_of(g, binary, at, 16)?
+    if rests.len() != skin.joints.len() * 16 { fail .Damaged }
+    .Some(rests)
+}
+
 /// All numbers of one accessor, `wide` for each of its rows.
 priv fn rows_of(g: Gltf, binary: [u8], accessor: u64, wide: u64) -> Vec<f64> fails { BadGlb } {
     let a = accessor_of(g, accessor)?
@@ -89,6 +97,16 @@ priv fn rows_of(g: Gltf, binary: [u8], accessor: u64, wide: u64) -> Vec<f64> fai
             all.push(x)
         }
     }
+    all
+}
+
+/// The numbers of an accessor that counts, such as corners or joints, `wide` for each of its rows.
+priv fn whole_numbers(g: Gltf, binary: [u8], accessor: u64, wide: u64) -> Vec<u64> fails { BadGlb } {
+    let a = accessor_of(g, accessor)?
+    let size: u64 = match a.componentType { BYTE => 1, UNSIGNED_SHORT => 2, INDEX => 4, _ => fail .Damaged }
+    let rows = rows_at(g, binary, a, wide, size)?
+    let all: Vec<u64> = []
+    for row in 0..rows.count { for i in 0..wide { all.push(whole(binary, rows.from + row * rows.step + i * size, size)) } }
     all
 }
 

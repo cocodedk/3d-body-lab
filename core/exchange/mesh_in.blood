@@ -1,0 +1,94 @@
+namespace limb
+
+/// Adds the mesh of a node, when it has one. `own` is the place of the node, `places` those of all.
+priv fn add_mesh(g: Gltf, binary: [u8], node: GltfNode, own: Place, places: [Place], mut all: Surface) fails { BadGlb } {
+    let mesh = (g.meshes ?? []).get(node.mesh ?? return) ?? fail .Damaged
+    // The parts of a mesh often share one list of points.
+    let known: Vec<(u64, u64)> = []
+    for part in mesh.primitives {
+        let mode = part.mode ?? TRIANGLES
+        if mode > FAN { fail .Damaged }
+        // Loose points and lines have no surface.
+        if mode <= LAST_LINES { continue }
+        let at = part.attributes.POSITION ?? continue
+        let count = accessor_of(g, at)?.count
+        let first = all.points.len()
+        if known.find_index({ k => k.0 == at }) is .Some(k) { first = known[k].1 } else {
+            if first + count > MOST_TRIANGLES * 3 { fail .TooMany }
+            let points = keyed_points(g, binary, at, part.targets ?? [], node.weights ?? mesh.weights ?? [])?
+            // Points with a skin follow its joints, wherever their own node stands.
+            if node.skin is .Some(s) {
+                points = carried_points(g, binary, part.attributes, points, pulls_of(g, binary, s, places)?)?
+            } else { points = [own.point(p) for p in points] }
+            if points.any({ p => !p.length().is_finite() }) { fail .Damaged }
+            for p in points { all.points.push(p) }
+            known.push((at, first))
+        }
+        let order = if part.indices is .Some(list) { whole_numbers(g, binary, list, 1)? } else { [i for i in 0..count] }
+        if order.any({ i => i >= count }) { fail .Damaged }
+        add_triangles(order, mode, first, mut all)?
+    }
+}
+
+/// The points of a part with its shape keys as far as they are on.
+priv fn keyed_points(g: Gltf, binary: [u8], at: u64, keys: [GltfPoints], weights: [f64]) -> Vec<Vec3> fails { BadGlb } {
+    let points = vectors_of(g, binary, at)?
+    for k in 0..keys.len() {
+        if k >= weights.len() || weights[k] == 0.0 { continue }
+        let steps = vectors_of(g, binary, keys[k].POSITION ?? continue)?
+        if steps.len() != points.len() { fail .Damaged }
+        for i in 0..points.len() { points[i] = points[i].plus(steps[i].times(weights[k])) }
+    }
+    points
+}
+
+priv fn vectors_of(g: Gltf, binary: [u8], accessor: u64) -> Vec<Vec3> fails { BadGlb } {
+    let numbers = rows_of(g, binary, accessor, 3)?
+    [v3(numbers[i * 3], numbers[i * 3 + 1], numbers[i * 3 + 2]) for i in 0..numbers.len() / 3]
+}
+
+/// Each point where its joints take it together.
+priv fn carried_points(g: Gltf, binary: [u8], a: GltfPoints, points: [Vec3], pulls: [Place]) -> Vec<Vec3> fails { BadGlb } {
+    if a.JOINTS_1.is_some() { fail .NeedsMore { about: "JOINTS_1" } }
+    let joints = whole_numbers(g, binary, a.JOINTS_0 ?? fail .Damaged, PULLS)?
+    let shares = rows_of(g, binary, a.WEIGHTS_0 ?? fail .Damaged, PULLS)?
+    if joints.len() != points.len() * PULLS || shares.len() != joints.len() || joints.any({ j => j >= pulls.len() }) { fail .Damaged }
+    let all: Vec<Vec3> = []
+    for i in 0..points.len() {
+        let (at, whole) = (v3(0.0, 0.0, 0.0), 0.0f64)
+        for k in i * PULLS..(i + 1) * PULLS {
+            if shares[k] == 0.0 { continue }
+            at = at.plus(pulls[joints[k]].point(points[i]).times(shares[k]))
+            whole += shares[k]
+        }
+        // Shares are rounded when they are written.
+        all.push(at.times(1.0 / whole))
+    }
+    all
+}
+
+/// The file with everything as our clip has it. A clip of that name that does not hold still is not ours.
+priv fn held(move g: Gltf, binary: [u8]) -> Gltf fails { BadGlb } {
+    let clips = g.animations ?? []
+    let clip = clips[clips.find_index({ c => c.name == .Some(CLIP) }) ?? fail .NoSuchClip]
+    let nodes = (g.nodes ?? []).clone()
+    for channel in clip.channels {
+        let sampler = clip.samplers.get(channel.sampler) ?? fail .Damaged
+        let keys = accessor_of(g, sampler.input)?.count
+        let node = channel.target.node ?? continue
+        if node >= nodes.len() { fail .Damaged }
+        let wide: u64 = match channel.target.path { "rotation" => 4, "translation" => 3, "weights" => 1, _ => fail .Damaged }
+        let numbers = rows_of(g, binary, sampler.output, wide)?
+        let each = numbers.len() / keys
+        if each == 0 { fail .Damaged }
+        for i in 0..numbers.len() { if numbers[i] != numbers[i % each] { fail .Damaged } }
+        let still = numbers[0..each].to_vec()
+        match channel.target.path {
+            "rotation" => nodes[node].rotation = .Some(still)
+            "translation" => nodes[node].translation = .Some(still)
+            _ => nodes[node].weights = .Some(still)
+        }
+    }
+    g.nodes = .Some(nodes)
+    g
+}

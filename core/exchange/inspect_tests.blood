@@ -1,0 +1,33 @@
+namespace limb
+
+/// Where a file has its points, at rest and in our clip.
+priv fn both(file: [u8]) -> (Surface, Surface) fails { BadGlb } {
+    let (raw, binary) = halves(file)?
+    (surface_in(raw, binary)?, surface_in(held(raw, binary)?, binary)?)
+}
+
+test "the export with a skeleton holds the resting surface and, in its clip, the one on the page" {
+    let e = in_a_pose()
+    let (rest, posed) = both(e.rigged_glb() ?? [])?
+    let points = e.surface() ?? []
+    let .Some(skin) = e.skins[NEUTRAL] else { assert false; return }
+    assert rest.corners == skin.body.corners
+    assert rest.points.len() == points.len() && posed.points.len() == points.len()
+    let far = 0.0f64
+    for i in 0..points.len() {
+        far = greater(far, greater(rest.points[i].minus(skin.body.points[i].at).length(), posed.points[i].minus(points[i]).length()))
+    }
+    assert far < 0.000001
+}
+
+test "a file whose surface passes through itself is found out, in our clip and at rest" {
+    let e = Editor.new()
+    turn(mut e, "elbow-bend.L", 41.0)
+    e.wear(NEUTRAL, block_and_plate())
+    assert inspect(e.rigged_glb() ?? []) == .Clear && inspect(e.posed_glb() ?? []) == .Clear
+    // The gate would not let the block into the plate, so it is put there.
+    e.doc.angles[e.movement("elbow-bend.L") ?? 0] = 41.8
+    assert inspect(e.rigged_glb() ?? []) == .Crossing
+    // A shape without a clip shows nothing but its rest.
+    assert inspect(e.posed_glb() ?? []) == .CrossingAtRest && inspect([1, 2, 3]) == .Unknown
+}

@@ -24,6 +24,11 @@ export interface Moment { clip: number | null; seconds: number; fingers: boolean
 export const TRIANGLE_CORNERS = 3
 /** Bytes that are more than the core adds to a file: the text of a project, a clip and the lists of both. */
 const ROOM = 1 << 16
+/** More than a GLB file of one of our bodies has. */
+const ROOM_FOR_A_BODY = 1 << 21
+/** What the core says about the surface of a file, by its number. */
+const VERDICTS = ['clear', 'crossing', 'crossing at rest', 'unknown'] as const
+type Verdict = (typeof VERDICTS)[number]
 /** What the core takes for no clip and for no joint. */
 export const NONE = -1
 /** What `load` answers when the project is open. */
@@ -34,6 +39,11 @@ const TOUCHING = 3
 export function projectCalls(wasm: Wasm, handle: bigint) {
   const { core, lend, send, readBytes, readText } = wasm
   const sendText = (text: string, ask: (address: number, length: number) => number) => send(new TextEncoder().encode(text), ask)
+  /** Looks at the surface of a written file. It comes back only when what was found is one of `fine`. */
+  function inspected(made: Uint8Array<ArrayBuffer>, fine: readonly Verdict[]) {
+    const verdict = VERDICTS[send(made, core.studio_inspect)]!
+    return { verdict, file: fine.includes(verdict) ? made : null }
+  }
   return {
     mostFileBytes: core.studio_most_file_bytes() >>> 0,
     /** The open project as a file; `surface` is the surface file of its body, and `character` the file of the one it keeps. Or
@@ -42,8 +52,12 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
       const file = send(surface, (at, length) => send(character, (its, size) => readBytes((out, bytes) => core.studio_pack(handle, at, length, its, size, out, bytes), length + size + ROOM)))
       return typeof file === 'number' ? problemOf(file) : file
     },
-    /** The body as it stands, as a GLB file for other 3D programs; with `skeleton` it rests and the pose is a clip. */
-    glb: (skeleton: boolean) => readBytes((out, bytes) => (skeleton ? core.studio_rigged_glb : core.studio_posed_glb)(handle, out, bytes)) as Uint8Array<ArrayBuffer>,
+    /** The body as it stands, as a GLB file for other 3D programs; with `skeleton` it rests and the pose is a clip. There is
+     * no file when its surface is not clear. */
+    glb(skeleton: boolean) {
+      const made = readBytes((out, bytes) => (skeleton ? core.studio_rigged_glb : core.studio_posed_glb)(handle, out, bytes), ROOM_FOR_A_BODY) as Uint8Array<ArrayBuffer>
+      return inspected(made, ['clear'])
+    },
     /** Reads a GLB file; the core keeps what a pose needs until `closePoseFile`. */
     poseFile(file: Uint8Array) {
       const opened = send(file, core.studio_pose_file)
@@ -61,8 +75,12 @@ export function projectCalls(wasm: Wasm, handle: bigint) {
       send(content, (at, length) => sendText(name, (its, size) => core.studio_keep_character(handle, file, at, length, its, size))) === OK,
     dropCharacter: () => core.studio_drop_character(handle),
     character: (): { name: string; hash: string } | null => JSON.parse(readText((out, bytes) => core.studio_character(handle, out, bytes))),
-    /** The kept character in the pose of the body; `file` is its own file. Empty when that is not the kept one. */
-    characterGlb: (file: Uint8Array) => send(file, (at, length) => readBytes((out, bytes) => core.studio_character_glb(handle, at, length, out, bytes), length + ROOM)) as Uint8Array<ArrayBuffer>,
+    /** The kept character in the pose of the body, and what can be said about its surface; `file` is its own file. Null when that
+     * is not the kept one. Most characters cross themselves already as they come, so only our pose can withhold the file. */
+    characterGlb(file: Uint8Array) {
+      const made = send(file, (at, length) => readBytes((out, bytes) => core.studio_character_glb(handle, at, length, out, bytes), length + ROOM)) as Uint8Array<ArrayBuffer>
+      return made.length ? inspected(made, ['clear', 'crossing at rest', 'unknown']) : null
+    },
     /** Reads a GLB file without a skeleton as a shape beside the body, or says why there is none. The core keeps nothing of it. */
     still(file: Uint8Array): Still | Pick<PoseSeen, 'problem'> {
       const still = send(file, (at, length) => core.studio_still(handle, at, length))

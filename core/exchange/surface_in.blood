@@ -1,0 +1,90 @@
+namespace limb
+
+// Finds every point and triangle that a GLB file shows: its nodes, joints and shape keys as they stand by themselves, or as a
+// clip that holds still has them.
+
+// Points and lines are 0 to 3 in the glTF standard.
+priv const LAST_LINES: u32 = 3
+priv const TRIANGLES: u32 = 4
+priv const STRIP: u32 = 5
+priv const FAN: u32 = 6
+
+/// More would keep the page waiting. One mesh can stand in a scene many times, so the size of the file says little.
+pub const MOST_TRIANGLES: u64 = 200000
+
+/// Where a node takes the three axes and the middle.
+@derive(Copy, Eq, Show)
+pub struct Place { x: Vec3, y: Vec3, z: Vec3, at: Vec3 }
+
+pub fn Place.way(p: Place, v: Vec3) -> Vec3 { p.x.times(v.x).plus(p.y.times(v.y)).plus(p.z.times(v.z)) }
+pub fn Place.point(p: Place, v: Vec3) -> Vec3 { p.way(v).plus(p.at) }
+pub fn Place.over(p: Place, q: Place) -> Place { Place { x: p.way(q.x), y: p.way(q.y), z: p.way(q.z), at: p.point(q.at) } }
+
+/// The surface of the scene. Nothing is said about whether it passes through itself.
+priv fn surface_in(raw: Gltf, binary: [u8]) -> Surface fails { BadGlb } {
+    let nodes = raw.nodes ?? []
+    let parents = parents_of(nodes)?
+    let shown = [raw.scenes.is_none() for _n in nodes]
+    if raw.scenes is .Some(scenes) {
+        for top in (scenes.get(raw.scene ?? 0) ?? fail .Damaged).nodes ?? [] {
+            if top >= nodes.len() { fail .Damaged }
+            shown[top] = true
+        }
+    }
+    // Down from the nodes that hang from nothing, so that each one finds its parent in place.
+    let places: Vec<Place> = []
+    for n in nodes { places.push(place_in(n)?) }
+    let waiting = [i for i in 0..nodes.len() if parents[i].is_none()]
+    while !waiting.is_empty() {
+        let at = waiting.pop() catch { NotFound { .. } => break }
+        for child in nodes[at].children ?? [] {
+            places[child] = places[at].over(places[child])
+            if shown[at] { shown[child] = true }
+            waiting.push(child)
+        }
+    }
+    let all = Surface { points: [], corners: [] }
+    for i in 0..nodes.len() {
+        if !shown[i] { continue }
+        add_mesh(raw, binary, nodes[i], places[i], places, mut all)?
+    }
+    if all.corners.is_empty() { fail .NoSurface }
+    all
+}
+
+/// Where each joint of a skin takes a resting point.
+priv fn pulls_of(g: Gltf, binary: [u8], skin: u64, places: [Place]) -> Vec<Place> fails { BadGlb } {
+    let s = (g.skins ?? []).get(skin) ?? fail .Damaged
+    if s.joints.any({ j => j >= places.len() }) { fail .Damaged }
+    let .Some(rests) = rests_of(g, binary, s)? else { return [places[j] for j in s.joints] }
+    [places[s.joints[i]].over(matrix_place(rests[i * 16..i * 16 + 16])) for i in 0..s.joints.len()]
+}
+
+priv fn matrix_place(m: [f64]) -> Place { Place { x: v3(m[0], m[1], m[2]), y: v3(m[4], m[5], m[6]), z: v3(m[8], m[9], m[10]), at: v3(m[12], m[13], m[14]) } }
+
+priv fn place_in(n: GltfNode) -> Place fails { BadGlb } {
+    if n.matrix is .Some(m) {
+        if m.len() != 16 { fail .Damaged }
+        return matrix_place(m)
+    }
+    let at = n.translation ?? [0.0, 0.0, 0.0]
+    let size = n.scale ?? [1.0, 1.0, 1.0]
+    if at.len() != 3 || size.len() != 3 { fail .Damaged }
+    let turn = quat_of(n.rotation ?? [0.0, 0.0, 0.0, 1.0])?
+    Place { x: turn.turn(v3(size[0], 0.0, 0.0)), y: turn.turn(v3(0.0, size[1], 0.0)), z: turn.turn(v3(0.0, 0.0, size[2])), at: v3(at[0], at[1], at[2]) }
+}
+
+/// Adds the triangles of one part. Its points begin at `first`, and `order` says how it goes from one to the next.
+priv fn add_triangles(order: [u64], mode: u32, first: u64, mut all: Surface) fails { BadGlb } {
+    let triangles = if order.len() < 3 { 0 } else if mode == TRIANGLES { order.len() / 3 } else { order.len() - 2 }
+    if all.count() + triangles > MOST_TRIANGLES { fail .TooMany }
+    for t in 0..triangles {
+        let three: [u64; 3] = match mode {
+            TRIANGLES => [t * 3, t * 3 + 1, t * 3 + 2]
+            // Every second triangle of a strip is written the other way round.
+            STRIP => [t, t + 1 + t % 2, t + 2 - t % 2]
+            _ => [0, t + 1, t + 2]
+        }
+        for k in three { all.corners.push((first + order[k]).to_u32()) }
+    }
+}

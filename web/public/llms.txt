@@ -25,8 +25,8 @@ The studio page (`/`) declares WebMCP tools through `document.modelContext`. Use
 - `new_project`: begins a new project. The open one stays in the list.
 - `rename_project`: gives the open project another name.
 - `download_project`: downloads the open project as one file that opens on any computer.
-- `export_pose`: downloads the body as a GLB file for Blender and other 3D programs, as a still shape or with a skeleton and the pose as a clip.
-- `export_character`: downloads the character that the project keeps, with the pose of the body added as the clip LimbPose.
+- `export_pose`: downloads the body as a GLB file for Blender and other 3D programs, as a still shape or with a skeleton and the pose as a clip. Refused when its parts would pass through each other in the file.
+- `export_character`: downloads the character that the project keeps, with the pose of the body added as the clip LimbPose. Refused when its parts would pass through each other; `note` says when that could not be checked.
 - `drop_character`: stops keeping that character.
 - `read_pose`: reads one moment of a GLB file given as base64 and says which of its joints are which of ours and which cannot get there. Nothing changes.
 - `open_pose`: puts the open body in the pose of that moment. For a skeleton of another program, `joints` corrects which joint is which. With `keep` the project keeps that character.
