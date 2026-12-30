@@ -33,3 +33,8 @@ pub fn character_glb(handle: u64, file: [u8], mut out: [u8]) -> u32 {
     let .Some(.Ok(made)) = std.hot.try_with_box<limb.Editor, Result<Vec<u8>, limb.BadGlb>>(handle) { e => try e.character_glb(file) } else { return 0 }
     write_bytes(made, mut out)
 }
+
+/// Looks at the surface of a written GLB file before it is handed over: 0 when it is clear, 1 when it passes through itself in
+/// our clip, 2 when it does so already without it, 3 when that cannot be said.
+@export("studio_inspect")
+pub fn inspect(file: [u8]) -> u32 { match limb.inspect(file) { .Clear => 0, .Crossing => 1, .CrossingAtRest => 2, .Unknown => 3 } }

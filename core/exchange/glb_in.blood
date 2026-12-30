@@ -45,9 +45,7 @@ pub fn read_glb(file: [u8]) -> PoseFile fails { BadGlb } {
     let joints: Vec<JointIn> = []
     // Each part of a character can have a skin of its own over the same joints.
     for skin in raw.skins ?? [] {
-        // Without them every joint rests at the middle of the world, unturned.
-        let rests: Option<Vec<f64>> = if skin.inverseBindMatrices is .Some(at) { .Some(rows_of(raw, binary, at, 16)?) } else { .None }
-        if rests is .Some(r) && r.len() != skin.joints.len() * 16 { fail .Damaged }
+        let rests = rests_of(raw, binary, skin)?
         for i in 0..skin.joints.len() {
             if skin.joints[i] >= nodes.len() { fail .Damaged }
             if joints.any({ j => j.node == skin.joints[i] }) { continue }

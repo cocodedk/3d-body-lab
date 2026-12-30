@@ -1,6 +1,6 @@
 // The body, or the character the project keeps, as a file for other 3D programs.
 import type { KeptCharacter } from './character'
-import { CHARACTER_UNREAD, givePoseText, NO_CHARACTER } from './file-words'
+import { CHARACTER_UNREAD, characterCrosses, FILE_CROSSES, FILE_UNREAD, givePoseText, NO_CHARACTER, notChecked } from './file-words'
 import { give, POSE_ENDING } from './project-file'
 import type { Session } from './session'
 import { given, refuse, type Tool } from './webmcp'
@@ -12,11 +12,24 @@ export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, sessi
   const { editor } = session
   const kept = dialog.querySelector<HTMLElement>('#character')!
 
-  /** Hands over the file; null when the character has none to give the pose to. */
+  /** Hands over the file, with a note when there is something to know about it. In words why not. */
   function save(kind: Kind) {
     session.finish()
-    const bytes = kind === 'character' ? editor.characterGlb(character.bytes()) : editor.glb(kind === 'skeleton')
-    return bytes.length ? give(bytes, 'model/gltf-binary', projectName(), POSE_ENDING) : null
+    const hand = (file: Uint8Array<ArrayBuffer>, note?: string) => ({ ...give(file, 'model/gltf-binary', projectName(), POSE_ENDING), note })
+    if (kind !== 'character') {
+      const { file, verdict } = editor.glb(kind === 'skeleton')
+      return file ? hand(file) : verdict === 'unknown' ? FILE_UNREAD : FILE_CROSSES
+    }
+    const name = character.name()
+    if (!name) return NO_CHARACTER
+    const made = editor.characterGlb(character.bytes())
+    if (!made) return CHARACTER_UNREAD
+    return made.file ? hand(made.file, made.verdict === 'clear' ? undefined : notChecked(name, made.verdict === 'unknown')) : characterCrosses(name)
+  }
+  /** The same for a tool. */
+  function answer(kind: Kind) {
+    const file = save(kind)
+    return typeof file === 'string' ? refuse(file) : { ok: true, ...file }
   }
 
   function show() {
@@ -30,7 +43,11 @@ export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, sessi
     dialog.showModal()
   })
   // Cancel and Escape save nothing.
-  dialog.addEventListener('close', () => { if (dialog.returnValue && !save(dialog.returnValue as Kind)) say(CHARACTER_UNREAD) })
+  dialog.addEventListener('close', () => {
+    if (!dialog.returnValue) return
+    const file = save(dialog.returnValue as Kind)
+    say(typeof file === 'string' ? file : file.note ?? '')
+  })
   dialog.querySelector('#drop-character')!.addEventListener('click', async () => {
     await character.drop()
     show()
@@ -39,17 +56,14 @@ export function makeExport(button: HTMLElement, dialog: HTMLDialogElement, sessi
   const tools: Tool[] = [
     {
       name: 'export_pose',
-      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose; otherwise it is a still shape.',
+      description: 'Downloads the body as a GLB file for Blender and other 3D programs, and returns its name and size. With skeleton true it rests, has joints that can be bent there, and holds the pose as the clip LimbPose; otherwise it is a still shape. Refused when its parts would pass through each other in the file.',
       inputSchema: { type: 'object', properties: { skeleton: { type: 'boolean' } } },
-      execute: async input => ({ ok: true, ...save(given(input).skeleton === true ? 'skeleton' : 'still') }),
+      execute: async input => answer(given(input).skeleton === true ? 'skeleton' : 'still'),
     },
     {
       name: 'export_character',
-      description: 'Downloads the character that the project keeps, in its own GLB file with the pose of the body added as the clip LimbPose, and returns its name and size. Only its joints turn; its place and everything else in that file stays as it is.',
-      async execute() {
-        const file = save('character')
-        return file ? { ok: true, ...file } : refuse(character.name() ? CHARACTER_UNREAD : NO_CHARACTER)
-      },
+      description: 'Downloads the character that the project keeps, in its own GLB file with the pose of the body added as the clip LimbPose, and returns its name and size. Only its joints turn; its place and everything else in that file stay as they are. It is refused when parts of the character would pass through each other, and note says when that could not be checked.',
+      execute: async () => answer('character'),
     },
     {
       name: 'drop_character',

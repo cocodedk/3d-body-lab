@@ -1,0 +1,23 @@
+namespace limb
+
+// The last look at a GLB file before it is handed over. What was clear on the page can still go wrong on the way into a file:
+// numbers are rounded there, and other joints carry the skin of another character.
+
+/// Where the surface passes through itself: in our clip, or already as the file stands without it. `Unknown` when the file shows
+/// its surface in a way the studio cannot read.
+@derive(Copy, Eq, Show)
+pub enum Verdict { Clear, Crossing, CrossingAtRest, Unknown }
+
+/// Looks at the surface of a file as it stands by itself, and in the clip with our pose when it has one.
+pub fn inspect(file: [u8]) -> Verdict { (try look(file)).ok() ?? .Unknown }
+
+priv fn look(file: [u8]) -> Verdict fails { BadGlb } {
+    let (raw, binary) = halves(file)?
+    let rest = surface_in(raw, binary)?
+    let skin = rest.as_skin()
+    if skin.crossing(rest.points).is_some() { return .CrossingAtRest }
+    if (raw.animations ?? []).is_empty() { return .Clear }
+    // The clip moves the points and leaves the triangles as they are.
+    let posed = surface_in(held(raw, binary)?, binary)?
+    if skin.crossing(posed.points).is_some() { .Crossing } else { .Clear }
+}
