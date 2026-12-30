@@ -115,6 +115,22 @@ test "a joint the studio cannot turn is named, and a joint of another program be
     assert fitted.off.len() == 1 && fitted.off[0].joint == "Pelvis" && (fitted.off[0].degrees - 20.0).abs() < 0.001
 }
 
+test "a turn that the file divides otherwise between neck and head is taken over whole, and the neck is named" {
+    let e = dressed()
+    let file = read_glb(e.rigged_glb() ?? [])?
+    file.nodes[node_called(file, "Head")].turn = Quat.about(v3(0.0, 1.0, 0.0), 40.0) ?? NO_TURN
+    let fitted = e.fit(file.turns_at(template(NEUTRAL), .None, 0.0))
+    assert (fitted.angles[e.movement("neck-turn") ?? 0] - 40.0).abs() < 0.01
+    assert fitted.off.len() == 1 && fitted.off[0].joint == "Neck" && (fitted.off[0].degrees - 20.0).abs() < 0.01
+    // 80 degrees are 8 more than the neck can turn, and it stands 36 from where the file has it.
+    file.nodes[node_called(file, "Head")].turn = Quat.about(v3(0.0, 1.0, 0.0), 80.0) ?? NO_TURN
+    let far = e.fit(file.turns_at(template(NEUTRAL), .None, 0.0))
+    assert far.off.len() == 1 && (far.off[0].degrees - 36.0).abs() < 0.01
+    // A neck that the file does not have is not named.
+    file.pairs = [p.clone() for p in file.pairs if p.joint != "Neck"]
+    assert !e.fit(file.turns_at(template(NEUTRAL), .None, 0.0)).off.any({ o => o.joint == "Neck" && o.degrees > 9.0 })
+}
+
 test "without the fingers ours stay as they are, and the rest comes from the file" {
     let (e, other) = (dressed(), extended())
     turn(mut e, "index-base-bend.L", 40.0)

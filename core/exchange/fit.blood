@@ -32,6 +32,17 @@ pub fn Editor.fit(e: Editor, turns: [(str, Quat)]) -> Fitted {
         still[at] = true
         fitted = e.fit_with(wanted, still)
     }
+    // The file may divide a shared turn otherwise than in halves.
+    for (joint, own) in turns {
+        if !SHARED.any({ pair => pair.0 == joint }) { continue }
+        let degrees = apart(joint_turn(joint, e.motions, fitted.angles, ALL_TURNS).half(), own)
+        // Listed already when the whole turn is out of reach; then the larger number counts.
+        if fitted.off.find_index({ o => o.joint == joint }) is .Some(at) {
+            fitted.off[at].degrees = greater(fitted.off[at].degrees, degrees)
+        } else if degrees > OFF_DEGREES {
+            fitted.off.push(JointOff { joint: joint.clone(), degrees })
+        }
+    }
     fitted
 }
 
