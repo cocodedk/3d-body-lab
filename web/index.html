@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Limb Studio</title>
+  <title>3D Body Lab</title>
   <meta name="description" content="Shape and pose a human character in the browser.">
   <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
   <header class="bar">
-    <h1>Limb Studio</h1>
+    <h1>3D Body Lab</h1>
     <button type="button" id="undo" disabled>Undo</button>
     <button type="button" id="redo" disabled>Redo</button>
     <button type="button" id="mirror" title="Gives each side of the body the pose of the other side.">Mirror pose</button>
@@ -74,22 +74,22 @@
     <button type="button" id="new">New project</button>
     <button type="button" id="open">Open a file…</button>
     <input type="file" id="file" accept=".limb,.glb,.zip" multiple hidden>
-    <p class="hint">A project file (.limb) opens as another project. A GLB file (.glb) from Blender or another 3D program gives its pose to the body you have open. If it has no skeleton, it is shown beside the body to compare with. If you choose a project and its GLB file together, Limb Studio first tells you how the two differ.</p>
+    <p class="hint">A project file (.limb) opens as another project. A GLB file (.glb) from Blender or another 3D program gives its pose to the body you have open. If it has no skeleton, it is shown beside the body to compare with. If you choose a project and its GLB file together, 3D Body Lab first tells you how the two differ.</p>
     <form method="dialog"><button>Close</button></form>
   </dialog>
   <dialog id="export-dialog" aria-labelledby="export-title">
     <form method="dialog">
       <h2 id="export-title">Export for other 3D programs</h2>
-      <p>Blender and many other 3D programs can open the GLB files that you save here. To continue only in Limb Studio, please use Download instead. Bloodshot, a program for making films in code, cannot open a GLB file with a skeleton. For Bloodshot, please choose “Without skeleton”.</p>
+      <p>Blender and many other 3D programs can open the GLB files that you save here. To continue only in 3D Body Lab, please use Download instead. Bloodshot, a program for making films in code, cannot open a GLB file with a skeleton. For Bloodshot, please choose “Without skeleton”.</p>
       <button value="skeleton">With skeleton</button>
-      <p class="hint">You can bend the joints further in the other program. It will not know the limits of Limb Studio, so parts of the body may pass through each other there. If the file has a shape key called “LimbPose folds”, it corrects the skin of bent joints for this pose only. Please turn it down only if you straighten all the joints there. Limb Studio corrects the folds again when you open the file here.</p>
+      <p class="hint">You can bend the joints further in the other program. It will not know the limits of 3D Body Lab, so parts of the body may pass through each other there. If the file has a shape key called “LimbPose folds”, it corrects the skin of bent joints for this pose only. Please turn it down only if you straighten all the joints there. 3D Body Lab corrects the folds again when you open the file here.</p>
       <button value="still">Without skeleton</button>
       <p class="hint">A still shape, exactly as you see it here. Its joints cannot be bent any more.</p>
       <button value="bundle">With skeleton and project</button>
-      <p class="hint">For work that goes to another program and comes back. Saves a ZIP file with two files: body.glb, the same as “With skeleton”, for the other program, and project.limb for Limb Studio. When you are done there, export over body.glb. Then choose Projects, “Open a file…”, and select both files together.</p>
+      <p class="hint">For work that goes to another program and comes back. Saves a ZIP file with two files: body.glb, the same as “With skeleton”, for the other program, and project.limb for 3D Body Lab. When you are done there, export over body.glb. Then choose Projects, “Open a file…”, and select both files together.</p>
       <div id="character" hidden>
         <button value="character"></button>
-        <p class="hint">Saves the character you kept, with your pose as one more animation called “LimbPose”. Only its joints turn. Joints that you leave alone after you take its pose stay exactly as they were in the file. If you turned off “Fingers too”, the fingers follow the body here instead. It keeps its place, so a character that crouches may hang above the floor. Its shape, colours and other animations stay as they are. Limb Studio checks that its parts do not pass through each other, and tells you when it cannot.</p>
+        <p class="hint">Saves the character you kept, with your pose as one more animation called “LimbPose”. Only its joints turn. Joints that you leave alone after you take its pose stay exactly as they were in the file. If you turned off “Fingers too”, the fingers follow the body here instead. It keeps its place, so a character that crouches may hang above the floor. Its shape, colours and other animations stay as they are. 3D Body Lab checks that its parts do not pass through each other, and tells you when it cannot.</p>
         <button type="button" id="drop-character">Stop keeping this character</button>
       </div>
       <button value="">Cancel</button>
@@ -122,7 +122,7 @@
       <h2 id="changed-title">The 3D file and the project differ</h2>
       <p>This GLB file is not the same as the one this project would export. Nothing has been opened yet.</p>
       <ul></ul>
-      <p class="hint">Limb Studio can take the pose from the file. Its own body keeps its joints and its shape. To keep the changed character as well, tick “Keep this character with the project” in the next step.</p>
+      <p class="hint">3D Body Lab can take the pose from the file. Its own body keeps its joints and its shape. To keep the changed character as well, tick “Keep this character with the project” in the next step.</p>
       <button value="pose">Open the project and choose this pose</button>
       <button value="project">Open the project as you saved it</button>
       <button value="">Cancel</button>

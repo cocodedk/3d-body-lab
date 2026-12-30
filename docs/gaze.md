@@ -29,7 +29,7 @@ For a target T, compute d = T − centre for each eye separately. With +Z forwar
 
 ## In the studio
 
-Each eye has two movements in its own panel, with the oval limit above. They are locked in **NASA only** and open in **Extended**, where they are marked as chosen by Limb Studio. The eyes turn about fixed centres and follow the head. They turn together, until the artist turns **Eyes together** off; turning it on again gives the other eye the direction of the selected one. **Look straight ahead** takes both to the middle and joins them. **Look at a point** aims both at one place, dragged or typed, which belongs to the head and moves along with it. Turning an eye, taking the eyes apart or looking straight ahead ends the aim. The contact check of the rest of the body holds for them too.
+Each eye has two movements in its own panel, with the oval limit above. They are locked in **NASA only** and open in **Extended**, where they are marked as chosen by 3D Body Lab. The eyes turn about fixed centres and follow the head. They turn together, until the artist turns **Eyes together** off; turning it on again gives the other eye the direction of the selected one. **Look straight ahead** takes both to the middle and joins them. **Look at a point** aims both at one place, dragged or typed, which belongs to the head and moves along with it. Turning an eye, taking the eyes apart or looking straight ahead ends the aim. The contact check of the rest of the body holds for them too.
 
 ## Full project and exchange
 

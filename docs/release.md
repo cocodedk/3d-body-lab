@@ -27,7 +27,7 @@ Repeat with `scripts/check-blender.mjs`, `check-native.mjs`, `check-bloodshot.mj
 |---|---|
 | A reviewed NASA range | Open in both choices |
 | No NASA range, but a published table | Open in Extended, with the source beside the control |
-| A range chosen by Limb Studio, for the thumb’s opposition and the eyes | Open in Extended, marked as chosen |
+| A range chosen by 3D Body Lab, for the thumb’s opposition and the eyes | Open in Extended, marked as chosen |
 | Neck forward and back, where NASA contradicts itself | Stays locked |
 
 NASA covers only some of the movements, so the wish for NASA limits on every limb stays open. [Coverage](coverage.md) counts them, gives each movement [its own row](coverage.md#register), and lists [where a body stops early](coverage.md#on-the-finished-bodies).

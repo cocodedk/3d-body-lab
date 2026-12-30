@@ -12,6 +12,8 @@ priv struct Document {
 
 @derive(std.Json)
 priv struct Asset { version: str, generator: str }
+/// The app's name, as every file says who made it.
+priv const GENERATOR: str = "3D Body Lab"
 
 @derive(std.Json)
 priv struct Scene { nodes: Vec<u64> }

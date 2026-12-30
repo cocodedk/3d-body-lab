@@ -45,7 +45,7 @@ test('two projects are kept apart, and open again after a reload', async ({ stud
   await press(studio, 'Open Bent arm')
   await expect(studio.locator(DIALOG)).toBeHidden()
   expect(await skin(studio)).toEqual(bent)
-  await expect(studio).toHaveTitle('Bent arm · Limb Studio')
+  await expect(studio).toHaveTitle('Bent arm · 3D Body Lab')
 })
 
 test('a downloaded project opens again as another one', async ({ studio }) => {

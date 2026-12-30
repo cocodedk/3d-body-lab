@@ -55,7 +55,7 @@ pub fn Model.glb(m: Model, skeleton: bool) -> Vec<u8> {
         skins.push(Rig { inverseBindMatrices: inverse, skeleton: 1, joints: [i + 1 for i in 0..m.bones.len()] })
     }
     let document = Document {
-        asset: Asset { version: "2.0", generator: "Limb Studio" }
+        asset: Asset { version: "2.0", generator: GENERATOR }
         scene: 0
         scenes: [Scene { nodes: if skeleton { [0, 1] } else { [0] } }]
         nodes

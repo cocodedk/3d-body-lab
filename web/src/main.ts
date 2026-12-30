@@ -28,9 +28,9 @@ import { registerTools } from './webmcp'
 import { allRows, mirrorText, ON_FLOOR, resetText, STATUS } from './words'
 
 const NO_WEBGL =
-  'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open Limb Studio in another browser.'
+  'This browser cannot show 3D right now. Please turn on graphics acceleration (some browsers call it hardware acceleration) in its settings and reload this page, or open 3D Body Lab in another browser.'
 const NO_PICTURE = 'The browser has lost the 3D picture for a moment. Your changes are still here. If the picture does not come back, please reload this page once the top bar says “Saved in this browser”.'
-const NOT_STARTED = 'Limb Studio could not start. Please reload the page to try again.'
+const NOT_STARTED = '3D Body Lab could not start. Please reload the page to try again.'
 const KEPT = 'Your last project could not be opened, so this is a new one. The old one is still under Projects.'
 const KEPT_TOUCHING = 'In your last project, parts of the body pass through each other. That is no longer possible, so this is a new project. The old one is still under Projects.'
 const SELECTED_RADIUS_METRES = 0.5
@@ -159,7 +159,7 @@ async function start() {
       name: 'describe',
       description: 'Says what is on the page right now: the chosen body, the selected joint and the ones you can select, the camera, the views you can ask for, what is shown and whether a shape to compare with stands beside the body, and which character of another program the project keeps.',
       annotations: { readOnlyHint: true },
-      execute: async () => ({ ok: true, page: 'Limb Studio', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown, reference: !element('#reference').hidden, character: character.name() }),
+      execute: async () => ({ ok: true, page: '3D Body Lab', body: choice.chosen(), selected: selection.joint(), joints: selection.joints, kept_in_place: editor.kept(), eyes_together: editor.eyesTogether(), eyes_aimed: editor.aimed(), notes: panel.notes(), ranges: ranges.chosen(), camera: viewport.camera(), views: VIEWS, shown: display.shown, reference: !element('#reference').hidden, character: character.name() }),
     },
     ...projects.tools, ...exporting.tools,
     choice.tool,

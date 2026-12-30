@@ -1,4 +1,5 @@
 // Keeps the projects in this browser (IndexedDB), and which of them this tab has open.
+// The app had another name before. A new one here would hide every project that is already saved.
 const DATABASE = 'limb-studio'
 const STORE = 'projects'
 /** Where one project lived before there was a list, and one that could not be opened. */
