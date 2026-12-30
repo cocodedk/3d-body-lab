@@ -90,7 +90,7 @@ priv fn hangs_from(bones: [Bone], lower: u64, upper: u64) -> bool { bones[lower]
 /// the other, and are apart while the body stands.
 priv fn Skin.may_crease(s: Skin, one: u64, other: u64) -> bool {
     let (a, b) = (s.bone_under(one), s.bone_under(other))
-    (a == b || hangs_from(s.bones, a, b) || hangs_from(s.bones, b, a)) && s.standing(one).gap(s.standing(other)) > CLOSE_STANDING
+    (a == b || hangs_from(s.measured.bones, a, b) || hangs_from(s.measured.bones, b, a)) && s.standing(one).gap(s.standing(other)) > CLOSE_STANDING
 }
 
 /// Skin that is nearer than this lies in a crease already.

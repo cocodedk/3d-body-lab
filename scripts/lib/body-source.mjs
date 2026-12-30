@@ -27,7 +27,7 @@ export async function meshOf(body) {
   return mesh
 }
 
-/** The order in which core/measure.blood reads the changes of a body. */
+/** The changes of a body, in the order core/measure.blood numbers them. */
 const CHANGES = ['thin', 'heavy', 'slack', 'strong']
 /** The neutral body changes by the average of the woman and the man. */
 const CHANGED_LIKE = { neutral: ['woman', 'man'] }

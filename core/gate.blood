@@ -61,7 +61,7 @@ pub fn Editor.surface(mut e: Editor) -> Option<Vec<Vec3>> {
 pub fn Editor.height(mut e: Editor) -> Option<f64> {
     let kind = e.doc.kind
     let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
-    skin.fit(bones(kind, e.doc.shape), amounts(e.doc.shape))
+    skin.fit(measured(kind, e.doc.shape))
     let around = NOWHERE
     for p in skin.body.points { around = around.with(p.at) }
     e.skins[kind] = .Some(move skin)
@@ -92,7 +92,7 @@ priv fn Editor.arrive(mut e: Editor, from: Doc) -> Option<(u64, u64)> {
     let .Some(skin) = std.mem.replace(mut e.skins[kind], .None) else { return .None }
     let to = e.doc.clone()
     let motions = e.motions.clone()
-    let meeting = skin.follow(steps_between(motions, from, to), { share => from.toward(to, share).stance(motions) })
+    let meeting = skin.follow(steps_between(motions, from, to, skin.body), { share => from.toward(to, share).stance(motions) })
     let touching: Option<(u64, u64)> = .None
     if meeting is .Some(m) {
         e.doc = from.toward(to, m.share)
@@ -118,9 +118,9 @@ pub fn Editor.clash(mut e: Editor) -> Option<(u64, u64)> {
 }
 
 pub fn Doc.stance(d: Doc, motions: [Motion]) -> Stance {
-    let bones = bones(d.kind, d.shape)
-    let frames = [Frame { at: f.at.plus(v3(0.0, d.lift, 0.0)), turn: f.turn } for f in world_frames(bones, motions, d.angles)]
-    Stance { bones, frames, amounts: amounts(d.shape) }
+    let measured = measured(d.kind, d.shape)
+    let frames = [Frame { at: f.at.plus(v3(0.0, d.lift, 0.0)), turn: f.turn } for f in world_frames(measured.bones, motions, d.angles)]
+    Stance { measured, frames }
 }
 
 /// The project a share of the way from `a` to `b`, for the same body.
@@ -134,7 +134,7 @@ pub fn Doc.toward(a: Doc, b: Doc, share: f64) -> Doc {
 
 /// Enough steps that no bone turns more than one degree in any of them, all the joints it hangs from added up, and no
 /// measurement moves a point by more than STEP_METRES.
-priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
+priv fn steps_between(motions: [Motion], a: Doc, b: Doc, body: Body) -> u64 {
     let turned: Vec<f64> = []
     let most: f64 = 1.0
     for bone in template(a.kind) {
@@ -143,7 +143,7 @@ priv fn steps_between(motions: [Motion], a: Doc, b: Doc) -> u64 {
         turned.push(degrees)
         most = greater(most, degrees)
     }
-    (greater(most, farthest_metres(a.kind, a.shape, b.shape) / STEP_METRES) - STEP_ROUNDING).ceil().to_u64()
+    (greater(most, farthest_metres(a.kind, a.shape, b.shape, body.change_reaches()) / STEP_METRES) - STEP_ROUNDING).ceil().to_u64()
 }
 
 priv fn Skin.bones_of(s: Skin, m: Meeting) -> (u64, u64) { (s.bone_under(m.one), s.bone_under(m.other)) }
