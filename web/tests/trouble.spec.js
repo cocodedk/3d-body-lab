@@ -36,8 +36,7 @@ test('a body that cannot be fetched leaves the one before', async ({ studio, tro
   expect(await call(studio, 'choose_body', { body: 'woman' })).toEqual({ ok: false, error: expect.stringContaining('That body could not be loaded'), body: 'neutral' })
   await expect(studio.locator('#body')).toHaveValue('neutral')
   await expect(studio.locator('#status')).toContainText('That body could not be loaded')
-  // The page notes the failure for whoever looks into it.
-  troubles.length = 0
+  expect(troubles.splice(0), 'the page notes the failure for whoever looks into it').not.toEqual([])
 })
 
 test('a character that the browser cannot store is kept until the page closes', async ({ studio, troubles }) => {
@@ -46,5 +45,5 @@ test('a character that the browser cannot store is kept until the page closes', 
   expect(await call(studio, 'open_pose', { file, keep: true, name: 'Ada' })).toMatchObject({ ok: true, keeps: 'Ada' })
   await expect(studio.locator('#panel .stop')).toContainText('This browser could not store the character')
   expect((await given(studio, 'export_character')).answer).toMatchObject({ ok: true })
-  troubles.length = 0
+  expect(troubles.splice(0), 'the page notes the failure for whoever looks into it').not.toEqual([])
 })
