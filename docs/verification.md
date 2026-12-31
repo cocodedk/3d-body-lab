@@ -45,6 +45,9 @@ Use the [shared conventions](studio.md#transform-conventions). A parent translat
 | `drag` | Every movement of the neutral body by its handle, the main joints of the others, a wrist and an ankle by their point, Keep in place |
 | `session` | Find, Link sides, undo and redo, Escape, all bodies in one session, a body that is refused, the buttons around the picture, the eyes, Ranges, a reload |
 | `files` | Projects, a project file, a pose or a still shape from a GLB file, a kept character, the ZIP file, a file that is none of ours |
+| `tools` | The tools of the page as an agent calls them: the camera, what is shown, picking, a kept hand, why a change stops, the eyes, and what each answers when it is refused |
+| `tool-files` | The tools that take and give files: a pose, joints under other names, a pose that a larger body refuses, a kept character, a still shape, projects |
+| `trouble` | What the page says when it cannot start, loses the 3D picture, cannot fetch a body or cannot store a character |
 | `mcp` | The MCP server as an agent starts it: every tool of the page, files out to its folder and back, projects after the window or the agent was closed, two agents at once |
 | `phone` | 390 × 844 with a finger: nothing is cut off, targets are large enough, handle, slider, number, tap and swipe |
 
@@ -52,6 +55,7 @@ A failed test prints its message and puts one picture in `test-results/pictures`
 
 **Why Playwright.** The makers of Blood have no browser tester. An unrelated one is called Bloodwright, [Thimorrow/bloodwright](https://github.com/Thimorrow/bloodwright), 0.1.4 on npm, whose checksum matched. On 30 December 2026 both ran the same 101 tests three times in turn with 8 workers on this busy computer, and all passed. Bloodwright took 105 to 119 s and Playwright 123 to 132 s. Bloodwright printed about 14 kB each time, because it has no short report, and Playwright 0.4 kB; for one failed test it was 2.7 kB and 1.7 kB. Bloodwright also refuses browser switches it does not know, and is an alpha version. Playwright stays, for the short output.
 
+**Every line of the page.** `scripts/check-coverage.sh` builds the page with a source map and runs the same tests with Bloodwright 0.2.0, a pinned dev dependency, while Chromium records which code ran in each test. For each file of `web/src` it prints how many of its lines ran and which never did, and it fails when a line never ran or a test failed. A line counts when any part of it ran. On 31 December 2026 the 128 tests ran 2,474 of 2,474 lines. It takes about two minutes and is run by hand, not by `npm test` and not before a commit. The browser that the MCP server starts for itself is not recorded, which is why `tools` and `tool-files` call the tools on the page itself.
 ## Contact tests
 
 Use [body contact](contact.md) as a hard requirement. Run paired clear and obstructed cases on both sides. Surface checks must use independent reference geometry and recorded deformed vertices. For small fixtures compare against an exhaustive triangle-pair check independent of the runtime spatial index. Include analytic crossing times so a test that samples only the endpoints cannot pass.

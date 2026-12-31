@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, symlinkSync } from 'node:fs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base } from './base.js'
 
 const test = base.extend({
   folder: async ({}, use, info) => use(info.outputPath('work')),

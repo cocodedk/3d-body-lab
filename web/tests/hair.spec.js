@@ -1,7 +1,7 @@
 // The hair: its measurements and its colour, by hand and by the tool, on every body.
 import { call } from '../../scripts/lib/webmcp.mjs'
 import { BODIES } from './parts.js'
-import { choose, chooseBody, control, expect, hairOf, press, saved, select, skin, SMALL, test, type } from './studio.js'
+import { choose, chooseBody, control, expect, hairOf, press, reload, saved, select, skin, SMALL, test, type } from './studio.js'
 
 const COLOURS = ['Black', 'Brown', 'Blond', 'Red', 'Grey']
 const COLOUR = '#panel .row:has(> .name:text-is("Hair colour")) select'
@@ -49,7 +49,7 @@ test('the colour of the hair is chosen from a list, undone in one step and kept'
   await press(studio, 'Redo')
   await expect(list).toHaveValue('Red')
   await saved(studio)
-  await studio.reload()
+  await reload(studio)
   await select(studio, 'Neck')
   await expect(list).toHaveValue('Red')
   expect(await call(studio, 'choose_hair_colour', { colour: 'Grey' })).toEqual({ ok: true, colour: 'Grey', shows: true })

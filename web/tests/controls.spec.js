@@ -89,3 +89,13 @@ for (const body of BODIES) for (const region of REGIONS) {
     }
   })
 }
+
+test('the arrow keys move a hand by a centimetre, and finer with Shift', async ({ studio }) => {
+  await select(studio, 'Left wrist')
+  const height = studio.getByLabel('Height in centimetres').filter({ visible: true })
+  const start = Number(await height.inputValue())
+  await height.press('ArrowUp')
+  await expect(height).toHaveValue((start + 1).toFixed(1))
+  await height.press('Shift+ArrowDown')
+  await expect(height).toHaveValue((start + 0.9).toFixed(1))
+})

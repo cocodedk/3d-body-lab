@@ -1,7 +1,7 @@
 // What an artist does in one sitting: sides, undo, bodies, the buttons around the picture, and coming back later.
 import { BODIES } from './parts.js'
 import { thumbPath } from './picture.js'
-import { choose, chooseBody, control, expect, press, saved, select, skin, test, type } from './studio.js'
+import { choose, chooseBody, control, expect, press, reload, saved, select, skin, test, type } from './studio.js'
 
 const bend = page => control(page, 'Bend').number
 /** The lengths, widths, girths and sizes at their most, by key, as far as the body lets them. A heavy body on top fits no other. */
@@ -176,8 +176,7 @@ test('the project is there again after a reload', async ({ studio }) => {
   await type(studio, control(studio, 'Forward / back').number, 70)
   const before = await skin(studio)
   await saved(studio)
-  await studio.reload()
-  await skin(studio)
+  await reload(studio)
   await select(studio, 'Left shoulder')
   expect(await skin(studio)).toEqual(before)
   await expect(studio.locator('#body option:checked')).toHaveText('Girl')

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './base.js'
 import { call } from '../../scripts/lib/webmcp.mjs'
 
 // The page starts, and its own tools reach the Blood core and answer. The hook runs this one before each commit.

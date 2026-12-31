@@ -1,6 +1,7 @@
 // Projects and files: names, a second project, project files, and poses that go out as GLB and come back in.
-import { readFileSync } from 'node:fs'
-import { control, expect, press, saved, select, skin, test, type } from './studio.js'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { elbowRenamed, THEIR_ELBOW } from './agent.js'
+import { choose, control, expect, give, press, reload, saved, select, skin, test, type } from './studio.js'
 
 const DIALOG = '#projects-dialog'
 
@@ -9,10 +10,6 @@ async function posed(page, degrees = 80) {
   await select(page, 'Right elbow')
   await type(page, control(page, 'Bend').number, degrees)
   return skin(page)
-}
-async function give(page, action) {
-  const [file] = await Promise.all([page.waitForEvent('download'), action()])
-  return { name: file.suggestedFilename(), path: await file.path() }
 }
 /** Chooses a file the way an artist does; the browser's own window for it cannot be driven. */
 async function openFile(page, ...files) {
@@ -78,6 +75,19 @@ test('a pose goes out as GLB and comes back in', async ({ studio }) => {
   expect(await skin(studio)).toEqual(rest)
 })
 
+test('a joint that another program named its own way is chosen by hand', async ({ studio }, info) => {
+  await posed(studio, 40)
+  const file = await exported(studio, 'With skeleton')
+  const renamed = { name: file.name, path: info.outputPath(file.name) }
+  writeFileSync(renamed.path, elbowRenamed(readFileSync(file.path)))
+  await press(studio, 'Reset pose')
+  await openFile(studio, renamed)
+  await studio.locator('#pose-dialog summary').click()
+  await choose(studio, '#pose-dialog label:has-text("Right forearm") select', THEIR_ELBOW)
+  await press(studio, 'Take this pose')
+  await expect(control(studio, 'Bend').number).toHaveValue('40')
+})
+
 test('a still shape stands beside the body and can be taken away', async ({ studio }) => {
   await posed(studio)
   const file = await exported(studio, 'Without skeleton')
@@ -96,8 +106,7 @@ test('a character is kept, gets the new pose, and can be let go', async ({ studi
   await press(studio, 'Take this pose')
   await posed(studio, 40)
   await saved(studio)
-  await studio.reload()
-  await skin(studio)
+  await reload(studio)
   const back = await give(studio, async () => {
     await press(studio, 'Export…')
     await studio.locator('#character button[value=character]').click()
