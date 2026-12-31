@@ -96,7 +96,7 @@ test('a body that would touch itself is refused, and the open one stays whole', 
   test.slow()
   await growAll(studio)
   const before = await skin(studio)
-  await studio.locator('#body').press('G')
+  await studio.locator('#body').press('M')
   await expect(studio.locator('#status')).toHaveText(/ in that body, so nothing has changed/)
   await expect(studio.locator('#body option:checked')).toHaveText('Neutral')
   expect(await skin(studio)).toEqual(before)

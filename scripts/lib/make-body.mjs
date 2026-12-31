@@ -7,6 +7,7 @@ import { EYE_PARTS, globe } from './globe.mjs'
 import { placed, SKIN, vector } from './stand-body.mjs'
 import { bands, distance } from './stitch.mjs'
 import { dress, plain } from './suit.mjs'
+import { twinsOf } from './twins.mjs'
 import { unfold } from './unfold.mjs'
 import { untangle } from './untangle.mjs'
 import { evened, MOST_JOINTS, rounded, shares, WHOLE } from './weights.mjs'
@@ -90,7 +91,7 @@ export function makeBody({ mesh, changedPoints, weights, joints, suited, pattern
   // Smoothing can press skin together again. The audit makes sure that this leaves no new fold.
   untangle(places, outside, before)
   const changes = moves.map(move => settled(places, outside, move))
-  const points = evened(used.map(point => following.get(point)), outside).map((own, i) => {
+  const points = evened(used.map(point => following.get(point)), outside, twinsOf(places)).map((own, i) => {
     const pulls = rounded(own)
     return { place: places[i], bones: fill(pulls.map(([joint]) => numbers.get(joint))), weights: fill(pulls.map(([, share]) => share)) }
   })

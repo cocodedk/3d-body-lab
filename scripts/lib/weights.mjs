@@ -7,6 +7,12 @@ export const MOST_JOINTS = 4
 export const WHOLE = 255 // The shares of a point are whole numbers that add up to exactly this.
 /** Each point takes half of its shares from its neighbours this many times. More would round off the joints. */
 const EVENINGS = 3
+/** How often the skin of the neck then evens out how it follows the chest, the neck and the head. A turn of the head takes each
+ * point around the neck by its share of it, so a point with more than the next one at its height overtakes it (#59). In the girl
+ * 100 times leave the head short of the full turn, and 250 press the skin of her chest together. */
+const NECK_EVENINGS = 175
+const NECK = 'Neck'
+const NECK_CHAIN = ['Chest', NECK, 'Head']
 // Measured outward from the shoulder joint: where the upper arm starts to pull, and where it pulls in full.
 const SHOULDER_BLEND_METRES = [-0.03, 0.08]
 const HALFWAY_SHARE = 0.4 // Chosen by eye, with an arm raised to 90 and to 130 degrees.
@@ -78,17 +84,44 @@ export function rounded(own) {
   return whole.filter(([, share]) => share > 0)
 }
 
-/** Evens out shares that jump from one point to the next: skin whose points follow different bones crosses itself in a bend. */
-export function evened(owns, triangles) {
+/**
+ * Evens out shares that jump from one point to the next: skin whose points follow different bones crosses itself in a bend.
+ * `twins` has the mirrored partner of each point, or undefined.
+ */
+export function evened(owns, triangles, twins) {
   const beside = Map.groupBy(edgesOf(triangles), ([start]) => start)
-  let now = owns
-  for (let round = 0; round < EVENINGS; round++) {
-    now = now.map((own, point) => {
-      const out = new Map([...own].map(([joint, share]) => [joint, share / 2]))
-      const around = beside.get(point)
-      for (const [, next] of around) for (const [joint, share] of now[next]) addTo(out, joint, share / around.length / 2)
-      return out
-    })
+  /** A point's own shares and the middle of its neighbours', half each. */
+  const withNeighbours = (own, point, now) => {
+    const out = new Map([...own].map(([joint, share]) => [joint, share / 2]))
+    const around = beside.get(point)
+    for (const [, next] of around) for (const [joint, share] of now[next]) addTo(out, joint, share / around.length / 2)
+    return out
   }
-  return now
+  let now = owns
+  for (let round = 0; round < EVENINGS; round++) now = now.map((own, point) => withNeighbours(own, point, now))
+  return neckEvened(now, withNeighbours, twins)
+}
+
+/** What a point follows of the chest, the neck and the head together. */
+const chainOf = own => NECK_CHAIN.reduce((sum, joint) => sum + (own.get(joint) ?? 0), 0)
+
+/** The same point with the three in the shares of `like`. What it follows beside them stays as it is. */
+function withChain(own, like) {
+  const [had, got] = [chainOf(own), chainOf(like)]
+  const out = new Map(own)
+  for (const joint of NECK_CHAIN) out.set(joint, (like.get(joint) ?? 0) * had / got)
+  return out
+}
+
+/** Only a share that the file keeps makes a point skin of the neck. */
+function neckEvened(owns, withNeighbours, twins) {
+  const onNeck = owns.map(own => rounded(own).some(([joint]) => joint === NECK))
+  let now = owns
+  for (let round = 0; round < NECK_EVENINGS; round++) now = now.map((own, point) => (onNeck[point] ? withChain(own, withNeighbours(own, point, now)) : own))
+  // The collar of a suit is not the same on both sides, and that would reach the shoulders: left and right get the same.
+  return now.map((own, point) => {
+    const twin = now[twins[point]]
+    if (!onNeck[point] || !onNeck[twins[point]]) return own
+    return withChain(own, new Map(NECK_CHAIN.map(joint => [joint, (own.get(joint) ?? 0) + (twin.get(joint) ?? 0)])))
+  })
 }

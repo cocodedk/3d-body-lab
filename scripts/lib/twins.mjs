@@ -1,5 +1,5 @@
-// The mirrored partner of each point of a skin, for a check that left and right bend alike.
-import { ROUNDING_METRES } from './studio.mjs'
+// The mirrored partner of each point of a skin: the body build gives both the same shares, and a check sees that left and right bend alike.
+import { ROUNDING_METRES } from './rounding.mjs'
 
 const CELL_METRES = 2 * ROUNDING_METRES
 const NEAR = [0, -1, 1]
