@@ -100,10 +100,13 @@ export const test = base.extend({
   /** What went wrong on any page of the test. */
   troubles: [async ({ context }, use) => {
     const found = []
-    context.on('page', page => {
+    const watched = page => {
       page.on('pageerror', error => found.push(error.message))
       page.on('console', message => { if (message.type() === 'error') found.push(message.text()) })
-    })
+    }
+    // A page can be there already: the recording of base.js opens it.
+    context.pages().forEach(watched)
+    context.on('page', watched)
     await use(found)
   }, { auto: true }],
   studio: async ({ page, troubles }, use, info) => {

@@ -48,9 +48,13 @@ test('a character is kept, given the pose and let go', async ({ studio }) => {
   expect(await call(studio, 'drop_character')).toMatchObject(REFUSED)
   expect(await call(studio, 'open_pose', { file: sent(bytes), keep: true, name: 'Ada' })).toMatchObject({ ok: true, keeps: 'Ada', stays_behind: null })
   expect(await call(studio, 'describe')).toMatchObject({ character: 'Ada' })
+  await set(studio, ELBOW, BENT)
   const clear = await given(studio, 'export_character')
   expect(clear.name).toMatch(/\.glb$/)
   expect(clear.answer.note).toBeUndefined()
+  await call(studio, 'reset_pose')
+  await call(studio, 'open_pose', { file: sent(clear.bytes) })
+  expect((await row(studio, ELBOW)).value, 'the file of the character holds the pose').toBeCloseTo(BENT)
 
   // Such characters still get the pose, with a note.
   await call(studio, 'open_pose', { file: sent(crossing(bytes)), keep: true, name: 'Bo' })

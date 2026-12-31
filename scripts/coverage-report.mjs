@@ -46,4 +46,5 @@ for (const [file, lines] of [...files].toSorted()) {
   console.log(`${file.padEnd(NAME_WIDTH)} ${lines.size - never.length} of ${lines.size}${never.length ? `, never ran: ${never.join(' ')}` : ''}`)
 }
 console.log(`${tests.length} tests ran ${done} of ${all} lines of the page, ${(100 * done / all).toFixed(1)}%`)
-process.exitCode = tests.length && done === all ? 0 : 1
+// No line at all means the build or its source map was not read.
+process.exitCode = all && done === all ? 0 : 1

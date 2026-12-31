@@ -19,6 +19,8 @@ test('the page says so when it cannot start', async ({ page }) => {
 })
 
 test('a lost picture is told, and comes back', async ({ studio }) => {
+  const drawn = () => studio.evaluate(() => window.studioWatch.seen.uploads)
+  const before = await drawn()
   await studio.evaluate(() => {
     window.picture = document.querySelector('#view').getContext('webgl2').getExtension('WEBGL_lose_context')
     window.picture.loseContext()
@@ -26,6 +28,7 @@ test('a lost picture is told, and comes back', async ({ studio }) => {
   await expect(studio.locator(MESSAGE)).toContainText('The browser has lost the 3D picture for a moment.')
   await studio.evaluate(() => window.picture.restoreContext())
   await expect(studio.locator(MESSAGE)).toBeHidden()
+  await expect.poll(drawn, 'the skin goes to the graphics card again').toBeGreaterThan(before)
 })
 
 test('a body that cannot be fetched leaves the one before', async ({ studio, troubles }) => {
@@ -42,5 +45,6 @@ test('a character that the browser cannot store is kept until the page closes', 
   await studio.evaluate(refuseFiles)
   expect(await call(studio, 'open_pose', { file, keep: true, name: 'Ada' })).toMatchObject({ ok: true, keeps: 'Ada' })
   await expect(studio.locator('#panel .stop')).toContainText('This browser could not store the character')
+  expect((await given(studio, 'export_character')).answer).toMatchObject({ ok: true })
   troubles.length = 0
 })
