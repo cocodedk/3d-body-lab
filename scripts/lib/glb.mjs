@@ -22,6 +22,9 @@ export function partsOf(glb) {
   return { json, read, file }
 }
 
+/** The GLB file after `change` made another text of what its text says. */
+export const withJson = (glb, change) => withText(glb, text => JSON.stringify(change(JSON.parse(text))))
+
 /** The GLB file with another text. Its lengths are put right, so that a reader goes on to what the text says. */
 export function withText(glb, change) {
   const file = Buffer.from(glb)

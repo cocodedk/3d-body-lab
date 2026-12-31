@@ -1,6 +1,6 @@
 // What every browser test shares: the built page, the skin it really draws, and nothing wrong at the end.
 import { mkdirSync } from 'node:fs'
-import { expect, test as base } from '@playwright/test'
+import { expect, test as base } from './base.js'
 import { ARC_STEPS } from '../src/figure.ts'
 import { PLACE_VALUES } from '../src/wasm.ts'
 import { HAIR_POINTS } from './parts.js'
@@ -169,3 +169,15 @@ export async function type(page, field, value) {
 }
 
 export const saved = page => expect(page.locator('#status')).toHaveText('Saved in this browser')
+
+/** The file that the page hands to the browser while `action` runs. */
+export async function give(page, action) {
+  const [file] = await Promise.all([page.waitForEvent('download'), action()])
+  return { name: file.suggestedFilename(), path: await file.path() }
+}
+
+/** Loads the page again and waits until the body stands there. */
+export async function reload(page) {
+  await page.reload()
+  await skin(page)
+}

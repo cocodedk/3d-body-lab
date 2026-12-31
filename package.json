@@ -19,7 +19,9 @@
     "@modelcontextprotocol/sdk": "1.32.3",
     "@playwright/test": "1.63.0",
     "@types/three": "0.188.0",
+    "bloodwright": "0.2.0",
     "gltf-validator": "2.0.0-dev.3.10",
+    "source-map-js": "1.3.0",
     "typescript": "7.1.2",
     "vite": "8.4.6"
   }

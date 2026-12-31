@@ -7,7 +7,7 @@ import { preview } from 'vite'
 import config from '../playwright.config.js'
 import { report } from './lib/arm-reader.mjs'
 import { damageBytes, damageGlb, damageText, drawn } from './lib/damage.mjs'
-import { withText } from './lib/glb.mjs'
+import { withJson } from './lib/glb.mjs'
 import { BODY, openStudio, pose, surfaceFile } from './lib/studio.mjs'
 import { call } from './lib/webmcp.mjs'
 
@@ -124,7 +124,7 @@ for (const [what, files] of Object.entries({
 })) report(await choose(...files) && await whole(page) === start, `chosen with the button: ${what} is refused in words, the project as it was`)
 
 /** Files that name something on another site, or a picture far larger than the memory. */
-const naming = change => withText(rigged, text => JSON.stringify(change(JSON.parse(text))))
+const naming = change => withJson(rigged, change)
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452ffffffffffffffff08060000000000000000', 'hex')
 for (const [what, file, fine] of [
   ['its numbers on another site', naming(all => ({ ...all, buffers: [{ ...all.buffers[0], uri: OUTSIDE }] })), false],
