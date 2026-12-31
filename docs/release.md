@@ -45,6 +45,6 @@ Contact, movement and shape, damaged files and the loss of the graphics card pas
 | First-time artists | It takes five people | Nobody has yet shown that the controls explain themselves |
 | Eyes from Bloodshot | Its characters have none, at commit e09f8ba | Blocked there |
 | Neck forward and back | Two NASA pages give opposite numbers | Locked |
-| Early stops | On some bodies the skin touches early: the girl’s head turns 22° (#59) | Said in coverage |
+| Early stops | On some bodies the skin touches early: the arm of the man goes 8 of 45° across the body | Said in coverage |
 | Removing a project from the list | It is not built | Said in the guide |
 | Firefox and Safari | Every test ran in Chromium | Not promised |

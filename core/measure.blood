@@ -47,7 +47,7 @@ pub const HAIR_LENGTH: str = "hair-length"
 priv const HAIR_LENGTHS: (f64, f64, f64) = (0.0, 0.15, 0.0)
 pub const HAIR_THICKNESS: str = "hair-thickness"
 priv const HAIR_THICKNESSES: (f64, f64, f64) = (0.005, 0.04, 0.015)
-/// A larger head would press the chin of the girl into her throat.
+/// Chosen when a larger head pressed the chin of the girl into her throat, before the skin of the neck was evened out.
 priv const HEAD_REACH: f64 = 0.15
 
 priv fn measures() -> Vec<Measure> {

@@ -9,7 +9,8 @@ import { readJson, runCases } from './lib/blender.mjs'
 import { crossings } from './lib/crossings.mjs'
 import { drawn } from './lib/damage.mjs'
 import { EDITS, halfFist, nextEdit } from './lib/edits.mjs'
-import { listed, openStudio, ROUNDING_METRES } from './lib/studio.mjs'
+import { ROUNDING_METRES } from './lib/rounding.mjs'
+import { listed, openStudio } from './lib/studio.mjs'
 
 const RUNS = 24
 const STEPS = 250

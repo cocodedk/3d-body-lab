@@ -7,9 +7,6 @@ import { loadWasm } from '../../web/src/wasm.ts'
 const wasm = await loadWasm(new Response(readFileSync('web/public/core.wasm'), { headers: { 'content-type': 'application/wasm' } }))
 
 const PLACE = 3
-/** The page gets the points as 32-bit numbers, which takes them up to 0.0001 mm from where the core has them, and the plane of a
- * small triangle a few times as far. */
-export const ROUNDING_METRES = 0.000001
 /** The points or triangles of a flat list, three numbers each. */
 export const listed = numbers => Array.from({ length: numbers.length / PLACE }, (_, i) => [...numbers.subarray(i * PLACE, (i + 1) * PLACE)])
 

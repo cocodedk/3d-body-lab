@@ -75,7 +75,7 @@ The bodies start from the MakeHuman base mesh, version hm08, its skin weights an
 
 1. The neutral mesh is scaled to 1.76 m, our neutral height. The other bodies keep that scale, and so their own height. Each is set on the floor with its pelvis over the origin.
 2. Each of our joints gets one transform. It takes the mesh's joint to ours, turns the bone to our direction and stretches it to our length. The arms come down from half raised, the legs come together, and the palms turn to the thighs.
-3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one. The shares are evened out between neighbouring points, so the skin bends in a curve and not in steps.
+3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one. The shares are evened out between neighbouring points, so the skin bends in a curve and not in steps. The skin of the neck evens out many times more how it follows the chest, the neck and the head, the same on the left and the right wherever a point has a mirrored partner; a few points at the children's collar have none. A turn of the head takes each point around the neck by its share, and a point with more of it than its neighbour would overtake it.
 
 Some choices are ours:
 
@@ -125,7 +125,6 @@ On 2026-12-29 the other measurements were tried at both ends in all five bodies,
 - narrow hips: the thighs meet, in the man at 93 percent already
 - a short torso with narrow shoulders, a small chest and a wide waist, in the neutral body
 - a long forearm with a small hand, in the boy
-- a large head on a long, wide torso, in the girl; her chin comes too near her throat at 111 percent even on her own torso
 
 ### Body mass and muscle
 
@@ -186,7 +185,6 @@ The hips have no crease. There each point goes around the hip joint on a circle 
 
 These places still fold early. The movement stops there:
 
-- the throat, when the neck turns: at 21° in the girl, 39° in the boy, 46° in the neutral body; the woman and the man are clear
 - behind the knee, at 98° to 112° of its 125°; the man is clear
 - the groin, when a thigh is lifted: at 129° in the boy and 141° to 145° in the others, of 165°. Both thighs can be lifted that far together, so every body can sit
 - between some toes of the woman, the girl and the boy
