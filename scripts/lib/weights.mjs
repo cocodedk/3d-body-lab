@@ -118,7 +118,8 @@ function neckEvened(owns, withNeighbours, twins) {
   const onNeck = owns.map(own => rounded(own).some(([joint]) => joint === NECK))
   let now = owns
   for (let round = 0; round < NECK_EVENINGS; round++) now = now.map((own, point) => (onNeck[point] ? withChain(own, withNeighbours(own, point, now)) : own))
-  // The collar of a suit is not the same on both sides, and that would reach the shoulders: left and right get the same.
+  // The collar of a suit is not the same on both sides, and that would reach the shoulders: left and right get the same,
+  // but for the few points at the collar that have no partner.
   return now.map((own, point) => {
     const twin = now[twins[point]]
     if (!onNeck[point] || !onNeck[twins[point]]) return own

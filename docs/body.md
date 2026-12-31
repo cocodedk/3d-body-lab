@@ -75,7 +75,7 @@ The bodies start from the MakeHuman base mesh, version hm08, its skin weights an
 
 1. The neutral mesh is scaled to 1.76 m, our neutral height. The other bodies keep that scale, and so their own height. Each is set on the floor with its pelvis over the origin.
 2. Each of our joints gets one transform. It takes the mesh's joint to ours, turns the bone to our direction and stretches it to our length. The arms come down from half raised, the legs come together, and the palms turn to the thighs.
-3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one. The shares are evened out between neighbouring points, so the skin bends in a curve and not in steps. The skin of the neck evens out many times more how it follows the chest, the neck and the head, the same on the left and the right. A turn of the head takes each point around the neck by its share, and a point with more of it than its neighbour would overtake it.
+3. Each point is carried by the joints it follows, in the shares MakeHuman gave it. It then keeps at most four joints, in whole 255ths that add up to one. The shares are evened out between neighbouring points, so the skin bends in a curve and not in steps. The skin of the neck evens out many times more how it follows the chest, the neck and the head, the same on the left and the right wherever a point has a mirrored partner; a few points at the children's collar have none. A turn of the head takes each point around the neck by its share, and a point with more of it than its neighbour would overtake it.
 
 Some choices are ours:
 
