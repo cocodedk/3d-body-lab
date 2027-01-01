@@ -1,10 +1,12 @@
 namespace limb
 
-/// The joints each shape lies between and how thick it is, in the order of the shapes.
+/// The joints each shape lies between, in the order of the shapes, and the least room in metres that
+/// scripts/measure-bones.mjs found between its line and the resting skin (#159).
 priv const SHAPE_JOINTS: [(str, str, f64); 8] = [
-    ("Shoulder.L", "Elbow.L", UPPER_ARM_RADIUS), ("Elbow.L", "Wrist.L", FOREARM_RADIUS), ("Hip.L", "Knee.L", THIGH_RADIUS), ("Knee.L", "Ankle.L", SHIN_RADIUS)
-    ("Shoulder.R", "Elbow.R", UPPER_ARM_RADIUS), ("Elbow.R", "Wrist.R", FOREARM_RADIUS), ("Hip.R", "Knee.R", THIGH_RADIUS), ("Knee.R", "Ankle.R", SHIN_RADIUS)
+    ("Shoulder.L", "Elbow.L", 0.01418), ("Elbow.L", "Wrist.L", 0.01004), ("Hip.L", "Knee.L", 0.02159), ("Knee.L", "Ankle.L", 0.00976)
+    ("Shoulder.R", "Elbow.R", 0.01418), ("Elbow.R", "Wrist.R", 0.01004), ("Hip.R", "Knee.R", 0.02159), ("Knee.R", "Ankle.R", 0.00976)
 ]
+priv const MOST_OF_ITS_ROOM: f64 = 0.5
 priv const ONE_SIDE: u64 = 4
 priv const LEFT_FOREARM: u64 = 1
 
@@ -22,9 +24,10 @@ test "each of the eight limb bones lies on the line between its joints and stops
         let shapes = e.bone_shapes()
         assert shapes.len() == SHAPE_JOINTS.len()
         for i in 0..shapes.len() {
-            let (from, to, radius) = SHAPE_JOINTS[i]
+            let (from, to, room) = SHAPE_JOINTS[i]
             assert near(shapes[i].from, short_of(e, from, to)) && near(shapes[i].to, short_of(e, to, from))
-            assert shapes[i].radius == radius
+            // A bone fills more than half of its room and leaves the rest to what lies around it.
+            assert shapes[i].radius < room && shapes[i].radius > room * MOST_OF_ITS_ROOM
         }
     }
 }
