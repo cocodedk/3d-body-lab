@@ -1,9 +1,9 @@
 namespace limb
 
-/// The joints each shape lies between, in the order of the shapes.
-priv const SHAPE_JOINTS: [(str, str); 8] = [
-    ("Shoulder.L", "Elbow.L"), ("Elbow.L", "Wrist.L"), ("Hip.L", "Knee.L"), ("Knee.L", "Ankle.L")
-    ("Shoulder.R", "Elbow.R"), ("Elbow.R", "Wrist.R"), ("Hip.R", "Knee.R"), ("Knee.R", "Ankle.R")
+/// The joints each shape lies between and how thick it is, in the order of the shapes.
+priv const SHAPE_JOINTS: [(str, str, f64); 8] = [
+    ("Shoulder.L", "Elbow.L", UPPER_ARM_RADIUS), ("Elbow.L", "Wrist.L", FOREARM_RADIUS), ("Hip.L", "Knee.L", THIGH_RADIUS), ("Knee.L", "Ankle.L", SHIN_RADIUS)
+    ("Shoulder.R", "Elbow.R", UPPER_ARM_RADIUS), ("Elbow.R", "Wrist.R", FOREARM_RADIUS), ("Hip.R", "Knee.R", THIGH_RADIUS), ("Knee.R", "Ankle.R", SHIN_RADIUS)
 ]
 priv const ONE_SIDE: u64 = 4
 priv const LEFT_FOREARM: u64 = 1
@@ -22,9 +22,9 @@ test "each of the eight limb bones lies on the line between its joints and stops
         let shapes = e.bone_shapes()
         assert shapes.len() == SHAPE_JOINTS.len()
         for i in 0..shapes.len() {
-            let (from, to) = SHAPE_JOINTS[i]
+            let (from, to, radius) = SHAPE_JOINTS[i]
             assert near(shapes[i].from, short_of(e, from, to)) && near(shapes[i].to, short_of(e, to, from))
-            assert shapes[i].radius > 0.0
+            assert shapes[i].radius == radius
         }
     }
 }
