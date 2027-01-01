@@ -57,7 +57,7 @@ test('the bones show through the skin where the core has them, and leave the bod
   await expectShown(false)
   await press(studio, 'Bones')
   await expectShown(true)
-  await call(studio, 'set_value', { id: 'shoulder-side.R', value: 60 })
+  expect(await call(studio, 'set_value', { id: 'shoulder-side.R', value: 60 })).toMatchObject({ value: 60 })
   await expectShown(true)
   await press(studio, 'Bones')
   await expectShown(false)
