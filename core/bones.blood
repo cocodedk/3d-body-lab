@@ -23,11 +23,18 @@ priv const LIMB_BONES: [(str, str, f64); 4] = [
     ("Hip", "Knee", THIGH_RADIUS), ("Knee", "Ankle", SHIN_RADIUS)
 ]
 
+/// The joint each shape hangs from, in the order of the shapes.
+pub fn bone_shape_names() -> Vec<str> {
+    let names: Vec<str> = []
+    for side in SIDES { for (upper, _, _) in LIMB_BONES { names.push("$upper$side") } }
+    names
+}
+
 /// A solid bone: everything within `radius` of a line that lies between two joints, so both ends are round.
 @derive(Copy, Eq, Show)
 pub struct BoneShape { pub from: Vec3, pub to: Vec3, pub radius: f64 }
 
-/// The bones inside the limbs in the current pose: upper arm, forearm, thigh and shin of the left side, then of the right.
+/// The bones inside the limbs in the current pose, in the order of `bone_shape_names`.
 pub fn Editor.bone_shapes(e: Editor) -> Vec<BoneShape> {
     let Stance { measured, frames } = e.doc.stance(e.motions)
     let shapes: Vec<BoneShape> = []

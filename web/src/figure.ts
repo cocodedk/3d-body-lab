@@ -1,6 +1,7 @@
-// Draws the body the core describes: skin on bones, the skeleton, and the arc and handle of the selected movement.
+// Draws the body the core describes: skin on bones, the skeleton, the solid bones, and the arc and handle of the selected movement.
 import * as THREE from 'three'
 import type { Bodies } from './body'
+import { makeBones } from './bones'
 import type { Editor } from './editor'
 import { makeHair, materialOf } from './hair'
 import { PLACE_VALUES } from './wasm'
@@ -11,6 +12,8 @@ export const ARC_STEPS = 48
 const HANDLE_RADIUS_METRES = 0.018
 const END_RADIUS_METRES = 0.026
 const TOUCH_SIZE_METRES = 0.036
+/** How much of the skin is left while the bones inside it show. */
+const SEE_THROUGH_OPACITY = 0.35
 /** What `select` takes to show no arc and no handle. */
 export const NO_MOVEMENT = -1
 
@@ -43,7 +46,8 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
   skin.frustumCulled = false
   group.add(skin)
   const hair = makeHair(editor)
-  group.add(hair.mesh)
+  const bones = makeBones(editor)
+  group.add(hair.mesh, bones.mesh)
   let worn = -1
 
   /** Takes the triangles of one body. */
@@ -58,13 +62,14 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
     worn = kind
   }
 
-  /** Moves the skin, the skeleton, the arc and the handle to the current body and pose. */
+  /** Moves the skin, the skeleton, the bones, the arc and the handle to the current body and pose. */
   function bend() {
     if (editor.body() !== worn) wear(editor.body())
     const surface = skin.geometry.getAttribute('position') as THREE.BufferAttribute
     surface.copyArray(editor.surface()).needsUpdate = true
     skin.geometry.computeVertexNormals()
     hair.bend()
+    bones.bend()
     editor.frames().forEach(([x = 0, y = 0, z = 0], i) => places.setXYZ(i, x, y, z))
     places.needsUpdate = true
     const held = endAt()
@@ -84,6 +89,18 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
     bend()
   }
 
+  /** Shows the solid bones through the skin, or hides them in it. */
+  function showBones(on: boolean) {
+    bones.show(on)
+    for (const material of materials) {
+      material.transparent = on
+      material.opacity = on ? SEE_THROUGH_OPACITY : 1
+      // See-through skin must not hide the skin behind it.
+      material.depthWrite = !on
+      material.needsUpdate = true
+    }
+  }
+
   /** Marks the spot where two parts touch; null takes the mark away. */
   function mark(at: number[] | null) {
     touch.visible = at !== null
@@ -93,7 +110,7 @@ export function makeFigure(editor: Editor, bodies: Bodies) {
   /** Tells where the point an artist can drag shows; null for none. */
   const showPoint = (at: () => number[] | null) => { endAt = at }
 
-  return { group, handle, skeleton, bend, select, showPoint, mark }
+  return { group, handle, skeleton, bend, select, showBones, showPoint, mark }
 }
 
 export type Figure = ReturnType<typeof makeFigure>

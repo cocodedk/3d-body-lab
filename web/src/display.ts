@@ -5,7 +5,7 @@ import type { Viewport } from './viewport'
 import { given, refuse, type Tool } from './webmcp'
 import { speedText } from './words'
 
-export const PARTS = ['floor', 'skeleton', 'speed'] as const
+export const PARTS = ['floor', 'skeleton', 'bones', 'speed'] as const
 type Part = (typeof PARTS)[number]
 
 const RECENT_PICTURES = 60
@@ -13,7 +13,7 @@ const RECENT_PICTURES = 60
 const isPart = (value: unknown): value is Part => PARTS.some(part => part === value)
 
 export function makeDisplay(viewport: Viewport, figure: Figure, core: Core, readout: HTMLElement) {
-  const shown: Record<Part, boolean> = { floor: true, skeleton: true, speed: false }
+  const shown: Record<Part, boolean> = { floor: true, skeleton: true, bones: false, speed: false }
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-show]')]
   let gaps: number[] = []
   let last = 0
@@ -23,6 +23,7 @@ export function makeDisplay(viewport: Viewport, figure: Figure, core: Core, read
     shown[part] = on
     viewport.floor.visible = shown.floor
     figure.skeleton.visible = shown.skeleton
+    if (part === 'bones') figure.showBones(on)
     readout.hidden = !shown.speed
     for (const button of buttons) button.ariaPressed = String(shown[button.dataset.show as Part])
     viewport.draw()
@@ -47,7 +48,7 @@ export function makeDisplay(viewport: Viewport, figure: Figure, core: Core, read
 
   const tool: Tool = {
     name: 'set_display',
-    description: 'Shows or hides the floor, the skeleton or the speed readout, and returns what is shown.',
+    description: 'Shows or hides the floor, the skeleton, the bones inside the arms and legs or the speed readout, and returns what is shown. The skin is see-through while the bones show.',
     inputSchema: {
       type: 'object',
       properties: { part: { type: 'string', enum: PARTS }, on: { type: 'boolean' } },

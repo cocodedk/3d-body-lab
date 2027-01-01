@@ -31,7 +31,7 @@ test('the camera frames the selected part and measures its speed', async ({ stud
 test('parts of the picture are shown, hidden and picked', async ({ studio }) => {
   expect(await call(studio, 'set_display', { part: 'skin', on: false })).toMatchObject(REFUSED)
   expect(await call(studio, 'set_display', { part: 'floor', on: 'no' })).toMatchObject(REFUSED)
-  expect(await call(studio, 'set_display', { part: 'skeleton', on: true })).toEqual({ ok: true, shown: { floor: true, skeleton: true, speed: false } })
+  expect(await call(studio, 'set_display', { part: 'skeleton', on: true })).toEqual({ ok: true, shown: { floor: true, skeleton: true, bones: false, speed: false } })
   expect(await call(studio, 'select_at', { across: 2, down: 0 })).toMatchObject(REFUSED)
   expect(await call(studio, 'select_at', { across: 0.02, down: 0.02 })).toEqual({ ok: true, selected: null, also_here: [] })
   const { selected, also_here: [other] } = await call(studio, 'select_at', { across: 0.5, down: 0.3 })

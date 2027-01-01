@@ -1,4 +1,5 @@
 // The open project. Every rule (limits, history, saving) is in the Blood core.
+import { boneCalls } from './bone-calls.ts'
 import { NONE, projectCalls, type Moment } from './portable.ts'
 import { OK, PLACE_VALUES, type Wasm } from './wasm.ts'
 
@@ -28,7 +29,6 @@ export interface Applied extends Stop { value: number }
 export interface Led extends Stop { short: number }
 export interface Mirrored extends Stop { shortened: number[] }
 
-const FRAME_VALUES = 7
 const RAY_VALUES = 6
 const STOP_VALUES = 3
 const CAMERA_VALUES = 6
@@ -51,8 +51,7 @@ export function openEditor(wasm: Wasm) {
   const { core, lend, take, send, read, readText } = wasm
   const handle = core.studio_open()
   if (!handle) throw Error('No room for a project')
-  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; motions: Motion[]; rules: string[]; looks: Look[]; hair: { points: number; corners: number; looks: Look[] } }
-  const boneCount = catalogue.bones.length
+  const catalogue = JSON.parse(readText(core.studio_catalogue)) as { bodies: BodyFacts[]; bones: Bone[]; bone_shapes: string[]; motions: Motion[]; rules: string[]; looks: Look[]; hair: { points: number; corners: number; looks: Look[] } }
   /** How many points the skin of each body has. */
   const pointsOf: number[] = []
   const applied = (numbers: number[] | null): Applied | null => numbers && { value: numbers[0]!, ...stopped(numbers.slice(1), catalogue) }
@@ -155,12 +154,6 @@ export function openEditor(wasm: Wasm) {
       const all = read(catalogue.motions.length + catalogue.bodies[0]!.controls.length, (out, count) => core.studio_values(handle, out, count)) ?? []
       return { angles: all.slice(0, catalogue.motions.length), shape: all.slice(catalogue.motions.length) }
     },
-    /** Place and turn of every bone, seven numbers each; resting, where the skin was fitted to it. */
-    frames(resting = false) {
-      const all = read(boneCount * FRAME_VALUES, (out, count) => core.studio_frames(handle, Number(resting), out, count))
-      if (!all) throw Error('No bones')
-      return Array.from({ length: boneCount }, (_, i) => all.slice(i * FRAME_VALUES, (i + 1) * FRAME_VALUES))
-    },
     /** Where every one of the points of the open body is, three numbers each. */
     surface: () => take(Float32Array, (pointsOf[core.studio_body(handle)] ?? 0) * PLACE_VALUES, (at, count) => core.studio_surface(handle, at, count)),
     /** The corners of the triangles of the hair, the same for every head. */
@@ -190,6 +183,7 @@ export function openEditor(wasm: Wasm) {
     /** Where the page looks from and at, for the saved project; null until the artist has moved it. */
     camera: () => read(CAMERA_VALUES, (out, count) => core.studio_camera(handle, out, count)),
     setCamera: (camera: number[]) => lend(Float64Array, camera.length, at => { core.studio_set_camera(handle, at, camera.length) }, camera),
+    ...boneCalls(wasm, handle, catalogue),
     ...projectCalls(wasm, handle),
   }
 }
