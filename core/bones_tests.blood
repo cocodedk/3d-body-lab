@@ -1,0 +1,64 @@
+namespace limb
+
+/// The joints each shape lies between, in the order of the shapes, and the least room in metres that
+/// scripts/measure-bones.mjs found between its line and the resting skin (#159).
+priv const SHAPE_JOINTS: [(str, str, f64); 8] = [
+    ("Shoulder.L", "Elbow.L", 0.01418), ("Elbow.L", "Wrist.L", 0.01004), ("Hip.L", "Knee.L", 0.02159), ("Knee.L", "Ankle.L", 0.00976)
+    ("Shoulder.R", "Elbow.R", 0.01418), ("Elbow.R", "Wrist.R", 0.01004), ("Hip.R", "Knee.R", 0.02159), ("Knee.R", "Ankle.R", 0.00976)
+]
+priv const MOST_OF_ITS_ROOM: f64 = 0.5
+priv const ONE_SIDE: u64 = 4
+priv const LEFT_FOREARM: u64 = 1
+
+priv fn BoneShape.length(b: BoneShape) -> f64 { b.to.minus(b.from).length() }
+
+/// The place where a bone stops short of one joint, on the way to the other.
+priv fn short_of(e: Editor, joint: str, other: str) -> Vec3 { place_of(e, joint).toward(place_of(e, other), SHORT_OF_JOINT) }
+
+test "each of the eight limb bones lies on the line between its joints and stops short of both, in every body and in a pose" {
+    for kind in 0..BODIES.len() {
+        let e = Editor.new()
+        assert e.choose_body(kind) == .Some(.Free)
+        for (id, degrees) in [("torso-bend", 20.0f64), ("shoulder-lift.L", 60.0), ("elbow-bend.R", 73.0), ("hip-lift.L", 40.0), ("knee-bend.L", 50.0)] { turn(mut e, id, degrees) }
+        e.doc.lift = 0.1
+        let shapes = e.bone_shapes()
+        assert shapes.len() == SHAPE_JOINTS.len()
+        for i in 0..shapes.len() {
+            let (from, to, room) = SHAPE_JOINTS[i]
+            assert near(shapes[i].from, short_of(e, from, to)) && near(shapes[i].to, short_of(e, to, from))
+            // A bone fills more than half of its room and leaves the rest to what lies around it.
+            assert shapes[i].radius < room && shapes[i].radius > room * MOST_OF_ITS_ROOM
+        }
+    }
+}
+
+test "a longer forearm has a longer bone, as thick as before, and the other bones stay" {
+    let e = Editor.new()
+    let before = e.bone_shapes()
+    assert reshaped(mut e, "forearm-length.L", 1.1, false).stop == .Free
+    let after = e.bone_shapes()
+    // The neutral forearm is 0.30 m, and its bone takes up eight tenths of it.
+    assert (before[LEFT_FOREARM].length() - 0.24).abs() < HUNDREDTH_MM && (after[LEFT_FOREARM].length() - 0.264).abs() < HUNDREDTH_MM
+    assert after[LEFT_FOREARM].radius == before[LEFT_FOREARM].radius
+    for i in 0..after.len() { if i != LEFT_FOREARM { assert after[i] == before[i] } }
+}
+
+test "the bones of the left side mirror those of the right" {
+    let shapes = Editor.new().bone_shapes()
+    for i in 0..ONE_SIDE {
+        let (left, right) = (shapes[i], shapes[ONE_SIDE + i])
+        assert left.from.x > 0.0 && near(seen_from(".R", left.from), right.from) && near(seen_from(".R", left.to), right.to)
+        assert left.radius == right.radius
+    }
+}
+
+test "a bent elbow swings the bone of the forearm, as long and as thick as before, and no other" {
+    let e = Editor.new()
+    let before = e.bone_shapes()
+    turn(mut e, "elbow-bend.L", 90.0)
+    let after = e.bone_shapes()
+    let (was, now) = (before[LEFT_FOREARM], after[LEFT_FOREARM])
+    assert now.from != was.from && now.to.minus(was.to).length() > was.length()
+    assert (now.length() - was.length()).abs() < HUNDREDTH_MM && now.radius == was.radius
+    for i in 0..after.len() { if i != LEFT_FOREARM { assert after[i] == before[i] } }
+}

@@ -1,0 +1,42 @@
+namespace limb
+
+// How thick each bone is: the radius in metres, about 60 percent of the least room between its line and the resting skin. That
+// room is the worst of all five bodies as made and with every measurement at its least and at its most, from
+// scripts/measure-bones.mjs (#159), which measures the same stretch of the line as a bone takes up.
+
+/// A bone begins and ends this share of the way in from its joints. Nearer a joint there is no room: some shoulders lie on the skin.
+priv const SHORT_OF_JOINT: f64 = 0.1
+
+/// 60 percent of 14.18 mm, the room to the skin of the arm itself. The skin of the chest can lie nearer to a hanging arm.
+priv const UPPER_ARM_RADIUS: f64 = 0.0085
+/// 60 percent of 10.04 mm.
+priv const FOREARM_RADIUS: f64 = 0.006
+/// 60 percent of 21.59 mm.
+priv const THIGH_RADIUS: f64 = 0.013
+/// 60 percent of 9.76 mm.
+priv const SHIN_RADIUS: f64 = 0.0058
+
+/// The joints at both ends of each bone that has a shape, on either side, and its radius. The lines of the fingers and the toes
+/// run too close to the skin for one.
+priv const LIMB_BONES: [(str, str, f64); 4] = [
+    ("Shoulder", "Elbow", UPPER_ARM_RADIUS), ("Elbow", "Wrist", FOREARM_RADIUS)
+    ("Hip", "Knee", THIGH_RADIUS), ("Knee", "Ankle", SHIN_RADIUS)
+]
+
+/// A solid bone: everything within `radius` of a line that lies between two joints, so both ends are round.
+@derive(Copy, Eq, Show)
+pub struct BoneShape { pub from: Vec3, pub to: Vec3, pub radius: f64 }
+
+/// The bones inside the limbs in the current pose: upper arm, forearm, thigh and shin of the left side, then of the right.
+pub fn Editor.bone_shapes(e: Editor) -> Vec<BoneShape> {
+    let Stance { measured, frames } = e.doc.stance(e.motions)
+    let shapes: Vec<BoneShape> = []
+    for side in SIDES {
+        for (upper, lower, radius) in LIMB_BONES {
+            let (from, to) = (bone_number(measured.bones, "$upper$side") ?? 0, bone_number(measured.bones, "$lower$side") ?? 0)
+            let (upper_end, lower_end) = (frames[from].at, frames[to].at)
+            shapes.push(BoneShape { from: upper_end.toward(lower_end, SHORT_OF_JOINT), to: lower_end.toward(upper_end, SHORT_OF_JOINT), radius })
+        }
+    }
+    shapes
+}
