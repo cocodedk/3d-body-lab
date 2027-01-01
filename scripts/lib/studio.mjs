@@ -4,7 +4,8 @@ import { CLIP, report } from './arm-reader.mjs'
 import { openEditor } from '../../web/src/editor.ts'
 import { loadWasm } from '../../web/src/wasm.ts'
 
-const wasm = await loadWasm(new Response(readFileSync('web/public/core.wasm'), { headers: { 'content-type': 'application/wasm' } }))
+/** The loaded core, for a check that has to change one of its calls. */
+export const wasm = await loadWasm(new Response(readFileSync('web/public/core.wasm'), { headers: { 'content-type': 'application/wasm' } }))
 
 const PLACE = 3
 /** The points or triangles of a flat list, three numbers each. */
