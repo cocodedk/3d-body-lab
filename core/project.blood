@@ -65,13 +65,13 @@ priv struct BodyFacts { id: str, child: bool, controls: Vec<ShapeControl> }
 priv struct HairFacts { points: u64, corners: u64, looks: Vec<Look> }
 
 @derive(Eq, Show, std.Json)
-priv struct Catalogue { bodies: Vec<BodyFacts>, bones: Vec<BoneName>, motions: Vec<Motion>, rules: Vec<str>, looks: Vec<Look>, hair: HairFacts }
+priv struct Catalogue { bodies: Vec<BodyFacts>, bones: Vec<BoneName>, bone_shapes: Vec<str>, motions: Vec<Motion>, rules: Vec<str>, looks: Vec<Look>, hair: HairFacts }
 
 /// Everything an artist can choose or change, with the sources of the movements, in the order the editor numbers them.
 pub fn catalogue() -> str {
     let bodies = [BodyFacts { id: BODIES[kind].0.clone(), child: BODIES[kind].1, controls: shape_controls(kind) } for kind in 0..BODIES.len()]
     let bones = [BoneName { joint: b.joint.clone(), parent: b.parent } for b in template(NEUTRAL)]
-    std.json.encode(Catalogue { bodies, bones, motions: movements(), rules: [r.id.clone() for r in posture_rules()], looks: looks(), hair: HairFacts { points: HAIR_POINTS, corners: hair_corners().len(), looks: hair_looks() } })
+    std.json.encode(Catalogue { bodies, bones, bone_shapes: bone_shape_names(), motions: movements(), rules: [r.id.clone() for r in posture_rules()], looks: looks(), hair: HairFacts { points: HAIR_POINTS, corners: hair_corners().len(), looks: hair_looks() } })
 }
 
 /// Reads a saved project into the editor. On any problem the open project stays as it was.

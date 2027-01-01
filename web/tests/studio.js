@@ -64,7 +64,10 @@ function watch({ least, arc, hair, some }) {
     }
     return { points: points.length / 3, left: marks[0], right: marks[1], height: high - low }
   }
-  window.studioWatch = { seen, look }
+  window.studioWatch = { seen, look, scene: null }
+  // three.js tells its developer tools about every scene it makes.
+  window.__THREE_DEVTOOLS__ = new EventTarget()
+  window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => { if (detail.isScene) window.studioWatch.scene = detail })
 }
 
 /** The skin as it was drawn last. */

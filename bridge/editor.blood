@@ -4,6 +4,7 @@ priv const NO_PROJECT: i32 = 2
 priv const STOP_VALUES: u64 = 3
 priv const APPLIED_VALUES: u64 = 1 + STOP_VALUES
 priv const FRAME_VALUES: u64 = 7
+priv const BONE_SHAPE_VALUES: u64 = 7
 
 /// Opens an empty project and returns its handle, 0 when there is no room.
 @export("studio_open")
@@ -168,6 +169,19 @@ pub fn frames(handle: u64, resting: u32, mut out: [f64]) -> i32 {
         let f = all[i]
         let row = [f.at.x, f.at.y, f.at.z, f.turn.x, f.turn.y, f.turn.z, f.turn.w]
         for k in 0..FRAME_VALUES { out[i * FRAME_VALUES + k] = row[k] }
+    }
+    OK
+}
+
+/// Writes the solid bones in the current pose, in the order of their names in the catalogue: one end x, y, z, the other end x, y, z, then the radius.
+@export("studio_bones")
+pub fn bones(handle: u64, mut out: [f64]) -> i32 {
+    let shapes = std.hot.try_with_box<limb.Editor, Vec<limb.BoneShape>>(handle) { e => e.bone_shapes() } ?? return NO_PROJECT
+    if shapes.len() * BONE_SHAPE_VALUES != out.len() { return BAD_REQUEST }
+    for i in 0..shapes.len() {
+        let b = shapes[i]
+        let row = [b.from.x, b.from.y, b.from.z, b.to.x, b.to.y, b.to.z, b.radius]
+        for k in 0..BONE_SHAPE_VALUES { out[i * BONE_SHAPE_VALUES + k] = row[k] }
     }
     OK
 }

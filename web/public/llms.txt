@@ -38,5 +38,5 @@ An agent outside the browser gets the same tools from the local MCP server `mcp/
 - `undo`, `redo`: take back or repeat the last edit.
 - `set_view`: turns the camera to the front, side or back.
 - `frame_selected`: moves the camera so the selection fits in the picture.
-- `set_display`: shows or hides the floor, the skeleton or the speed readout.
+- `set_display`: shows or hides the floor, the skeleton, the bones inside the arms and legs or the speed readout. The skin is see-through while the bones show.
 - `measure_speed`: turns the camera and returns frame times and the graphics hardware.

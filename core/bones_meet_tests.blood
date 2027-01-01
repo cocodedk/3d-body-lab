@@ -1,0 +1,42 @@
+namespace limb
+
+/// How many movements the joints that carry a shape have on both sides together.
+priv const BONE_MOVEMENTS: u64 = 16
+
+/// How much room is left between two bones. Below zero they pass through each other.
+priv fn BoneShape.room_to(a: BoneShape, b: BoneShape) -> f64 { edge_distance(a.from, a.to, b.from, b.to) - a.radius - b.radius }
+
+/// Whether one of two shapes, by the joints they hang from, ends at the joint where the other begins.
+priv fn one_limb(a: str, b: str) -> bool {
+    SIDES.any({ side => LIMB_BONES.any({ bone => (a == "${bone.0}$side" && b == "${bone.1}$side") || (b == "${bone.0}$side" && a == "${bone.1}$side") }) })
+}
+
+/// A limb that swings sideways can go through another one here, where the body has no skin. In the studio the skins meet first and
+/// stop it, so for these movements only the bones of one limb are compared.
+priv fn swings_sideways(m: Motion) -> bool { m.id.starts_with("shoulder-side") || m.id.starts_with("hip-side") }
+
+test "no two bones pass through each other at any degree of elbow, knee, shoulder and hip, in every body; when a limb swings sideways, only the two of one limb are compared" {
+    let names = bone_shape_names()
+    for kind in 0..BODIES.len() {
+        let e = Editor.new()
+        assert e.choose_body(kind) == .Some(.Free) && e.choose_ranges(true) == .Free
+        e.begin()
+        let moved: u64 = 0
+        for i in 0..e.motions.len() {
+            let m = e.motions[i].clone()
+            if !names.any({ name => name == m.joint }) { continue }
+            moved += 1
+            for step in 0..=(m.high.degrees - m.low.degrees).to_u64() {
+                let degrees = m.low.degrees + step.to_f64()
+                assert asked(mut e, m.id, degrees) == Applied { requested: degrees, value: degrees, stop: .Free }
+                let shapes = e.bone_shapes()
+                for a in 0..shapes.len() {
+                    for b in 0..a { if !swings_sideways(m) || one_limb(names[a], names[b]) { assert shapes[a].room_to(shapes[b]) > 0.0 } }
+                }
+            }
+            assert e.doc.angles[i] == m.high.degrees
+            turn(mut e, m.id, 0.0)
+        }
+        assert moved == BONE_MOVEMENTS
+    }
+}
