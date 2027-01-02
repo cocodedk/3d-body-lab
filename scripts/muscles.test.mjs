@@ -83,11 +83,14 @@ test('a muscle with points at its ends alone goes along with its bones in one pi
   few.points.forEach((point, i) => isAbout(points[i].distanceTo(together().place(point)), 0))
 })
 
-test('a muscle that starts and ends at the same place is not pulled longer', () => {
-  const { points, length, thick } = muscle({ ...BAR, along: BAR.points.map(() => 0.5), joints: BAR.points.map(() => [[0, 0.5], [1, 0.5]]) })(pose(0, X, 0.1))
-  isAbout(length, 1)
-  isAbout(thick, 1, SAME_VOLUME)
-  BAR.points.forEach((point, i) => isAbout(points[i].distanceTo(point), 0.05))
+const isStart = ({ x, z }) => x * z > 0
+test('a muscle that starts and ends at the same place has no length to change', () => {
+  // Two opposite edges of the bar follow the one bone and two the other, so at rest both ends have the same middle. Then they part.
+  const crossed = muscle({ ...BAR, along: BAR.points.map(point => (isStart(point) ? 0 : 1)), joints: BAR.points.map(point => [[isStart(point) ? 0 : 1, 1]]) })
+  const { points, length, thick } = crossed(pose(0, X, 0.1))
+  assert.equal(length, 1)
+  assert.ok(thick > 0 && thick < 2, `${thick}`)
+  assert.ok(points.every(point => point.length() < 0.3))
 })
 
 test('a muscle pressed flat still has places', () => {

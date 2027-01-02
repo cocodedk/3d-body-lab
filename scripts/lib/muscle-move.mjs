@@ -11,6 +11,8 @@ const LEAST_POINTS = 6
 /** A muscle gets this much thinner and thicker at most. */
 const [THINNEST, THICKEST] = [0.4, 1.8]
 const ROUNDS = 4
+/** A muscle that is no longer than this has no length. */
+const NO_LENGTH_METRES = 1e-6
 /** A muscle that is pressed flat or turned inside out counts as having this share of its volume left. */
 const LEAST_VOLUME = 0.01
 const STEP = 1 / (PLACES - 1)
@@ -124,7 +126,7 @@ export function muscle({ points, triangles, along, joints }) {
     for (let i = 0; i < ROUNDS; i++) thick = Math.min(THICKEST, Math.max(THINNEST, thick / Math.sqrt(Math.max(LEAST_VOLUME, volumeOf(as(thick), triangles) / volume))))
     const answer = as(thick)
     // A muscle that starts and ends at the same place has no length, and is not pulled longer either.
-    const stretch = length && rest.length ? length / rest.length : 1
+    const stretch = Math.min(length, rest.length) > NO_LENGTH_METRES ? length / rest.length : 1
     return { points: answer, length: stretch, thick: volumeOf(answer, triangles) / volume / stretch }
   }
 }
