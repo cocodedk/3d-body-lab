@@ -14,7 +14,7 @@ const LEAST_TRIANGLES = 120
 /** A piece of a mesh that holds less than this share of it is a speck. */
 const SPECK = 0.01
 
-/** A mesh without its specks. The muscles between the ribs and some of the hand are several pieces in one file, and keep them all. */
+/** A mesh without its specks. The muscles between the ribs and some of the hand are several pieces in one file, and keep them all. A piece that is inside out is a hollow in another one, and goes too. */
 export function withoutSpecks({ points, triangles }) {
   const all = pieces(triangles).map(own => own.map(i => triangles[i]))
   const volumes = all.map(own => volumeOf(points, own))

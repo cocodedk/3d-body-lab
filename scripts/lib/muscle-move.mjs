@@ -31,9 +31,8 @@ const turned = (one, other, share) => one.clone().slerp(other, share)
 function lengthsOf(line) {
   const sums = [0]
   for (let i = 1; i < PLACES; i++) sums.push(sums[i - 1] + line[i].distanceTo(line[i - 1]))
-  // A muscle that starts and ends at the same place has no length. It is not pulled longer either.
   const length = sums.at(-1)
-  return length ? { length, shares: sums.map(sum => sum / length) } : { length: 1, shares: places }
+  return { length, shares: length ? sums.map(sum => sum / length) : places }
 }
 /** Where on the line a share of its length is. */
 function placeOf(shares, wanted) {
@@ -73,7 +72,7 @@ export function volumeOf(points, triangles) {
 /** The points that count for a place of the line, the nearer the more, each with its share. A slim muscle can have none near, so it looks as far as it has to. */
 function nearOn(place, along) {
   const away = along.map(one => Math.abs(one - place))
-  const reach = Math.max(NEAR, 2 * away.toSorted((a, b) => a - b)[LEAST_POINTS - 1])
+  const reach = Math.max(NEAR, 2 * away.toSorted((a, b) => a - b).slice(0, LEAST_POINTS).at(-1))
   const shares = away.flatMap((one, i) => (one < reach ? [[i, 1 - one / reach]] : []))
   const sum = shares.reduce((all, [, share]) => all + share, 0)
   return shares.map(([i, share]) => [i, share / sum])
@@ -124,7 +123,9 @@ export function muscle({ points, triangles, along, joints }) {
     let thick = 1
     for (let i = 0; i < ROUNDS; i++) thick = Math.min(THICKEST, Math.max(THINNEST, thick / Math.sqrt(Math.max(LEAST_VOLUME, volumeOf(as(thick), triangles) / volume))))
     const answer = as(thick)
-    return { points: answer, length: length / rest.length, thick: volumeOf(answer, triangles) / volume * rest.length / length }
+    // A muscle that starts and ends at the same place has no length, and is not pulled longer either.
+    const stretch = length && rest.length ? length / rest.length : 1
+    return { points: answer, length: stretch, thick: volumeOf(answer, triangles) / volume / stretch }
   }
 }
 
