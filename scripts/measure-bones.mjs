@@ -10,10 +10,11 @@ import { writeFileSync } from 'node:fs'
 import { Line3, Ray, Triangle, Vector3 } from 'three'
 import { openEditor } from '../web/src/editor.ts'
 import { report } from './lib/arm-reader.mjs'
-import { readJson, runCases } from './lib/blender.mjs'
+import { mm, readJson, runCases } from './lib/blender.mjs'
 import { SIDES } from './lib/body-names.mjs'
 import { partsOf } from './lib/glb.mjs'
 import { ROUNDING_METRES } from './lib/rounding.mjs'
+import { inside } from './lib/skin-reach.mjs'
 import { partOf, sideOf, stand } from './lib/starts.mjs'
 import { dragged, listed, openStudio, surfaceFile, wasm } from './lib/studio.mjs'
 import { MOST_JOINTS } from './lib/weights.mjs'
@@ -44,8 +45,8 @@ const HELPERS = { ShoulderMiddle: ARM, ForearmMiddle: 'Elbow', ForearmEnd: 'Elbo
 const NO_SHAFT = ['Wrist', 'Ankle', 'Eye']
 
 const PERCENT = 100
-const MILLIMETRES = 1000
-const mm = metres => `${(metres * MILLIMETRES).toFixed(2)} mm`
+/** Distances are told to a hundredth of a millimetre. */
+const DIGITS = 2
 
 /** The bones of one side, each by the joints at its two ends, and whether it is the last one of a finger or a toe. */
 function shafts(bones, side) {
@@ -81,17 +82,6 @@ function distance(stretch, triangle) {
   const ends = [stretch.start, stretch.end].map(end => end.distanceTo(triangle.closestPointToPoint(end, new Vector3())))
   const sides = [[a, b], [b, c], [c, a]].map(side => Math.sqrt(stretch.distanceSqToLine3(new Line3(...side))))
   return Math.min(...ends, ...sides)
-}
-
-/** Whether closed skin goes around a place: its triangles then fill the whole view from there. */
-function inside(place, skin, triangles) {
-  const seen = skin.map(point => point.clone().sub(place))
-  const view = triangles.reduce((sum, corners) => {
-    const [a, b, c] = corners.map(i => seen[i])
-    const [x, y, z] = [a.length(), b.length(), c.length()]
-    return sum + 2 * Math.atan2(a.dot(b.clone().cross(c)), x * y * z + a.dot(b) * z + b.dot(c) * x + c.dot(a) * y)
-  }, 0)
-  return Math.abs(view) > 2 * Math.PI
 }
 
 /** The room around the line from one joint to the next, in metres, and where the line is outside the skin. */
@@ -150,7 +140,7 @@ async function run({ name, body, shape }) {
 /** The least room of a bone, and the body and the shape that have it. */
 function worst(rooms, key) {
   const { name, left } = rooms.reduce((least, next) => (next.left[key] < least.left[key] ? next : least))
-  return `**${mm(left[key])}** (${name})`
+  return `**${mm(left[key], DIGITS)}** (${name})`
 }
 
 /** One line for each bone: the worst room where the line stays in the skin, and the bodies and shapes where it leaves. */

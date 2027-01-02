@@ -1,6 +1,8 @@
 // The studio's core as the page has it, for a check that runs without a browser.
 import { readFileSync } from 'node:fs'
+import { Vector3 } from 'three'
 import { CLIP, report } from './arm-reader.mjs'
+import { pieces } from './stitch.mjs'
 import { openEditor } from '../../web/src/editor.ts'
 import { loadWasm } from '../../web/src/wasm.ts'
 
@@ -17,6 +19,13 @@ export function dragged(editor, change) {
   const answer = change()
   editor.commit()
   return answer
+}
+
+/** The skin of the open body as made: the largest piece of its surface, so without the eyeballs. Its points are where they are now. */
+export function skinOf(editor, corners) {
+  const all = listed(corners)
+  const largest = pieces(all).reduce((most, piece) => (piece.length > most.length ? piece : most))
+  return { points: listed(editor.surface()).map(place => new Vector3(...place)), triangles: largest.map(i => all[i]) }
 }
 
 export const surfaceFile = id => new Uint8Array(readFileSync(`web/public/bodies/${id}.bin`))
