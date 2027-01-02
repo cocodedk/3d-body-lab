@@ -103,11 +103,11 @@ test('the ends of a bent muscle stay on their bones', () => {
   BAR.points.forEach((point, i) => { if (Math.abs(point.y) === 0.15) isAbout(points[i].distanceTo(moved(point.y > 0 ? 0 : 1).place(point)), 0, 0.001) })
 })
 
-test('the shoulder blade and the collarbone go along with a raised arm, but not with a hanging one or one that goes straight back', () => {
-  const [chest, upperArm, blade, collar] = [0, 1, 2, 3]
+test('the shoulder blade goes along with a raised arm, but not with a hanging one or one that goes straight back', () => {
+  const [chest, upperArm, blade] = [0, 1, 2]
   const shoulder = at(0.2, 1.4, 0)
-  const rest = { shoulder, elbow: at(0.2, 1.1, 0), inner: at(0.02, 1.4, 0), outer: at(0.17, 1.43, 0), middle: at(0.1, 1.3, 0) }
-  const bent = (axis, degrees) => girdle({ rest, chest, upperArm, blade, collar })(movedBy([at(0, 1.2, 0), shoulder], [frame(at(0, 1.2, 0), axis, 0), frame(shoulder, axis, degrees)]))
+  const rest = { shoulder, elbow: at(0.2, 1.1, 0), hinge: at(0.17, 1.43, 0), middle: at(0.1, 1.3, 0) }
+  const bent = (axis, degrees) => girdle({ rest, chest, upperArm, blade })(movedBy([at(0, 1.2, 0), shoulder], [frame(at(0, 1.2, 0), axis, 0), frame(shoulder, axis, degrees)]))
   const Z = at(0, 0, 1)
   isAbout(turnOf(bent(Z, 20), blade), 0)
   isAbout(turnOf(bent(X, 70), blade), 0)
@@ -115,9 +115,6 @@ test('the shoulder blade and the collarbone go along with a raised arm, but not 
   isAbout(turnOf(bent(X, 179), blade), turnOf(bent(X, -179), blade), 2)
   const up = bent(Z, 130)
   isAbout(turnOf(up, blade), 40)
-  isAbout(up(blade).place(shoulder).distanceTo(shoulder), 0)
+  isAbout(up(blade).place(rest.hinge).distanceTo(rest.hinge), 0)
   assert.ok(up(blade).place(at(0.1, 1.2, 0)).x > 0.1, 'the lower tip goes outward')
-  isAbout(up(collar).place(rest.inner).distanceTo(rest.inner), 0)
-  const to = up(blade).place(rest.outer).sub(rest.inner).normalize()
-  isAbout(up(collar).place(rest.outer).sub(rest.inner).normalize().distanceTo(to), 0)
 })
