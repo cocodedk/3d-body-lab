@@ -90,7 +90,8 @@ function inOrder(fitted) {
 }
 
 /**
- * The fitted points of each used bone, in their order, how far `off` our joints the bone ends lie, and how much of its thickness each
+ * The fitted points of each used bone, in their order, `moves`: what takes a place at each left or middle bone of the source along with
+ * it, by the file of the bone, how far `off` our joints the bone ends lie, and how much of its thickness each
  * piece `kept` that had to get thinner. `body` has the places of its `joints` and its closed `skin`, in metres.
  */
 export function fitBones({ used, landmarks, meshes }, { joints, skin }) {
@@ -127,7 +128,7 @@ export function fitBones({ used, landmarks, meshes }, { joints, skin }) {
     return boxed(carry(onTriangle(pick(source, by)), onTriangle(pick(targets, by), size)))
   }
 
-  const fittedPoints = new Map()
+  const moves = new Map()
   const kept = {}
   for (const piece of inOrder(fitted)) {
     const { bones, names, sets } = piece
@@ -138,9 +139,10 @@ export function fitBones({ used, landmarks, meshes }, { joints, skin }) {
     const under = settle(counted, out, { middle: bones.some(({ side }) => side === 'middle'), along })
     if (under.kept < 1) kept[`${bones[0].follows} ${names}`] = under.kept
     for (const name of sets) targets[name] = under.carried(placed(source[name]))
-    for (const bone of bones) fittedPoints.set(bone.file, pointsIn(bone).map(under.carried))
+    for (const bone of bones) moves.set(bone.file, place => under.carried(placed(turnOf(bone)(place))))
   }
   const off = Object.fromEntries(Object.entries(joints).map(([name, place]) => [name, place.distanceTo(targets[name])]).filter(([, far]) => far > 0))
+  const fittedPoints = new Map(fitted.map(({ file }) => [file, meshes.get(file).points.map(moves.get(file))]))
   const points = used.map(({ file, from }) => (file === from ? fittedPoints.get(file) : fittedPoints.get(from).map(mirror)))
-  return { points, size, off, kept }
+  return { points, moves, size, off, kept }
 }
