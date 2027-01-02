@@ -104,6 +104,8 @@ test('a character is kept, gets the new pose, and can be let go', async ({ studi
   await openFile(studio, file)
   await studio.getByLabel('Keep this character with the project').check()
   await press(studio, 'Take this pose')
+  // The character is kept first. Then the dialog closes and gives the focus back to the button that opened it.
+  await expect(studio.locator('#pose-dialog')).toBeHidden()
   await posed(studio, 40)
   await saved(studio)
   await reload(studio)
