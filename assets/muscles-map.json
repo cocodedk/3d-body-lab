@@ -1,0 +1,6744 @@
+{
+ "source": "BodyParts3D 4.0, see assets/bones-source.json. Where a muscle starts and ends is written by hand: after OpenStax, Anatomy and Physiology 2e, chapter 11 (CC BY 4.0) where `source` names it, else from general knowledge of anatomy, not checked in a book.",
+ "decided": "The owner, 2027-01-02: the muscles the source lacks in the back, the belly and the jaw are shaped by hand; the muscles of the face and the deep ones are left out.",
+ "muscles": [
+  {
+   "muscle": "trapezius",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "descending part",
+     "files": [
+      "FJ1521M"
+     ],
+     "from": [
+      {
+       "bone": "Occipital bone",
+       "place": "inner third of the upper neck line and the bump at the back of the skull"
+      },
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "tip of the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left clavicle",
+       "place": "outer third, back edge"
+      }
+     ],
+     "onto": [
+      "the neck band (nuchal ligament), along the back of the neck"
+     ]
+    },
+    {
+     "name": "transverse part",
+     "files": [
+      "FJ1554M"
+     ],
+     "from": [
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left scapula",
+       "place": "inner edge of the shoulder tip (acromion) and upper lip of the blade's ridge (spine)"
+      }
+     ]
+    },
+    {
+     "name": "ascending part",
+     "files": [
+      "FJ1520M"
+     ],
+     "from": [
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Sixth thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Seventh thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Eighth thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Ninth thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Tenth thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Eleventh thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      },
+      {
+       "bone": "Twelfth thoracic vertebra",
+       "place": "tip of the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left scapula",
+       "place": "inner end of the ridge (spine) of the blade"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck",
+    "Head"
+   ],
+   "broad": true,
+   "source": "OpenStax 11.5",
+   "note": "The book gives skull and vertebral column to shoulder blade and collarbone; which vertebrae belong to which part is own knowledge."
+  },
+  {
+   "muscle": "levator scapulae",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1532M"
+     ],
+     "from": [
+      {
+       "bone": "Atlas",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Axis",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Third cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left scapula",
+       "place": "upper inner corner and the inner edge above the ridge (spine)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "rhomboid major",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1536M"
+     ],
+     "from": [
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left scapula",
+       "place": "inner edge, from the ridge (spine) down to the lower corner"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "OpenStax 11.5"
+  },
+  {
+   "muscle": "rhomboid minor",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1537M"
+     ],
+     "from": [
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left scapula",
+       "place": "inner edge, at the inner end of the ridge (spine)"
+      }
+     ],
+     "onto": [
+      "the lower end of the neck band (nuchal ligament)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": true,
+   "source": "OpenStax 11.5"
+  },
+  {
+   "muscle": "serratus posterior superior",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1542M"
+     ],
+     "from": [
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left second rib",
+       "place": "upper edge, just outside the angle"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "upper edge, just outside the angle"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "upper edge, just outside the angle"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "upper edge, just outside the angle"
+      }
+     ],
+     "onto": [
+      "the lower end of the neck band (nuchal ligament)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "serratus posterior inferior",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1541M"
+     ],
+     "from": [
+      {
+       "bone": "Eleventh thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Twelfth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Second lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left ninth rib",
+       "place": "lower edge, just outside the angle"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "lower edge, just outside the angle"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "lower edge, just outside the angle"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "lower edge, just outside the angle"
+      }
+     ],
+     "onto": [
+      "the tendon sheet of the lower back"
+     ]
+    }
+   ],
+   "crosses": [
+    "Chest"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "iliocostalis lumborum",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1527M"
+     ],
+     "from": [
+      {
+       "bone": "Sacrum",
+       "place": "ridge at the back"
+      },
+      {
+       "bone": "Left hip bone",
+       "place": "back part of the top rim (iliac crest)"
+      },
+      {
+       "bone": "Eleventh thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Twelfth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Second lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fourth lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fifth lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left sixth rib",
+       "place": "the angle, where the rib bends at the back, lower edge"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "the angle, where the rib bends at the back, lower edge"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "the angle, where the rib bends at the back, lower edge"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "the angle, where the rib bends at the back, lower edge"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "the angle, where the rib bends at the back, lower edge"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "the angle, where the rib bends at the back, lower edge"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "the angle, where the rib bends at the back, lower edge"
+      }
+     ],
+     "onto": [
+      "the shared tendon of the long back muscles"
+     ]
+    }
+   ],
+   "crosses": [
+    "Spine",
+    "Chest"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "iliocostalis thoracis",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1528M"
+     ],
+     "from": [
+      {
+       "bone": "Left seventh rib",
+       "place": "the angle, where the rib bends at the back, upper edge"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "the angle, where the rib bends at the back, upper edge"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "the angle, where the rib bends at the back, upper edge"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "the angle, where the rib bends at the back, upper edge"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "the angle, where the rib bends at the back, upper edge"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "the angle, where the rib bends at the back, upper edge"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left second rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "back of the side spike (transverse process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "iliocostalis cervicis",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1526M"
+     ],
+     "from": [
+      {
+       "bone": "Left third rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "the angle, where the rib bends at the back"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "the angle, where the rib bends at the back"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "longissimus thoracis",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1535M"
+     ],
+     "from": [
+      {
+       "bone": "Sacrum",
+       "place": "ridge and back face"
+      },
+      {
+       "bone": "Left hip bone",
+       "place": "back part of the top rim (iliac crest)"
+      },
+      {
+       "bone": "First lumbar vertebra",
+       "place": "the back spike (spinous process) and the side spike (transverse process)"
+      },
+      {
+       "bone": "Second lumbar vertebra",
+       "place": "the back spike (spinous process) and the side spike (transverse process)"
+      },
+      {
+       "bone": "Third lumbar vertebra",
+       "place": "the back spike (spinous process) and the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth lumbar vertebra",
+       "place": "the back spike (spinous process) and the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth lumbar vertebra",
+       "place": "the back spike (spinous process) and the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "First thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Seventh thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Eighth thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Ninth thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Tenth thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Eleventh thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Twelfth thoracic vertebra",
+       "place": "tip of the side spike (transverse process)"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "back face, between the neck of the rib and its angle"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "back face, between the neck of the rib and its angle"
+      }
+     ],
+     "onto": [
+      "the shared tendon of the long back muscles"
+     ]
+    }
+   ],
+   "crosses": [
+    "Spine",
+    "Chest"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "spinalis thoracis",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1544M"
+     ],
+     "from": [
+      {
+       "bone": "Eleventh thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Twelfth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Second lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Sixth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Seventh thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Eighth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Chest"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "semispinalis thoracis",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1540M"
+     ],
+     "from": [
+      {
+       "bone": "Sixth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Seventh thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Eighth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Ninth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Tenth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The book only says that this group runs from side spikes to back spikes; the exact vertebrae are own knowledge."
+  },
+  {
+   "muscle": "latissimus dorsi",
+   "region": "back",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [],
+     "from": [
+      {
+       "bone": "Seventh thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Eighth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Ninth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Tenth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Eleventh thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Twelfth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Second lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fourth lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fifth lumbar vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Sacrum",
+       "place": "ridge at the back"
+      },
+      {
+       "bone": "Left hip bone",
+       "place": "back third of the top rim (iliac crest)"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "outer face, in front of the angle"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "outer face, in front of the angle"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "outer face, in front of the angle"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "outer face, in front of the angle"
+      },
+      {
+       "bone": "Left scapula",
+       "place": "back face of the lower corner, a small slip"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "floor of the groove at the front of the upper end (intertubercular groove)"
+      }
+     ],
+     "onto": [
+      "the tendon sheet of the lower back"
+     ]
+    }
+   ],
+   "crosses": [
+    "Spine",
+    "Chest",
+    "Shoulder.L"
+   ],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "To be shaped by hand. OpenStax 11.5 gives the start (T7 to T12, the lower vertebrae, ribs 9 to 12, the top rim of the hip bone) but no bone for the end, so the end, the sacrum and the slip from the shoulder blade are own knowledge."
+  },
+  {
+   "muscle": "longissimus capitis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1533M"
+     ],
+     "from": [
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "the small joint knobs (articular processes)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "the small joint knobs (articular processes)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "the small joint knobs (articular processes)"
+      },
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "the small joint knobs (articular processes)"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left temporal bone",
+       "place": "back edge of the bump behind the ear (mastoid process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck",
+    "Head"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "The book names the bones only in general; the exact vertebrae are own knowledge."
+  },
+  {
+   "muscle": "longissimus cervicis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1534M"
+     ],
+     "from": [
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Axis",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Third cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "semispinalis capitis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1538M"
+     ],
+     "from": [
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "the small joint knobs (articular processes)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "the small joint knobs (articular processes)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "the small joint knobs (articular processes)"
+      },
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Occipital bone",
+       "place": "back of the skull, between the upper and lower neck lines, near the middle"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck",
+    "Head"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "The book names the bones only in general; the exact vertebrae are own knowledge."
+  },
+  {
+   "muscle": "semispinalis cervicis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1539M"
+     ],
+     "from": [
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth thoracic vertebra",
+       "place": "the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Axis",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third cervical vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The book only says that this group runs from side spikes to back spikes; the exact vertebrae are own knowledge."
+  },
+  {
+   "muscle": "splenius capitis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1545M"
+     ],
+     "from": [
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left temporal bone",
+       "place": "bump behind the ear (mastoid process)"
+      },
+      {
+       "bone": "Occipital bone",
+       "place": "just under the outer third of the upper neck line"
+      }
+     ],
+     "onto": [
+      "the lower half of the neck band (nuchal ligament)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck",
+    "Head"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "The book names the bones only in general; the exact vertebrae are own knowledge."
+  },
+  {
+   "muscle": "splenius cervicis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1546M"
+     ],
+     "from": [
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fourth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Fifth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      },
+      {
+       "bone": "Sixth thoracic vertebra",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Atlas",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Axis",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Third cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "obliquus capitis inferior",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1563"
+     ],
+     "from": [
+      {
+       "bone": "Axis",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Atlas",
+       "place": "back of the side spike (transverse process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Both ends are on neck vertebrae, which move as one piece in our rig, so no joint changes its length."
+  },
+  {
+   "muscle": "obliquus capitis superior",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1564"
+     ],
+     "from": [
+      {
+       "bone": "Atlas",
+       "place": "top of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Occipital bone",
+       "place": "back of the skull, between the two neck lines, to the side"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "rectus capitis posterior major",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1567"
+     ],
+     "from": [
+      {
+       "bone": "Axis",
+       "place": "the back spike (spinous process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Occipital bone",
+       "place": "outer part of the lower neck line"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "rectus capitis posterior minor",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1568"
+     ],
+     "from": [
+      {
+       "bone": "Atlas",
+       "place": "small bump at the middle of the back arch"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Occipital bone",
+       "place": "inner part of the lower neck line"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "rectus capitis anterior",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1566"
+     ],
+     "from": [
+      {
+       "bone": "Atlas",
+       "place": "front of the side block (lateral mass) and root of the side spike"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Occipital bone",
+       "place": "underside, just in front of the joint knob (condyle)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "rectus capitis lateralis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1569"
+     ],
+     "from": [
+      {
+       "bone": "Atlas",
+       "place": "top of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Occipital bone",
+       "place": "underside, beside the joint knob (jugular process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "longus capitis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1561"
+     ],
+     "from": [
+      {
+       "bone": "Third cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Occipital bone",
+       "place": "underside of the front part (basilar part)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "longus colli",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "superior oblique part",
+     "files": [
+      "FJ1600"
+     ],
+     "from": [
+      {
+       "bone": "Third cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Atlas",
+       "place": "bump at the middle of the front arch"
+      }
+     ]
+    },
+    {
+     "name": "inferior oblique part",
+     "files": [
+      "FJ1557"
+     ],
+     "from": [
+      {
+       "bone": "First thoracic vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "front of the body"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      }
+     ]
+    },
+    {
+     "name": "vertical part",
+     "files": [
+      "FJ1601"
+     ],
+     "from": [
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "First thoracic vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Second thoracic vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Third thoracic vertebra",
+       "place": "front of the body"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Axis",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Third cervical vertebra",
+       "place": "front of the body"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "front of the body"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The source has this muscle on the left side only."
+  },
+  {
+   "muscle": "scalenus anterior",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1570"
+     ],
+     "from": [
+      {
+       "bone": "Third cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "front bump of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first rib",
+       "place": "bump on the inner edge and the upper face in front of the artery groove"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "scalenus medius",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1571"
+     ],
+     "from": [
+      {
+       "bone": "Axis",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Third cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Seventh cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first rib",
+       "place": "upper face, behind the artery groove"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "scalenus posterior",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1572"
+     ],
+     "from": [
+      {
+       "bone": "Fourth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      },
+      {
+       "bone": "Sixth cervical vertebra",
+       "place": "back bump of the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left second rib",
+       "place": "outer face, behind the rough patch of the serratus"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "sternocleidomastoid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "sternal and clavicular heads",
+     "files": [
+      "FJ1573"
+     ],
+     "from": [
+      {
+       "bone": "Manubrium",
+       "place": "upper part of the front face"
+      },
+      {
+       "bone": "Left clavicle",
+       "place": "inner third, upper face"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left temporal bone",
+       "place": "outer face of the bump behind the ear (mastoid process)"
+      },
+      {
+       "bone": "Occipital bone",
+       "place": "outer half of the upper neck line"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck",
+    "Head"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "One file holds both heads."
+  },
+  {
+   "muscle": "platysma",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1558"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Mandible",
+       "place": "lower edge"
+      }
+     ],
+     "onto": [
+      "start: the skin and the thin sheet over the upper chest and the front of the shoulder",
+      "end: the skin of the lower face and the corner of the mouth"
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck",
+    "Head"
+   ],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "A thin sheet under the skin; it starts on no bone. It starts over the chest, so Neck and Head change its length."
+  },
+  {
+   "muscle": "digastric",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "posterior belly",
+     "files": [
+      "FJ1578"
+     ],
+     "from": [
+      {
+       "bone": "Left temporal bone",
+       "place": "notch on the inner side of the bump behind the ear (mastoid notch)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "side of the body and root of the great horn, through a loop that holds the middle tendon"
+      }
+     ],
+     "onto": [
+      "the middle tendon"
+     ]
+    },
+    {
+     "name": "anterior belly",
+     "files": [
+      "FJ1555"
+     ],
+     "from": [
+      {
+       "bone": "Mandible",
+       "place": "small pit on the inside of the lower edge, near the middle of the chin"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "side of the body and root of the great horn, through a loop that holds the middle tendon"
+      }
+     ],
+     "onto": [
+      "the middle tendon"
+     ]
+    },
+    {
+     "name": "middle tendon",
+     "files": [
+      "FJ1560"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "side of the body and root of the great horn, through a loop"
+      }
+     ],
+     "onto": [
+      "the ends of both bellies"
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "FJ1560 is a speck that is really the tendon between the two bellies. The names of the bellies are told from the size of the files: FJ1578 is the long one from the skull, FJ1555 the short flat one under the chin."
+  },
+  {
+   "muscle": "stylohyoid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1576"
+     ],
+     "from": [
+      {
+       "bone": "Left temporal bone",
+       "place": "back of the thin spike under the ear (styloid process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "body, where it meets the great horn"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3"
+  },
+  {
+   "muscle": "mylohyoid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1562"
+     ],
+     "from": [
+      {
+       "bone": "Mandible",
+       "place": "slanting line on the inner face (mylohyoid line)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "front of the body"
+      }
+     ],
+     "onto": [
+      "the seam down the middle of the floor of the mouth"
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": true,
+   "source": "OpenStax 11.3"
+  },
+  {
+   "muscle": "geniohyoid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1559"
+     ],
+     "from": [
+      {
+       "bone": "Mandible",
+       "place": "small spike on the inner face, behind the chin"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "front of the body"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Head"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3"
+  },
+  {
+   "muscle": "omohyoid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "both bellies",
+     "files": [
+      "FJ1565"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "upper edge, near the notch"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "lower edge of the body"
+      }
+     ],
+     "onto": [
+      "the loop of neck tissue that ties its middle tendon to the collarbone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "One file for both bellies. It bends at the middle tendon, just above the collarbone, and does not run straight."
+  },
+  {
+   "muscle": "sternohyoid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1574"
+     ],
+     "from": [
+      {
+       "bone": "Manubrium",
+       "place": "back of the upper part"
+      },
+      {
+       "bone": "Left clavicle",
+       "place": "back of the inner end"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "lower edge of the body"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "The book names only the collarbone as the start; the breastbone (manubrium) is added from own knowledge."
+  },
+  {
+   "muscle": "sternothyroid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1575"
+     ],
+     "from": [
+      {
+       "bone": "Manubrium",
+       "place": "back face, below the start of the sternohyoid"
+      },
+      {
+       "bone": "Left first costal cartilage",
+       "place": "back of the inner end"
+      }
+     ],
+     "to": [],
+     "onto": [
+      "end: the slanting line on the side of the shield cartilage of the throat (thyroid cartilage)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Neck"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "The thyroid cartilage is not in our bones; it is taken to follow Neck like the hyoid bone. The book says only sternum; the first rib's cartilage is own knowledge."
+  },
+  {
+   "muscle": "thyrohyoid",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1577"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Hyoid bone",
+       "place": "lower edge of the body and the great horn"
+      }
+     ],
+     "onto": [
+      "start: the slanting line on the side of the shield cartilage of the throat (thyroid cartilage)"
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "The thyroid cartilage is not in our bones; it is taken to follow Neck like the hyoid bone, so no joint changes its length."
+  },
+  {
+   "muscle": "masseter",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [],
+     "from": [
+      {
+       "bone": "Left zygomatic bone",
+       "place": "lower edge of the cheek bone and its part of the cheek arch"
+      },
+      {
+       "bone": "Left temporal bone",
+       "place": "cheek arch part (zygomatic process), lower edge and inner face"
+      },
+      {
+       "bone": "Left maxilla",
+       "place": "the knob that meets the cheek bone (zygomatic process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Mandible",
+       "place": "outer face of the upright part (ramus) and the jaw corner"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": false,
+   "source": "OpenStax 11.3",
+   "note": "To be shaped by hand. The jaw does not open in our rig (it follows Head), so no joint changes its length."
+  },
+  {
+   "muscle": "temporalis",
+   "region": "head and neck",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [],
+     "from": [
+      {
+       "bone": "Left temporal bone",
+       "place": "flat side of the skull above the ear (temporal fossa)"
+      },
+      {
+       "bone": "Left parietal bone",
+       "place": "side, below the curved temporal line"
+      },
+      {
+       "bone": "Frontal bone",
+       "place": "side, behind the outer edge of the brow"
+      },
+      {
+       "bone": "Sphenoid bone",
+       "place": "outer face of the great wing"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Mandible",
+       "place": "front spike of the upright part (coronoid process) and the front edge of the ramus"
+      }
+     ],
+     "onto": [
+      "the tight sheet that covers it (temporal fascia)"
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "OpenStax 11.3",
+   "note": "To be shaped by hand; it passes under the cheek arch. The book names only the temporal bone as the start; the other skull bones are own knowledge. The jaw does not open in our rig, so no joint changes its length."
+  },
+  {
+   "muscle": "pectoralis major",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "clavicular part",
+     "files": [
+      "FJ1447M"
+     ],
+     "from": [
+      {
+       "bone": "Left clavicle",
+       "place": "inner half, front face"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "outer lip of the groove at the front of the upper end (crest of the greater tubercle)"
+      }
+     ]
+    },
+    {
+     "name": "sternocostal part",
+     "files": [
+      "FJ1464M"
+     ],
+     "from": [
+      {
+       "bone": "Manubrium",
+       "place": "left half of the front face"
+      },
+      {
+       "bone": "Body of sternum",
+       "place": "left half of the front face"
+      },
+      {
+       "bone": "Left first costal cartilage",
+       "place": "front face, near the breastbone"
+      },
+      {
+       "bone": "Left second costal cartilage",
+       "place": "front face, near the breastbone"
+      },
+      {
+       "bone": "Left third costal cartilage",
+       "place": "front face, near the breastbone"
+      },
+      {
+       "bone": "Left fourth costal cartilage",
+       "place": "front face, near the breastbone"
+      },
+      {
+       "bone": "Left fifth costal cartilage",
+       "place": "front face, near the breastbone"
+      },
+      {
+       "bone": "Left sixth costal cartilage",
+       "place": "front face, near the breastbone"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "outer lip of the groove at the front of the upper end (crest of the greater tubercle)"
+      }
+     ]
+    },
+    {
+     "name": "abdominal part",
+     "files": [
+      "FJ1446M"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "outer lip of the groove at the front of the upper end (crest of the greater tubercle), highest and deepest"
+      }
+     ],
+     "onto": [
+      "start: the upper end of the tendon sheet of the outer belly muscle (front of the rectus sheath)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "OpenStax 11.5 gives the start (collarbone, breastbone, rib cartilages 1 to 6 or 7, the sheet of the external oblique) but not the end on the upper arm, which is own knowledge. The three parts twist over each other before the arm."
+  },
+  {
+   "muscle": "pectoralis minor",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1456M"
+     ],
+     "from": [
+      {
+       "bone": "Left third rib",
+       "place": "front face, near the cartilage"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "front face, near the cartilage"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "front face, near the cartilage"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left scapula",
+       "place": "inner edge and top of the beak (coracoid process)"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "The book gives ribs 2 to 4 or 3 to 5; 3 to 5 is used. Shoulder blade and ribs both follow Chest, so no joint changes its length."
+  },
+  {
+   "muscle": "subclavius",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1460M"
+     ],
+     "from": [
+      {
+       "bone": "Left first rib",
+       "place": "upper face at the front end"
+      },
+      {
+       "bone": "Left first costal cartilage",
+       "place": "upper face"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left clavicle",
+       "place": "groove on the underside, middle third"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "The book names only the first rib as the start; its cartilage is own knowledge."
+  },
+  {
+   "muscle": "serratus anterior",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1459M"
+     ],
+     "from": [
+      {
+       "bone": "Left first rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left second rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "outer face, at the side of the chest, one slip each"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left scapula",
+       "place": "front (rib) side of the inner edge, from the upper to the lower corner"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "OpenStax 11.5",
+   "note": "The book gives ribs 1 to 8 or 1 to 9. Shoulder blade and ribs both follow Chest, so no joint changes its length."
+  },
+  {
+   "muscle": "external intercostal",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "all eleven gaps",
+     "files": [
+      "FJ1451M"
+     ],
+     "from": [
+      {
+       "bone": "Left first rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left second rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "lower edge; each to the next rib below"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "lower edge; each to the next rib below"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left second rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "upper edge; each from the next rib above"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "upper edge; each from the next rib above"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "OpenStax 11.4",
+   "note": "One file holds the muscles of all eleven gaps between the ribs: each rib is joined only to its neighbour."
+  },
+  {
+   "muscle": "internal intercostal",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "all eleven gaps",
+     "files": [
+      "FJ1455M"
+     ],
+     "from": [
+      {
+       "bone": "Left second rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left second costal cartilage",
+       "place": "upper edge, beside the breastbone"
+      },
+      {
+       "bone": "Left third costal cartilage",
+       "place": "upper edge, beside the breastbone"
+      },
+      {
+       "bone": "Left fourth costal cartilage",
+       "place": "upper edge, beside the breastbone"
+      },
+      {
+       "bone": "Left fifth costal cartilage",
+       "place": "upper edge, beside the breastbone"
+      },
+      {
+       "bone": "Left sixth costal cartilage",
+       "place": "upper edge, beside the breastbone"
+      },
+      {
+       "bone": "Left seventh costal cartilage",
+       "place": "upper edge, beside the breastbone"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left second rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "lower edge (costal groove); each from the next rib below"
+      },
+      {
+       "bone": "Left first costal cartilage",
+       "place": "lower edge, beside the breastbone"
+      },
+      {
+       "bone": "Left second costal cartilage",
+       "place": "lower edge, beside the breastbone"
+      },
+      {
+       "bone": "Left third costal cartilage",
+       "place": "lower edge, beside the breastbone"
+      },
+      {
+       "bone": "Left fourth costal cartilage",
+       "place": "lower edge, beside the breastbone"
+      },
+      {
+       "bone": "Left fifth costal cartilage",
+       "place": "lower edge, beside the breastbone"
+      },
+      {
+       "bone": "Left sixth costal cartilage",
+       "place": "lower edge, beside the breastbone"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "OpenStax 11.4",
+   "note": "One file holds the muscles of all eleven gaps between the ribs: each rib is joined only to its neighbour. Start and end are as the book has them (from the lower rib to the upper one); the cartilages are own knowledge."
+  },
+  {
+   "muscle": "innermost intercostal",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "all gaps",
+     "files": [
+      "FJ1454M"
+     ],
+     "from": [
+      {
+       "bone": "Left second rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "inner face, upper edge; each to the next rib above"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left second rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left third rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left fourth rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left fifth rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "inner face, lower edge; each from the next rib below"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "One file holds the muscles of many gaps between the ribs: each rib is joined only to its neighbour. All eleven gaps are listed; whether the mesh fills the top and bottom ones was not checked."
+  },
+  {
+   "muscle": "transversus thoracis",
+   "region": "chest",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1461M"
+     ],
+     "from": [
+      {
+       "bone": "Body of sternum",
+       "place": "lower third of the inner face"
+      },
+      {
+       "bone": "Xiphoid process",
+       "place": "inner face"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left second costal cartilage",
+       "place": "inner face, where the cartilage meets the rib"
+      },
+      {
+       "bone": "Left third costal cartilage",
+       "place": "inner face, where the cartilage meets the rib"
+      },
+      {
+       "bone": "Left fourth costal cartilage",
+       "place": "inner face, where the cartilage meets the rib"
+      },
+      {
+       "bone": "Left fifth costal cartilage",
+       "place": "inner face, where the cartilage meets the rib"
+      },
+      {
+       "bone": "Left sixth costal cartilage",
+       "place": "inner face, where the cartilage meets the rib"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "diaphragm",
+   "region": "chest",
+   "side": "middle",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ3131"
+     ],
+     "from": [
+      {
+       "bone": "Xiphoid process",
+       "place": "inner face"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "inner face, near the front end"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "inner face, near the front end"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "inner face, near the front end"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "inner face, near the front end"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "inner face, near the front end"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "inner face, near the front end"
+      },
+      {
+       "bone": "Left seventh costal cartilage",
+       "place": "inner face"
+      },
+      {
+       "bone": "First lumbar vertebra",
+       "place": "front of the body, by two strong tendons (crura)"
+      },
+      {
+       "bone": "Second lumbar vertebra",
+       "place": "front of the body, by two strong tendons (crura)"
+      },
+      {
+       "bone": "Third lumbar vertebra",
+       "place": "front of the body, by two strong tendons (crura)"
+      }
+     ],
+     "to": [],
+     "onto": [
+      "end: its own tendon sheet in the middle of the dome (central tendon)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Chest"
+   ],
+   "broad": true,
+   "source": "OpenStax 11.4",
+   "note": "One middle file for both sides: the ribs of the right side hold it in the same way and are not listed, as only left bones are named. The book gives ribs 6 to 12 in the table and the lower six in the text; 7 to 12 is used. Which lumbar vertebrae is own knowledge. Chest changes its length through the strands to the lower back."
+  },
+  {
+   "muscle": "external oblique",
+   "region": "belly",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1452M"
+     ],
+     "from": [
+      {
+       "bone": "Left fifth rib",
+       "place": "outer face and lower edge, one slip each"
+      },
+      {
+       "bone": "Left sixth rib",
+       "place": "outer face and lower edge, one slip each"
+      },
+      {
+       "bone": "Left seventh rib",
+       "place": "outer face and lower edge, one slip each"
+      },
+      {
+       "bone": "Left eighth rib",
+       "place": "outer face and lower edge, one slip each"
+      },
+      {
+       "bone": "Left ninth rib",
+       "place": "outer face and lower edge, one slip each"
+      },
+      {
+       "bone": "Left tenth rib",
+       "place": "outer face and lower edge, one slip each"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "outer face and lower edge, one slip each"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "outer face and lower edge, one slip each"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left hip bone",
+       "place": "front half of the outer lip of the top rim (iliac crest), and the small knob beside the middle joint (pubic tubercle)"
+      }
+     ],
+     "onto": [
+      "the line down the middle of the belly",
+      "the groin band (inguinal ligament)",
+      "the front of the rectus sheath"
+     ]
+    }
+   ],
+   "crosses": [
+    "Spine",
+    "Chest"
+   ],
+   "broad": true,
+   "source": "OpenStax 11.4",
+   "note": "The book has one shared table row for the outer and inner oblique, which also names ribs 7 to 10 as an end; that is left out here, as it fits the inner one."
+  },
+  {
+   "muscle": "internal oblique",
+   "region": "belly",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "front two thirds of the middle line of the top rim (iliac crest)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left tenth rib",
+       "place": "lower edge"
+      },
+      {
+       "bone": "Left eleventh rib",
+       "place": "lower edge"
+      },
+      {
+       "bone": "Left twelfth rib",
+       "place": "lower edge"
+      },
+      {
+       "bone": "Left hip bone",
+       "place": "upper edge beside the middle joint (pubic crest), by a shared tendon"
+      }
+     ],
+     "onto": [
+      "start: the tendon sheet of the lower back and the outer part of the groin band (inguinal ligament)",
+      "end: the line down the middle of the belly, through the rectus sheath"
+     ]
+    }
+   ],
+   "crosses": [
+    "Spine",
+    "Chest"
+   ],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "To be shaped by hand. OpenStax 11.4 has one shared row for both obliques and does not tell them apart (ends on ribs 7 to 10, the middle line and the hip bone), so this is written from own knowledge. It lies under the external oblique, its strands crossing those."
+  },
+  {
+   "muscle": "rectus abdominis",
+   "region": "belly",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "upper edge beside the middle joint (pubic crest) and the front of that joint (pubic symphysis)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Xiphoid process",
+       "place": "front face"
+      },
+      {
+       "bone": "Left fifth costal cartilage",
+       "place": "front face"
+      },
+      {
+       "bone": "Left sixth costal cartilage",
+       "place": "front face"
+      },
+      {
+       "bone": "Left seventh costal cartilage",
+       "place": "front face"
+      }
+     ],
+     "onto": [
+      "the rectus sheath, through three cross bands of tendon"
+     ]
+    }
+   ],
+   "crosses": [
+    "Spine",
+    "Chest"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.4",
+   "note": "To be shaped by hand. The book gives the breastbone and ribs 5 and 7 as the end; the cartilages of 5 to 7 are used. The cross bands lie at the navel, at the tip of the breastbone and midway between."
+  },
+  {
+   "muscle": "deltoid",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "clavicular part",
+     "files": [
+      "FJ1468M"
+     ],
+     "from": [
+      {
+       "bone": "Left clavicle",
+       "place": "outer third, front edge"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "rough patch halfway down the outer side of the shaft (deltoid tuberosity)"
+      }
+     ]
+    },
+    {
+     "name": "acromial part",
+     "files": [
+      "FJ1467M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "outer edge of the shoulder tip (acromion)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "rough patch halfway down the outer side of the shaft (deltoid tuberosity)"
+      }
+     ]
+    },
+    {
+     "name": "spinal part",
+     "files": [
+      "FJ1513M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "lower edge of the ridge on the back of the blade (spine)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "rough patch halfway down the outer side of the shaft (deltoid tuberosity)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "supraspinatus",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1506M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "hollow above the ridge on the back of the blade (supraspinous fossa)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "greater tubercle, top face"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "infraspinatus",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1500M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "hollow below the ridge on the back of the blade (infraspinous fossa)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "greater tubercle, middle face, at the back"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "teres minor",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1508M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "back of the outer edge, upper two thirds"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "greater tubercle, lowest face, at the back"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "teres major",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1507M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "back of the lower corner (inferior angle)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "front of the upper shaft, inner lip of the groove for the biceps tendon"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "subscapularis",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1504M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "hollow front face, the side towards the ribs (subscapular fossa)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "lesser tubercle, at the front of the head"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "coracobrachialis",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1488M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "tip of the beak at the front (coracoid process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left humerus",
+       "place": "inner side of the shaft, about halfway down"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "biceps brachii",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "long head",
+     "files": [
+      "FJ1478M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "small bump just above the shoulder socket (supraglenoid tubercle)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left radius",
+       "place": "bump on the inner side just below the head (radial tuberosity)"
+      }
+     ],
+     "onto": [
+      "the sheet over the inner forearm (bicipital aponeurosis)"
+     ]
+    },
+    {
+     "name": "short head",
+     "files": [
+      "FJ1512M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "tip of the beak at the front (coracoid process)"
+      }
+     ],
+     "to": [],
+     "onto": [
+      "the long head, and through their shared tendon the radial tuberosity"
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L",
+    "Elbow.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The mesh of the short head (FJ1512M) stops about 5 cm above the radial tuberosity, where it joins the long head; only the long head's mesh reaches the radius. In the body both end there by one tendon."
+  },
+  {
+   "muscle": "brachialis",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1486M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "front of the lower half of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left ulna",
+       "place": "front of the upper end, just below the elbow notch (coronoid process and ulnar tuberosity)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "triceps brachii",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "long head",
+     "files": [
+      "FJ1479M"
+     ],
+     "from": [
+      {
+       "bone": "Left scapula",
+       "place": "bump just below the shoulder socket (infraglenoid tubercle)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left ulna",
+       "place": "top and back of the elbow point (olecranon)"
+      }
+     ]
+    },
+    {
+     "name": "lateral head",
+     "files": [
+      "FJ1477M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "back of the shaft, upper outer part, above the groove for the radial nerve"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left ulna",
+       "place": "top and back of the elbow point (olecranon)"
+      }
+     ]
+    },
+    {
+     "name": "medial head",
+     "files": [
+      "FJ1480M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "back of the shaft, lower part, below the groove for the radial nerve"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left ulna",
+       "place": "top and back of the elbow point (olecranon)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Shoulder.L",
+    "Elbow.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "anconeus",
+   "region": "shoulder and upper arm",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1485M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "outer knob above the elbow (lateral epicondyle), back"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left ulna",
+       "place": "outer side of the elbow point and the upper back of the shaft"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "brachioradialis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1487M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "upper part of the outer ridge above the elbow (lateral supracondylar ridge)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left radius",
+       "place": "outer side of the lower end, at the root of the styloid process"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "pronator teres",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "humeral head",
+     "files": [
+      "FJ1474M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "inner knob above the elbow (medial epicondyle) and the ridge just above it"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left radius",
+       "place": "outer side of the shaft, about halfway down"
+      }
+     ]
+    },
+    {
+     "name": "ulnar head",
+     "files": [
+      "FJ1516M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "inner side of the coronoid process"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left radius",
+       "place": "outer side of the shaft, about halfway down"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "flexor carpi radialis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1496M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "inner knob above the elbow (medial epicondyle), front"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left second metacarpal bone",
+       "place": "base, palm side"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "In the body a slip often goes to the base of the third metacarpal too; this mesh touches only the second."
+  },
+  {
+   "muscle": "palmaris longus",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1502M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "inner knob above the elbow (medial epicondyle), front"
+      }
+     ],
+     "to": [],
+     "onto": [
+      "the sheet of the palm (palmar aponeurosis)",
+      "the band across the front of the wrist (flexor retinaculum)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The mesh holds the sheet of the palm too: it runs on to the roots of the fingers, about 5 cm beyond the wrist bones, and does not end on a bone there."
+  },
+  {
+   "muscle": "flexor carpi ulnaris",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "humeral head",
+     "files": [
+      "FJ1473M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "inner knob above the elbow (medial epicondyle), front"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left pisiform",
+       "place": "front"
+      },
+      {
+       "bone": "Left hamate",
+       "place": "hook, by a short band from the pisiform"
+      },
+      {
+       "bone": "Left fifth metacarpal bone",
+       "place": "base, palm side, by a short band from the pisiform"
+      }
+     ]
+    },
+    {
+     "name": "ulnar head",
+     "files": [
+      "FJ1518M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "inner side of the elbow point and the upper back edge of the shaft"
+      }
+     ],
+     "to": [],
+     "onto": [
+      "the tendon of the humeral head, and through it the pisiform"
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The mesh of the ulnar head (FJ1518M) stops above the wrist, where it joins the humeral head; only the humeral head's mesh reaches the hand."
+  },
+  {
+   "muscle": "flexor digitorum superficialis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "humero-ulnar head",
+     "files": [
+      "FJ1475M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "inner knob above the elbow (medial epicondyle), front"
+      },
+      {
+       "bone": "Left ulna",
+       "place": "inner side of the coronoid process"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Middle phalanx of left index finger",
+       "place": "both sides of the shaft, palm side"
+      },
+      {
+       "bone": "Middle phalanx of left middle finger",
+       "place": "both sides of the shaft, palm side"
+      },
+      {
+       "bone": "Middle phalanx of left ring finger",
+       "place": "both sides of the shaft, palm side"
+      },
+      {
+       "bone": "Middle phalanx of left little finger",
+       "place": "both sides of the shaft, palm side"
+      }
+     ]
+    },
+    {
+     "name": "radial head",
+     "files": [
+      "FJ1499M"
+     ],
+     "from": [
+      {
+       "bone": "Left radius",
+       "place": "front of the upper half of the shaft, slanting line below the radial tuberosity"
+      }
+     ],
+     "to": [],
+     "onto": [
+      "the belly and tendons of the humero-ulnar head, and through them the middle finger bones"
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L",
+    "Index1.L",
+    "Index2.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Little1.L",
+    "Little2.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Two files with one name. Size and place of the meshes tell them apart: FJ1475M (377 mm long) runs from the humerus to the four fingers and holds all four tendons; FJ1499M (179 mm) touches the radius only and stops above the wrist, so it is the radial head."
+  },
+  {
+   "muscle": "flexor digitorum profundus",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1497M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "front and inner side of the upper three quarters of the shaft, up to the coronoid process"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Distal phalanx of left index finger",
+       "place": "base, palm side"
+      },
+      {
+       "bone": "Distal phalanx of left middle finger",
+       "place": "base, palm side"
+      },
+      {
+       "bone": "Distal phalanx of left ring finger",
+       "place": "base, palm side"
+      },
+      {
+       "bone": "Distal phalanx of left little finger",
+       "place": "base, palm side"
+      }
+     ],
+     "onto": [
+      "the sheet between radius and ulna"
+     ]
+    }
+   ],
+   "crosses": [
+    "Wrist.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "flexor pollicis longus",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1498M"
+     ],
+     "from": [
+      {
+       "bone": "Left radius",
+       "place": "front of the middle of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Distal phalanx of left thumb",
+       "place": "base, palm side"
+      }
+     ],
+     "onto": [
+      "the sheet between radius and ulna"
+     ]
+    }
+   ],
+   "crosses": [
+    "Wrist.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "pronator quadratus",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1503M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "front of the lowest quarter of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left radius",
+       "place": "front of the lowest quarter of the shaft"
+      }
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "Crosses none of our joints: radius and ulna both follow Elbow.L and do not turn against each other in our rig."
+  },
+  {
+   "muscle": "extensor carpi radialis longus",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1490M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "lower part of the outer ridge above the elbow (lateral supracondylar ridge)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left second metacarpal bone",
+       "place": "base, back of the hand"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "extensor carpi radialis brevis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1489M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "outer knob above the elbow (lateral epicondyle), front"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left third metacarpal bone",
+       "place": "base, back of the hand"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "extensor digitorum",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1492M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "outer knob above the elbow (lateral epicondyle)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Middle phalanx of left index finger",
+       "place": "base, back"
+      },
+      {
+       "bone": "Middle phalanx of left middle finger",
+       "place": "base, back"
+      },
+      {
+       "bone": "Middle phalanx of left ring finger",
+       "place": "base, back"
+      },
+      {
+       "bone": "Middle phalanx of left little finger",
+       "place": "base, back"
+      }
+     ],
+     "onto": [
+      "the tendon hoods over the backs of the four fingers, and through them the distal phalanges"
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L",
+    "Index1.L",
+    "Index2.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Little1.L",
+    "Little2.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "In the body the side slips of the hoods go on to the distal phalanges; the mesh stops at the middle ones, so crosses leaves out Index3.L, Middle3.L, Ring3.L and Little3.L."
+  },
+  {
+   "muscle": "extensor digiti minimi",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1491M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "outer knob above the elbow (lateral epicondyle)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left little finger",
+       "place": "back, where the tendon joins the hood"
+      }
+     ],
+     "onto": [
+      "the tendon hood over the back of the little finger"
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L",
+    "Little1.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "In the body the pull goes on through the hood to the middle and distal phalanges; the mesh stops on the proximal one, so crosses leaves out Little2.L and Little3.L."
+  },
+  {
+   "muscle": "extensor carpi ulnaris",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "humeral head",
+     "files": [
+      "FJ1472M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "outer knob above the elbow (lateral epicondyle)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left fifth metacarpal bone",
+       "place": "base, back of the hand, little-finger side"
+      }
+     ]
+    },
+    {
+     "name": "ulnar head",
+     "files": [
+      "FJ1517M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "back edge of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left fifth metacarpal bone",
+       "place": "base, back of the hand, little-finger side"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L",
+    "Wrist.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Two files with one name. Size and place of the meshes tell them apart: FJ1472M (288 mm long) reaches the humerus; FJ1517M (183 mm) starts on the ulna well below the elbow. Both run to the fifth metacarpal."
+  },
+  {
+   "muscle": "supinator",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1505M"
+     ],
+     "from": [
+      {
+       "bone": "Left humerus",
+       "place": "outer knob above the elbow (lateral epicondyle)"
+      },
+      {
+       "bone": "Left ulna",
+       "place": "outer side just below the elbow notch (supinator crest)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left radius",
+       "place": "outer side of the upper third of the shaft, wrapped round from the back"
+      }
+     ],
+     "onto": [
+      "the ring band round the head of the radius and the outer band of the elbow"
+     ]
+    }
+   ],
+   "crosses": [
+    "Elbow.L"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "abductor pollicis longus",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1484M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "back of the shaft, upper middle"
+      },
+      {
+       "bone": "Left radius",
+       "place": "back of the middle of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first metacarpal bone",
+       "place": "base, outer side"
+      }
+     ],
+     "onto": [
+      "the sheet between radius and ulna"
+     ]
+    }
+   ],
+   "crosses": [
+    "Wrist.L",
+    "Thumb1.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "extensor pollicis brevis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1494M"
+     ],
+     "from": [
+      {
+       "bone": "Left radius",
+       "place": "back of the shaft, below the long thumb abductor"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left thumb",
+       "place": "base, back"
+      }
+     ],
+     "onto": [
+      "the sheet between radius and ulna"
+     ]
+    }
+   ],
+   "crosses": [
+    "Wrist.L",
+    "Thumb1.L",
+    "Thumb2.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The figure text of OpenStax 11.5 names radius and ulna as the start; only the radius is listed here, from own knowledge."
+  },
+  {
+   "muscle": "extensor pollicis longus",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1495M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "back of the middle of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Distal phalanx of left thumb",
+       "place": "base, back"
+      }
+     ],
+     "onto": [
+      "the sheet between radius and ulna"
+     ]
+    }
+   ],
+   "crosses": [
+    "Wrist.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The figure text of OpenStax 11.5 names radius and ulna as the start; only the ulna is listed here, from own knowledge. The mesh touches the radius only near the wrist, where the tendon passes."
+  },
+  {
+   "muscle": "extensor indicis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1493M"
+     ],
+     "from": [
+      {
+       "bone": "Left ulna",
+       "place": "back of the lower part of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Middle phalanx of left index finger",
+       "place": "base, back, through the hood"
+      },
+      {
+       "bone": "Distal phalanx of left index finger",
+       "place": "base, back, through the hood"
+      }
+     ],
+     "onto": [
+      "the sheet between radius and ulna",
+      "the tendon hood over the back of the index finger"
+     ]
+    }
+   ],
+   "crosses": [
+    "Wrist.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The muscle itself joins the hood at the knuckle; the mesh holds the tendon on to the distal phalanx."
+  },
+  {
+   "muscle": "abductor pollicis brevis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1483M"
+     ],
+     "from": [
+      {
+       "bone": "Left scaphoid",
+       "place": "bump on the palm side"
+      },
+      {
+       "bone": "Left trapezium",
+       "place": "ridge on the palm side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left thumb",
+       "place": "base, outer side"
+      }
+     ],
+     "onto": [
+      "the band across the front of the wrist (flexor retinaculum)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Thumb1.L",
+    "Thumb2.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "The book says 'nearby carpals'; that these are scaphoid and trapezium is own knowledge, and the mesh touches both."
+  },
+  {
+   "muscle": "flexor pollicis brevis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "superficial head",
+     "files": [
+      "FJ1514M"
+     ],
+     "from": [
+      {
+       "bone": "Left trapezium",
+       "place": "bump on the palm side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left thumb",
+       "place": "base, outer side"
+      }
+     ],
+     "onto": [
+      "the band across the front of the wrist (flexor retinaculum)"
+     ]
+    },
+    {
+     "name": "deep head",
+     "files": [
+      "FJ1469M"
+     ],
+     "from": [
+      {
+       "bone": "Left trapezoid",
+       "place": "palm side"
+      },
+      {
+       "bone": "Left capitate",
+       "place": "palm side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left thumb",
+       "place": "base, outer side"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Thumb1.L",
+    "Thumb2.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "FJ1469M is named right but lies on the left. Its name does not say which part it is; beside the named superficial head, and as it starts at trapezoid and capitate, it is the deep head. The book gives one start for the whole muscle (flexor retinaculum and trapezium); the start of the deep head is own knowledge."
+  },
+  {
+   "muscle": "opponens pollicis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1501M"
+     ],
+     "from": [
+      {
+       "bone": "Left trapezium",
+       "place": "bump on the palm side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first metacarpal bone",
+       "place": "outer side and front, whole length of the shaft"
+      }
+     ],
+     "onto": [
+      "the band across the front of the wrist (flexor retinaculum)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Thumb1.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5"
+  },
+  {
+   "muscle": "adductor pollicis",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "oblique head",
+     "files": [
+      "FJ1481M"
+     ],
+     "from": [
+      {
+       "bone": "Left capitate",
+       "place": "palm side"
+      },
+      {
+       "bone": "Left second metacarpal bone",
+       "place": "base, palm side"
+      },
+      {
+       "bone": "Left third metacarpal bone",
+       "place": "base, palm side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left thumb",
+       "place": "base, inner side"
+      }
+     ]
+    },
+    {
+     "name": "transverse head",
+     "files": [
+      "FJ1515M"
+     ],
+     "from": [
+      {
+       "bone": "Left third metacarpal bone",
+       "place": "front of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left thumb",
+       "place": "base, inner side"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Thumb1.L",
+    "Thumb2.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "The book gives the bases of metacarpals 2 to 4; the mesh does not touch the fourth, so it is left out. Which start belongs to which head is own knowledge."
+  },
+  {
+   "muscle": "abductor digiti minimi of hand",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1466M"
+     ],
+     "from": [
+      {
+       "bone": "Left pisiform",
+       "place": "lower side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left little finger",
+       "place": "base, outer edge of the hand (the side away from the ring finger)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Little1.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5"
+  },
+  {
+   "muscle": "flexor digiti minimi brevis of hand",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1470M"
+     ],
+     "from": [
+      {
+       "bone": "Left hamate",
+       "place": "hook"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left little finger",
+       "place": "base, outer edge of the hand (the side away from the ring finger)"
+      }
+     ],
+     "onto": [
+      "the band across the front of the wrist (flexor retinaculum)"
+     ]
+    }
+   ],
+   "crosses": [
+    "Little1.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5"
+  },
+  {
+   "muscle": "opponens digiti minimi of hand",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1482M"
+     ],
+     "from": [
+      {
+       "bone": "Left hamate",
+       "place": "hook"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left fifth metacarpal bone",
+       "place": "edge of the shaft on the side away from the ring finger"
+      }
+     ],
+     "onto": [
+      "the band across the front of the wrist (flexor retinaculum)"
+     ]
+    }
+   ],
+   "crosses": [],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "Crosses none of our joints: hamate and fifth metacarpal both follow Wrist.L. It is a small belly, not a sheet."
+  },
+  {
+   "muscle": "lumbricals of hand",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1510M"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left index finger",
+       "place": "back, through the hood, reached from the thumb side"
+      },
+      {
+       "bone": "Proximal phalanx of left middle finger",
+       "place": "back, through the hood, reached from the thumb side"
+      },
+      {
+       "bone": "Proximal phalanx of left ring finger",
+       "place": "back, through the hood, reached from the thumb side"
+      },
+      {
+       "bone": "Proximal phalanx of left little finger",
+       "place": "back, through the hood, reached from the thumb side"
+      }
+     ],
+     "onto": [
+      "the four tendons of the deep finger bender (flexor digitorum profundus) in the palm",
+      "the tendon hoods over the backs of the four fingers"
+     ]
+    }
+   ],
+   "crosses": [
+    "Index1.L",
+    "Middle1.L",
+    "Ring1.L",
+    "Little1.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "One file holds all four muscles. They start on tendons that slide, not on a bone; in crosses they are taken to start in the palm. The mesh runs on to the start of the middle phalanges, so the hood also passes Index2.L, Middle2.L, Ring2.L and Little2.L, which crosses leaves out."
+  },
+  {
+   "muscle": "dorsal interossei of hand",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1509M"
+     ],
+     "from": [
+      {
+       "bone": "Left first metacarpal bone",
+       "place": "shaft, side facing the second"
+      },
+      {
+       "bone": "Left second metacarpal bone",
+       "place": "shaft, both sides"
+      },
+      {
+       "bone": "Left third metacarpal bone",
+       "place": "shaft, both sides"
+      },
+      {
+       "bone": "Left fourth metacarpal bone",
+       "place": "shaft, both sides"
+      },
+      {
+       "bone": "Left fifth metacarpal bone",
+       "place": "shaft, side facing the fourth"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left index finger",
+       "place": "base, thumb side"
+      },
+      {
+       "bone": "Proximal phalanx of left middle finger",
+       "place": "base, both sides"
+      },
+      {
+       "bone": "Proximal phalanx of left ring finger",
+       "place": "base, little-finger side"
+      }
+     ],
+     "onto": [
+      "the tendon hoods over the backs of the index, middle and ring fingers"
+     ]
+    }
+   ],
+   "crosses": [
+    "Thumb1.L",
+    "Index1.L",
+    "Middle1.L",
+    "Ring1.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "One file holds all four muscles. Only the first one starts on the first metacarpal (and the second), so Thumb1.L matters for that one alone: 1 from metacarpals 1 and 2 to the index finger, 2 from 2 and 3 to the middle finger, 3 from 3 and 4 to the middle finger, 4 from 4 and 5 to the ring finger."
+  },
+  {
+   "muscle": "palmar interossei of hand",
+   "region": "forearm and hand",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1511M"
+     ],
+     "from": [
+      {
+       "bone": "Left second metacarpal bone",
+       "place": "shaft, side facing the third"
+      },
+      {
+       "bone": "Left fourth metacarpal bone",
+       "place": "shaft, side facing the third"
+      },
+      {
+       "bone": "Left fifth metacarpal bone",
+       "place": "shaft, side facing the fourth"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left index finger",
+       "place": "base, side facing the middle finger"
+      },
+      {
+       "bone": "Proximal phalanx of left ring finger",
+       "place": "base, side facing the middle finger"
+      },
+      {
+       "bone": "Proximal phalanx of left little finger",
+       "place": "base, side facing the ring finger"
+      }
+     ],
+     "onto": [
+      "the tendon hoods over the backs of the index, ring and little fingers"
+     ]
+    }
+   ],
+   "crosses": [
+    "Index1.L",
+    "Ring1.L",
+    "Little1.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.5",
+   "note": "One file holds all three muscles: each runs from one metacarpal (2, 4, 5) to the finger of the same ray."
+  },
+  {
+   "muscle": "psoas major",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1431M"
+     ],
+     "from": [
+      {
+       "bone": "Twelfth thoracic vertebra",
+       "place": "side of the body"
+      },
+      {
+       "bone": "First lumbar vertebra",
+       "place": "side of the body and the side spike (transverse process)"
+      },
+      {
+       "bone": "Second lumbar vertebra",
+       "place": "side of the body and the side spike (transverse process)"
+      },
+      {
+       "bone": "Third lumbar vertebra",
+       "place": "side of the body and the side spike (transverse process)"
+      },
+      {
+       "bone": "Fourth lumbar vertebra",
+       "place": "side of the body and the side spike (transverse process)"
+      },
+      {
+       "bone": "Fifth lumbar vertebra",
+       "place": "side of the body and the side spike (transverse process)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "small inner bump below the neck (lesser trochanter)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Chest",
+    "Spine",
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "iliacus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1422M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "hollow inner face of the wing (iliac fossa) and its upper rim"
+      },
+      {
+       "bone": "Sacrum",
+       "place": "outer part of the upper edge (ala)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "small inner bump below the neck (lesser trochanter), together with psoas major"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "gluteus maximus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1418M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "back part of the outer face of the wing"
+      },
+      {
+       "bone": "Sacrum",
+       "place": "back face and lower side edge, on to the tail bone"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "rough ridge on the back of the upper shaft (gluteal tuberosity)"
+      },
+      {
+       "bone": "Left tibia",
+       "place": "front of the outer knob at the top, by way of the band down the outer thigh"
+      }
+     ],
+     "onto": [
+      "the band down the outer thigh, which ends on the shin bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The tail bone has no entry of its own in the bone list. Most of the muscle ends on the band, the deep lower part on the thigh bone."
+  },
+  {
+   "muscle": "gluteus medius",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1419M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "outer face of the wing, below the upper rim"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "outer side of the big outer bump (greater trochanter)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "gluteus minimus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1420M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "outer face of the wing, lower and deeper than gluteus medius"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "front of the big outer bump (greater trochanter)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "tensor fasciae latae",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1438M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "front end of the upper rim and the front upper point (anterior superior iliac spine)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left tibia",
+       "place": "front of the outer knob at the top, by way of the band down the outer thigh"
+      }
+     ],
+     "onto": [
+      "the band down the outer thigh, which ends on the shin bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The mesh itself ends high on the thigh, where the band takes over."
+  },
+  {
+   "muscle": "piriformis",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1428M"
+     ],
+     "from": [
+      {
+       "bone": "Sacrum",
+       "place": "front face, towards the side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "top of the big outer bump (greater trochanter)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "obturator internus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1426M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "inner face around the big hole (obturator foramen)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "inner side of the big outer bump (greater trochanter)"
+      }
+     ],
+     "onto": [
+      "starts also on the sheet that closes the big hole of the hip bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "It turns sharply round the back edge of the hip bone, between its spine and the sitting bump, so it does not run straight from start to end."
+  },
+  {
+   "muscle": "obturator externus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1425M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "outer face around the big hole (obturator foramen), front and lower rim"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "small pit on the inner side of the big outer bump (trochanteric fossa)"
+      }
+     ],
+     "onto": [
+      "starts also on the sheet that closes the big hole of the hip bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "gemellus superior",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1417M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "spine on the back edge (ischial spine)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "inner side of the big outer bump (greater trochanter), with the tendon of obturator internus"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "gemellus inferior",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1416M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "top of the sitting bump (ischial tuberosity)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "inner side of the big outer bump (greater trochanter), with the tendon of obturator internus"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "quadratus femoris",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1432M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "outer edge of the sitting bump (ischial tuberosity)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "ridge on the back between the two bumps (intertrochanteric crest)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": true,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "pectineus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1427M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "upper edge of the pubic part (pectineal line)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "back of the upper shaft, from the small inner bump down to the long ridge (pectineal line)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "adductor longus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1402M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "front of the pubic part, near the middle joint"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "middle third of the long ridge on the back of the shaft (linea aspera)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "adductor brevis",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1401M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "front and lower branch of the pubic part"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "upper part of the long ridge on the back of the shaft (linea aspera)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "adductor magnus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1403M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "lower branch from the pubic part back to the sitting bump (ischial tuberosity)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "whole length of the long ridge on the back of the shaft (linea aspera), and the small bump above the inner knob at the knee (adductor tubercle)"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "adductor minimus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1404M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "lower branch of the pubic part"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left femur",
+       "place": "back of the upper shaft, inside the rough ridge of gluteus maximus and the top of the long ridge"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L"
+   ],
+   "broad": true,
+   "source": "own knowledge",
+   "note": "Books often count it as the upper part of adductor magnus. The source has it as a mesh of its own."
+  },
+  {
+   "muscle": "gracilis",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1421M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "lower branch of the pubic part, near the middle joint"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left tibia",
+       "place": "inner side of the upper shaft, just below the knee"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "sartorius",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1434M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "front upper point (anterior superior iliac spine)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left tibia",
+       "place": "inner side of the upper shaft, just below the knee"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "It winds round the front and inner side of the thigh. No point of the mesh comes within 4 mm of the shin bone, so its lower end stops a little short."
+  },
+  {
+   "muscle": "rectus femoris",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1433M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "front lower point (anterior inferior iliac spine) and the upper rim of the hip socket"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left patella",
+       "place": "upper edge and sides"
+      },
+      {
+       "bone": "Left tibia",
+       "place": "bump on the front below the knee (tibial tuberosity), by way of the band below the kneecap"
+      }
+     ],
+     "onto": [
+      "the band below the kneecap, which ends on the shin bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "The mesh runs on past the kneecap to the shin bone, so it holds its share of the band below the kneecap."
+  },
+  {
+   "muscle": "vastus lateralis",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1442M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "big outer bump, the line between the bumps in front, and the outer lip of the long ridge on the back (linea aspera)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left patella",
+       "place": "upper edge and sides"
+      },
+      {
+       "bone": "Left tibia",
+       "place": "bump on the front below the knee (tibial tuberosity), by way of the band below the kneecap"
+      }
+     ],
+     "onto": [
+      "the band below the kneecap, which ends on the shin bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "The mesh runs on past the kneecap to the shin bone, so it holds its share of the band below the kneecap."
+  },
+  {
+   "muscle": "vastus medialis",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1443M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "line between the bumps in front and the inner lip of the long ridge on the back (linea aspera)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left patella",
+       "place": "upper edge and sides"
+      },
+      {
+       "bone": "Left tibia",
+       "place": "bump on the front below the knee (tibial tuberosity), by way of the band below the kneecap"
+      }
+     ],
+     "onto": [
+      "the band below the kneecap, which ends on the shin bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "The mesh runs on past the kneecap to the shin bone, so it holds its share of the band below the kneecap."
+  },
+  {
+   "muscle": "vastus intermedius",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1441M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "front and outer side of the upper shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left patella",
+       "place": "upper edge and sides"
+      },
+      {
+       "bone": "Left tibia",
+       "place": "bump on the front below the knee (tibial tuberosity), by way of the band below the kneecap"
+      }
+     ],
+     "onto": [
+      "the band below the kneecap, which ends on the shin bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "The mesh runs on past the kneecap to the shin bone, so it holds its share of the band below the kneecap."
+  },
+  {
+   "muscle": "biceps femoris",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "long head",
+     "files": [
+      "FJ1395M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "back of the sitting bump (ischial tuberosity)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left fibula",
+       "place": "head, outer side"
+      }
+     ]
+    },
+    {
+     "name": "short head",
+     "files": [
+      "FJ1444M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "outer lip of the long ridge on the back of the shaft (linea aspera), down towards the knee"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left fibula",
+       "place": "head, outer side"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Only the long head crosses the hip. The short head crosses the knee alone."
+  },
+  {
+   "muscle": "semitendinosus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1436M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "back of the sitting bump (ischial tuberosity)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left tibia",
+       "place": "inner side of the upper shaft, just below the knee"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "semimembranosus",
+   "region": "hip and thigh",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1435M"
+     ],
+     "from": [
+      {
+       "bone": "Left hip bone",
+       "place": "upper outer part of the sitting bump (ischial tuberosity)"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left tibia",
+       "place": "back of the inner knob at the top"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Hip.L",
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "tibialis anterior",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1439M"
+     ],
+     "from": [
+      {
+       "bone": "Left tibia",
+       "place": "outer knob at the top and the upper outer side of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left medial cuneiform bone",
+       "place": "inner and under side"
+      },
+      {
+       "bone": "Left first metatarsal bone",
+       "place": "inner under side of the base"
+      }
+     ],
+     "onto": [
+      "starts also on the sheet between the shin bone and the calf bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "extensor hallucis longus",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1408M"
+     ],
+     "from": [
+      {
+       "bone": "Left fibula",
+       "place": "middle of the shaft, front inner side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Distal phalanx of left big toe",
+       "place": "top of the base"
+      }
+     ],
+     "onto": [
+      "starts also on the sheet between the shin bone and the calf bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L",
+    "BigToe1.L",
+    "BigToe2.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The mesh stops on the first bone of the big toe (proximal phalanx) and does not reach the last one, where the muscle ends in the body. As drawn it crosses only Ankle.L and BigToe1.L."
+  },
+  {
+   "muscle": "extensor digitorum longus",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1406M"
+     ],
+     "from": [
+      {
+       "bone": "Left tibia",
+       "place": "outer knob at the top"
+      },
+      {
+       "bone": "Left fibula",
+       "place": "upper part of the shaft, front side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Middle phalanx of left second toe",
+       "place": "top of the base"
+      },
+      {
+       "bone": "Middle phalanx of left third toe",
+       "place": "top of the base"
+      },
+      {
+       "bone": "Middle phalanx of left fourth toe",
+       "place": "top of the base"
+      },
+      {
+       "bone": "Middle phalanx of left little toe",
+       "place": "top of the base"
+      },
+      {
+       "bone": "Distal phalanx of left second toe",
+       "place": "top of the base"
+      },
+      {
+       "bone": "Distal phalanx of left third toe",
+       "place": "top of the base"
+      },
+      {
+       "bone": "Distal phalanx of left fourth toe",
+       "place": "top of the base"
+      },
+      {
+       "bone": "Distal phalanx of left little toe",
+       "place": "top of the base"
+      }
+     ],
+     "onto": [
+      "starts also on the sheet between the shin bone and the calf bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L",
+    "Toe21.L",
+    "Toe22.L",
+    "Toe23.L",
+    "Toe31.L",
+    "Toe32.L",
+    "Toe33.L",
+    "Toe41.L",
+    "Toe42.L",
+    "Toe43.L",
+    "Toe51.L",
+    "Toe52.L",
+    "Toe53.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "fibularis tertius",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1411M"
+     ],
+     "from": [
+      {
+       "bone": "Left fibula",
+       "place": "lower part of the shaft, front side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left fifth metatarsal bone",
+       "place": "top of the base"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "fibularis longus",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1410M"
+     ],
+     "from": [
+      {
+       "bone": "Left fibula",
+       "place": "head and upper outer side of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left first metatarsal bone",
+       "place": "under side of the base, outer part"
+      },
+      {
+       "bone": "Left medial cuneiform bone",
+       "place": "under side, outer part"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Its tendon goes behind the outer ankle and then across under the foot by way of the cuboid, so it does not run straight from start to end."
+  },
+  {
+   "muscle": "fibularis brevis",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1409M"
+     ],
+     "from": [
+      {
+       "bone": "Left fibula",
+       "place": "lower outer side of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left fifth metatarsal bone",
+       "place": "bump on the outer side of the base"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Its tendon turns round behind the outer ankle."
+  },
+  {
+   "muscle": "gastrocnemius",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "lateral head",
+     "files": [
+      "FJ1394M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "outer knob at the knee, back and outer side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left calcaneus",
+       "place": "back of the heel, by way of the heel tendon"
+      }
+     ],
+     "onto": [
+      "the heel tendon, which ends on the heel bone"
+     ]
+    },
+    {
+     "name": "medial head",
+     "files": [
+      "FJ1397M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "inner knob at the knee, back and just above it"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left calcaneus",
+       "place": "back of the heel, by way of the heel tendon"
+      }
+     ],
+     "onto": [
+      "the heel tendon, which ends on the heel bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Knee.L",
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "The meshes stop in the calf, where the heel tendon takes over."
+  },
+  {
+   "muscle": "soleus",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1437M"
+     ],
+     "from": [
+      {
+       "bone": "Left tibia",
+       "place": "back of the upper shaft"
+      },
+      {
+       "bone": "Left fibula",
+       "place": "back of the head and upper shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left calcaneus",
+       "place": "back of the heel, by way of the heel tendon"
+      }
+     ],
+     "onto": [
+      "the heel tendon, which ends on the heel bone",
+      "starts also on the sheet between the shin bone and the calf bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "The mesh stops above the heel, where the heel tendon takes over."
+  },
+  {
+   "muscle": "plantaris",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1429M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "back, just above the outer knob at the knee"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left calcaneus",
+       "place": "back of the heel, beside or in the heel tendon"
+      }
+     ],
+     "onto": [
+      "the heel tendon, which ends on the heel bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Knee.L",
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "OpenStax 11.6",
+   "note": "The mesh holds its own long thin tendon down to the heel bone. Its 32 cm3 look large for a muscle that is usually small (own knowledge)."
+  },
+  {
+   "muscle": "popliteus",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1430M"
+     ],
+     "from": [
+      {
+       "bone": "Left femur",
+       "place": "outer side of the outer knob at the knee"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Left tibia",
+       "place": "back of the upper shaft, towards the inner side"
+      }
+     ],
+     "onto": [
+      "starts also on the outer cartilage ring (lateral meniscus) of the knee"
+     ]
+    }
+   ],
+   "crosses": [
+    "Knee.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "tibialis posterior",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1440M"
+     ],
+     "from": [
+      {
+       "bone": "Left tibia",
+       "place": "back of the upper shaft, outer part"
+      },
+      {
+       "bone": "Left fibula",
+       "place": "upper shaft, inner back side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Navicular bone of left foot",
+       "place": "bump on the inner side"
+      },
+      {
+       "bone": "Left medial cuneiform bone",
+       "place": "under side"
+      },
+      {
+       "bone": "Left intermediate cuneiform bone",
+       "place": "under side"
+      },
+      {
+       "bone": "Left lateral cuneiform bone",
+       "place": "under side"
+      },
+      {
+       "bone": "Left cuboid bone",
+       "place": "under side"
+      },
+      {
+       "bone": "Left second metatarsal bone",
+       "place": "under side of the base"
+      },
+      {
+       "bone": "Left third metatarsal bone",
+       "place": "under side of the base"
+      },
+      {
+       "bone": "Left fourth metatarsal bone",
+       "place": "under side of the base"
+      }
+     ],
+     "onto": [
+      "starts also on the sheet between the shin bone and the calf bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "The main ends are the navicular and the medial cuneiform; the others are thin slips. Its tendon turns round behind the inner ankle."
+  },
+  {
+   "muscle": "flexor digitorum longus",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1414M"
+     ],
+     "from": [
+      {
+       "bone": "Left tibia",
+       "place": "back of the middle of the shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Distal phalanx of left second toe",
+       "place": "under side of the base"
+      },
+      {
+       "bone": "Distal phalanx of left third toe",
+       "place": "under side of the base"
+      },
+      {
+       "bone": "Distal phalanx of left fourth toe",
+       "place": "under side of the base"
+      },
+      {
+       "bone": "Distal phalanx of left little toe",
+       "place": "under side of the base"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L",
+    "Toe21.L",
+    "Toe22.L",
+    "Toe23.L",
+    "Toe31.L",
+    "Toe32.L",
+    "Toe33.L",
+    "Toe41.L",
+    "Toe42.L",
+    "Toe43.L",
+    "Toe51.L",
+    "Toe52.L",
+    "Toe53.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Its tendon turns round behind the inner ankle and splits into four under the foot."
+  },
+  {
+   "muscle": "flexor hallucis longus",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1415M"
+     ],
+     "from": [
+      {
+       "bone": "Left fibula",
+       "place": "back of the middle and lower shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Distal phalanx of left big toe",
+       "place": "under side of the base"
+      }
+     ],
+     "onto": [
+      "starts also on the sheet between the shin bone and the calf bone"
+     ]
+    }
+   ],
+   "crosses": [
+    "Ankle.L",
+    "BigToe1.L",
+    "BigToe2.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Its tendon turns round behind the ankle and under the inner shelf of the heel bone."
+  },
+  {
+   "muscle": "extensor hallucis brevis",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1407M"
+     ],
+     "from": [
+      {
+       "bone": "Left calcaneus",
+       "place": "top of the front part, outer side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left big toe",
+       "place": "top of the base"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "BigToe1.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Books often count it as the innermost part of extensor digitorum brevis, which the source does not have."
+  },
+  {
+   "muscle": "abductor hallucis",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1400M"
+     ],
+     "from": [
+      {
+       "bone": "Left calcaneus",
+       "place": "inner part of the bump under the heel"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left big toe",
+       "place": "inner side of the base"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "BigToe1.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "flexor hallucis brevis",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "lateral head",
+     "files": [
+      "FJ1393M"
+     ],
+     "from": [
+      {
+       "bone": "Left cuboid bone",
+       "place": "under side, inner part"
+      },
+      {
+       "bone": "Left lateral cuneiform bone",
+       "place": "under side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left big toe",
+       "place": "under side of the base, outer part"
+      }
+     ],
+     "onto": [
+      "the outer small bone under the ball of the big toe, which sits in its tendon"
+     ]
+    },
+    {
+     "name": "medial head",
+     "files": [
+      "FJ1396M"
+     ],
+     "from": [
+      {
+       "bone": "Left medial cuneiform bone",
+       "place": "under side"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left big toe",
+       "place": "under side of the base, inner part"
+      }
+     ],
+     "onto": [
+      "starts also on the tendon of tibialis posterior",
+      "the inner small bone under the ball of the big toe, which sits in its tendon"
+     ]
+    }
+   ],
+   "crosses": [
+    "BigToe1.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Both meshes lie along the medial cuneiform; no point of the lateral one is within 4 mm of the cuboid or the lateral cuneiform, where books let it start. The two small bones (FJ3266 inner, FJ3270 outer) share one name in the bone list, so they stand in `onto`."
+  },
+  {
+   "muscle": "adductor hallucis",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "oblique head",
+     "files": [
+      "FJ1398M"
+     ],
+     "from": [
+      {
+       "bone": "Left second metatarsal bone",
+       "place": "under side of the base"
+      },
+      {
+       "bone": "Left third metatarsal bone",
+       "place": "under side of the base"
+      },
+      {
+       "bone": "Left fourth metatarsal bone",
+       "place": "under side of the base"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left big toe",
+       "place": "outer side of the base"
+      }
+     ],
+     "onto": [
+      "starts also on the sheath of the fibularis longus tendon",
+      "the outer small bone under the ball of the big toe"
+     ]
+    },
+    {
+     "name": "transverse head",
+     "files": [
+      "FJ1445M"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left big toe",
+       "place": "outer side of the base"
+      }
+     ],
+     "onto": [
+      "starts on the bands under the balls of the third, fourth and fifth toes (at the heads of those metatarsals)",
+      "the outer small bone under the ball of the big toe"
+     ]
+    }
+   ],
+   "crosses": [
+    "BigToe1.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "flexor digitorum brevis",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1413M"
+     ],
+     "from": [
+      {
+       "bone": "Left calcaneus",
+       "place": "bump under the heel"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Middle phalanx of left second toe",
+       "place": "both sides of the shaft, under side"
+      },
+      {
+       "bone": "Middle phalanx of left third toe",
+       "place": "both sides of the shaft, under side"
+      },
+      {
+       "bone": "Middle phalanx of left fourth toe",
+       "place": "both sides of the shaft, under side"
+      },
+      {
+       "bone": "Middle phalanx of left little toe",
+       "place": "both sides of the shaft, under side"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Toe21.L",
+    "Toe22.L",
+    "Toe31.L",
+    "Toe32.L",
+    "Toe41.L",
+    "Toe42.L",
+    "Toe51.L",
+    "Toe52.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "flexor accessorius",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1412M"
+     ],
+     "from": [
+      {
+       "bone": "Left calcaneus",
+       "place": "inner and outer side of the under face"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Distal phalanx of left second toe",
+       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
+      },
+      {
+       "bone": "Distal phalanx of left third toe",
+       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
+      },
+      {
+       "bone": "Distal phalanx of left fourth toe",
+       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
+      },
+      {
+       "bone": "Distal phalanx of left little toe",
+       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
+      }
+     ],
+     "onto": [
+      "the tendon of flexor digitorum longus in the middle of the sole, which ends on the last bones of toes two to five"
+     ]
+    }
+   ],
+   "crosses": [
+    "Toe21.L",
+    "Toe22.L",
+    "Toe23.L",
+    "Toe31.L",
+    "Toe32.L",
+    "Toe33.L",
+    "Toe41.L",
+    "Toe42.L",
+    "Toe43.L",
+    "Toe51.L",
+    "Toe52.L",
+    "Toe53.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Also called quadratus plantae. The mesh ends in the sole on that tendon and reaches no toe; the toes change its length only through the tendon."
+  },
+  {
+   "muscle": "abductor digiti minimi of foot",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1390M"
+     ],
+     "from": [
+      {
+       "bone": "Left calcaneus",
+       "place": "bump under the heel, outer part"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left little toe",
+       "place": "outer side of the base"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Toe51.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "flexor digiti minimi brevis of foot",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "whole",
+     "files": [
+      "FJ1391M"
+     ],
+     "from": [
+      {
+       "bone": "Left fifth metatarsal bone",
+       "place": "under side of the base"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left little toe",
+       "place": "under and outer side of the base"
+      }
+     ],
+     "onto": [
+      "starts also on the sheath of the fibularis longus tendon"
+     ]
+    }
+   ],
+   "crosses": [
+    "Toe51.L"
+   ],
+   "broad": false,
+   "source": "own knowledge"
+  },
+  {
+   "muscle": "lumbricals of foot",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "first",
+     "files": [
+      "FJ1383M"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left second toe",
+       "place": "inner (big toe) side of the base, and the tendon sheet on its top"
+      }
+     ],
+     "onto": [
+      "starts on the tendon of flexor digitorum longus to the second toe"
+     ]
+    },
+    {
+     "name": "second",
+     "files": [
+      "FJ1385M"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left third toe",
+       "place": "inner (big toe) side of the base, and the tendon sheet on its top"
+      }
+     ],
+     "onto": [
+      "starts on the tendon of flexor digitorum longus between the slips to the second and third toe"
+     ]
+    },
+    {
+     "name": "third",
+     "files": [
+      "FJ1387M"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left fourth toe",
+       "place": "inner (big toe) side of the base, and the tendon sheet on its top"
+      }
+     ],
+     "onto": [
+      "starts on the tendon of flexor digitorum longus between the slips to the third and fourth toe"
+     ]
+    },
+    {
+     "name": "fourth",
+     "files": [
+      "FJ1389M"
+     ],
+     "from": [],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left little toe",
+       "place": "inner (big toe) side of the base, and the tendon sheet on its top"
+      }
+     ],
+     "onto": [
+      "starts on the tendon of flexor digitorum longus between the slips to the fourth and little toe"
+     ]
+    }
+   ],
+   "crosses": [
+    "Toe21.L",
+    "Toe31.L",
+    "Toe41.L",
+    "Toe51.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Four small muscles, one file each. Each crosses only the joint at the root of its own toe."
+  },
+  {
+   "muscle": "plantar interossei of foot",
+   "region": "lower leg and foot",
+   "side": "left",
+   "heads": [
+    {
+     "name": "first",
+     "files": [
+      "FJ1384M"
+     ],
+     "from": [
+      {
+       "bone": "Left third metatarsal bone",
+       "place": "inner (big toe) side of the base and shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left third toe",
+       "place": "inner (big toe) side of the base"
+      }
+     ]
+    },
+    {
+     "name": "second",
+     "files": [
+      "FJ1386M"
+     ],
+     "from": [
+      {
+       "bone": "Left fourth metatarsal bone",
+       "place": "inner (big toe) side of the base and shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left fourth toe",
+       "place": "inner (big toe) side of the base"
+      }
+     ]
+    },
+    {
+     "name": "third",
+     "files": [
+      "FJ1388M"
+     ],
+     "from": [
+      {
+       "bone": "Left fifth metatarsal bone",
+       "place": "inner (big toe) side of the base and shaft"
+      }
+     ],
+     "to": [
+      {
+       "bone": "Proximal phalanx of left little toe",
+       "place": "inner (big toe) side of the base"
+      }
+     ]
+    }
+   ],
+   "crosses": [
+    "Toe31.L",
+    "Toe41.L",
+    "Toe51.L"
+   ],
+   "broad": false,
+   "source": "own knowledge",
+   "note": "Three small muscles, one file each. Each crosses only the joint at the root of its own toe."
+  }
+ ],
+ "left_out": {
+  "deep, not needed for posing": [
+   "FJ1294",
+   "FJ1295",
+   "FJ1304",
+   "FJ1306",
+   "FJ1308",
+   "FJ1322",
+   "FJ1323",
+   "FJ1399M",
+   "FJ1449M",
+   "FJ1450M",
+   "FJ1522M",
+   "FJ1524M",
+   "FJ1525M",
+   "FJ1543M",
+   "FJ1547M",
+   "FJ1548M",
+   "FJ1551M",
+   "FJ2542",
+   "FJ2543",
+   "FJ2738",
+   "FJ2739",
+   "FJ2740",
+   "FJ2741",
+   "FJ2742",
+   "FJ2743",
+   "FJ2745",
+   "FJ2746",
+   "FJ2747",
+   "FJ2748",
+   "FJ2762",
+   "FJ2778",
+   "FJ2780",
+   "FJ2782",
+   "FJ2784",
+   "FJ2785",
+   "FJ2788",
+   "FJ2809",
+   "FJ1453M",
+   "FJ1457M",
+   "FJ1458M",
+   "FJ2544",
+   "FJ2545",
+   "FJ2546",
+   "FJ2774",
+   "FJ2781",
+   "FJ2783",
+   "FJ1462M",
+   "FJ1463M",
+   "FJ1549M",
+   "FJ1550M",
+   "FJ1552M",
+   "FJ1553M"
+  ]
+ }
+}

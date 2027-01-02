@@ -10,7 +10,7 @@
 //   that fixes its turn about its own length: the line through the same two joints of ours, or our X axis for an elbow or a knee.
 //   Any other bone has `points`. A bone that is not used has the one that stands for it instead, in `mirror_of` or `same_as`.
 import { readFileSync } from 'node:fs'
-import { report } from './lib/arm-reader.mjs'
+import { none, repeated, report } from './lib/arm-reader.mjs'
 import { readJson } from './lib/blender.mjs'
 import { MESHES, SOURCE } from './lib/bone-source.mjs'
 import { sideOf } from './lib/starts.mjs'
@@ -44,12 +44,7 @@ function placed({ name, side, follows, ends, across, points, mirror_of, same_as 
   return places.length > 0 && places.every(known) && !ends === !across
 }
 
-function none(title, wrong) {
-  report(wrong.length === 0, `${title}: ${wrong.length}${wrong.length ? ` (${wrong.join(', ')})` : ''}`)
-}
-
 const filesOf = some => some.map(({ file }) => file)
-const repeated = names => names.filter((name, i) => name !== undefined && names.indexOf(name) !== i)
 
 report(wanted.size > 0, `${wanted.size} bone meshes in the source, ${bones.length} entries`)
 none('concepts not in the source', Object.keys(parts).filter(concept => !rows.some(([id]) => id === concept)))

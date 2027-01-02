@@ -15,6 +15,14 @@ export function report(right, text) {
   console.log(`${right ? 'ok   ' : 'WRONG'} ${text}`)
 }
 
+/** Reports that a list of wrong things is empty, or names them. */
+export function none(title, wrong) {
+  report(wrong.length === 0, `${title}: ${wrong.length}${wrong.length ? ` (${wrong.join(', ')})` : ''}`)
+}
+
+/** The names that come more than once. */
+export const repeated = names => names.filter((name, i) => name !== undefined && names.indexOf(name) !== i)
+
 /** Compares every named place with the record and reports the largest error. */
 export function compare(title, places, record, pose) {
   const errors = Object.entries(record).map(([name, place]) =>
