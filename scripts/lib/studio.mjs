@@ -21,11 +21,14 @@ export function dragged(editor, change) {
   return answer
 }
 
-/** The skin of the open body as made: the largest piece of its surface, so without the eyeballs. Its points are where they are now. */
+/** The skin of the open body as made: the largest piece of its surface, so without the eyeballs and their points. Its points are where they are now. */
 export function skinOf(editor, corners) {
   const all = listed(corners)
-  const largest = pieces(all).reduce((most, piece) => (piece.length > most.length ? piece : most))
-  return { points: listed(editor.surface()).map(place => new Vector3(...place)), triangles: largest.map(i => all[i]) }
+  const largest = pieces(all).reduce((most, piece) => (piece.length > most.length ? piece : most)).map(i => all[i])
+  const places = listed(editor.surface())
+  const own = [...new Set(largest.flat())]
+  const numberOf = new Map(own.map((point, i) => [point, i]))
+  return { points: own.map(point => new Vector3(...places[point])), triangles: largest.map(three => three.map(point => numberOf.get(point))) }
 }
 
 export const surfaceFile = id => new Uint8Array(readFileSync(`web/public/bodies/${id}.bin`))
