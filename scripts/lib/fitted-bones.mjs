@@ -29,3 +29,9 @@ export function fitTo(source, editor, kind, worn) {
   const joints = Object.fromEntries(editor.bones.map(({ joint }, i) => [joint, places[i]]))
   return { joints, ...fitBones(source, { joints, skin: skinOf(editor, worn.corners) }) }
 }
+
+/** The fitted bones of a body as meshes, by their files. */
+export const meshesIn = ({ fitted, meshes }, { moves }) => new Map(fitted.map(({ file }) => {
+  const { points, triangles } = meshes.get(file)
+  return [file, { points: points.map(moves.get(file)), triangles }]
+}))
