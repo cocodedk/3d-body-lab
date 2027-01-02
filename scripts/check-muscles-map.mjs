@@ -5,7 +5,9 @@
 //   - `heads`: its parts. `files` are the meshes of the source, none for a muscle that is shaped by hand. `from` and `to` are the bones
 //     it starts and ends on, by their names in assets/bones-map.json, each with the `place` on that bone in words. `onto` is what it
 //     holds on to that is no bone, where there is such a thing.
-//   - `crosses`: the joints of ours whose bend changes its length.
+//   - `crosses`: the joints of ours it passes, so whose bend changes its length.
+//   - Where a mesh stops short of where the muscle ends in the body, the end of the mesh counts, in `from`, `to` and `crosses`, and
+//     `note` says so.
 //   - `broad`: it is a flat sheet, not a belly between two ends.
 // - `left_out`: the muscle meshes of the left side and the middle that are not used, by the reason.
 import { existsSync } from 'node:fs'
@@ -25,6 +27,7 @@ const meshes = [...used, ...unused]
 const titles = some => some.map(({ title }) => title)
 
 report(muscles.length > 0, `${muscles.length} muscles with ${heads.length} heads, ${used.length} meshes used and ${unused.length} left out`)
+none('muscles without a head', muscles.filter(({ heads: parts }) => !parts.length).map(({ muscle }) => muscle))
 none('muscles entered twice', repeated(muscles.map(({ muscle }) => muscle)))
 none('meshes entered twice', repeated(meshes))
 none('meshes the source does not have', meshes.filter(file => !existsSync(`${MESHES}/${file}.obj`)))

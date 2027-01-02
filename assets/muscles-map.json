@@ -4599,6 +4599,22 @@
       {
        "bone": "Proximal phalanx of left little finger",
        "place": "back, through the hood, reached from the thumb side"
+      },
+      {
+       "bone": "Middle phalanx of left index finger",
+       "place": "the back of its base, through the tendon hood"
+      },
+      {
+       "bone": "Middle phalanx of left middle finger",
+       "place": "the back of its base, through the tendon hood"
+      },
+      {
+       "bone": "Middle phalanx of left ring finger",
+       "place": "the back of its base, through the tendon hood"
+      },
+      {
+       "bone": "Middle phalanx of left little finger",
+       "place": "the back of its base, through the tendon hood"
       }
      ],
      "onto": [
@@ -4609,13 +4625,17 @@
    ],
    "crosses": [
     "Index1.L",
+    "Index2.L",
     "Middle1.L",
+    "Middle2.L",
     "Ring1.L",
-    "Little1.L"
+    "Ring2.L",
+    "Little1.L",
+    "Little2.L"
    ],
    "broad": false,
    "source": "OpenStax 11.5",
-   "note": "One file holds all four muscles. They start on tendons that slide, not on a bone; in crosses they are taken to start in the palm. The mesh runs on to the start of the middle phalanges, so the hood also passes Index2.L, Middle2.L, Ring2.L and Little2.L, which crosses leaves out."
+   "note": "One file holds all four muscles. They start on tendons that slide, not on a bone; in crosses they are taken to start in the palm. The mesh runs on to the start of the middle phalanges. In the body the tendon hood runs on to the distal phalanges; the mesh does not, so Index3.L, Middle3.L, Ring3.L and Little3.L are not crossed."
   },
   {
    "muscle": "dorsal interossei of hand",
@@ -5675,8 +5695,8 @@
      ],
      "to": [
       {
-       "bone": "Distal phalanx of left big toe",
-       "place": "top of the base"
+       "bone": "Proximal phalanx of left big toe",
+       "place": "the top of its base, where the mesh stops"
       }
      ],
      "onto": [
@@ -5686,12 +5706,11 @@
    ],
    "crosses": [
     "Ankle.L",
-    "BigToe1.L",
-    "BigToe2.L"
+    "BigToe1.L"
    ],
    "broad": false,
    "source": "own knowledge",
-   "note": "The mesh stops on the first bone of the big toe (proximal phalanx) and does not reach the last one, where the muscle ends in the body. As drawn it crosses only Ankle.L and BigToe1.L."
+   "note": "In the body the muscle ends on the last bone of the big toe. The mesh stops on the first one (proximal phalanx), so that is its end here and BigToe2.L is not crossed."
   },
   {
    "muscle": "extensor digitorum longus",
@@ -6431,46 +6450,16 @@
        "place": "inner and outer side of the under face"
       }
      ],
-     "to": [
-      {
-       "bone": "Distal phalanx of left second toe",
-       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
-      },
-      {
-       "bone": "Distal phalanx of left third toe",
-       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
-      },
-      {
-       "bone": "Distal phalanx of left fourth toe",
-       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
-      },
-      {
-       "bone": "Distal phalanx of left little toe",
-       "place": "under side of the base, by way of the tendon of flexor digitorum longus"
-      }
-     ],
+     "to": [],
      "onto": [
       "the tendon of flexor digitorum longus in the middle of the sole, which ends on the last bones of toes two to five"
      ]
     }
    ],
-   "crosses": [
-    "Toe21.L",
-    "Toe22.L",
-    "Toe23.L",
-    "Toe31.L",
-    "Toe32.L",
-    "Toe33.L",
-    "Toe41.L",
-    "Toe42.L",
-    "Toe43.L",
-    "Toe51.L",
-    "Toe52.L",
-    "Toe53.L"
-   ],
+   "crosses": [],
    "broad": false,
    "source": "own knowledge",
-   "note": "Also called quadratus plantae. The mesh ends in the sole on that tendon and reaches no toe; the toes change its length only through the tendon."
+   "note": "Also called quadratus plantae. The mesh ends in the sole on the tendon of the long toe bender and reaches no toe, so it crosses no joint of ours."
   },
   {
    "muscle": "abductor digiti minimi of foot",
