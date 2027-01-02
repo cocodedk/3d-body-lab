@@ -4,6 +4,8 @@ import { Quaternion, Vector3 } from 'three'
 /** The arm goes up so far alone. Above that the blade turns along by this share of the way. */
 const ALONE = Math.PI / 6
 const SHARE = 0.4
+/** An arm that goes less far out from the line up and down than this, as a share of its length, goes less far back too. */
+const LEVEL = 0.9
 const DOWN = new Vector3(0, -1, 0)
 /** The bones that go along. In assets/bones-map.json they follow the chest, by which they are fitted. */
 const [BLADE, COLLAR] = ['Left scapula', 'Left clavicle']
@@ -21,8 +23,8 @@ export function girdle({ rest: { shoulder, elbow, inner, outer, middle }, chest,
   return moved => {
     const trunk = moved(chest)
     const way = hanging.clone().applyQuaternion(trunk.turn.clone().invert().multiply(moved(upperArm).turn))
-    // An arm that goes straight back takes no blade along.
-    const ahead = 1 + Math.min(0, way.clone().setY(0).normalize().z)
+    // An arm that goes straight back takes no blade along. One that points up hardly goes back, however it is tipped.
+    const ahead = 1 + Math.min(0, way.z / Math.max(LEVEL, Math.hypot(way.x, way.z)))
     const turn = new Quaternion().setFromAxisAngle(axis, Math.max(0, way.angleTo(hanging) - ALONE) * SHARE * ahead)
     const toOuter = [outer, about(shoulder, turn)(outer)].map(end => end.clone().sub(inner).normalize())
     const within = (centre, own) => ({ turn: trunk.turn.clone().multiply(own), place: point => trunk.place(about(centre, own)(point)) })

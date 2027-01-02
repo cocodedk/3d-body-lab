@@ -91,6 +91,8 @@ test('the shoulder blade and the collarbone go along with a raised arm, but not 
   const Z = at(0, 0, 1)
   isAbout(turnOf(bent(Z, 20), blade), 0)
   isAbout(turnOf(bent(X, 70), blade), 0)
+  // Straight up, one degree to the back or to the front makes no jump.
+  isAbout(turnOf(bent(X, 179), blade), turnOf(bent(X, -179), blade), 2)
   const up = bent(Z, 130)
   isAbout(turnOf(up, blade), 40)
   isAbout(up(blade).place(shoulder).distanceTo(shoulder), 0)
