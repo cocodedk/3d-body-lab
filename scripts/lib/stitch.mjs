@@ -18,9 +18,9 @@ export function pieces(faces) {
   const around = Map.groupBy(faces.flatMap((face, i) => face.map(corner => [corner, i])), ([corner]) => corner)
   const left = new Set(faces.keys())
   const found = []
-  while (left.size) {
-    const piece = [left.values().next().value]
-    left.delete(piece[0])
+  for (const first of faces.keys()) {
+    if (!left.delete(first)) continue
+    const piece = [first]
     for (const i of piece) for (const corner of faces[i]) for (const [, next] of around.get(corner)) if (left.delete(next)) piece.push(next)
     found.push(piece)
   }

@@ -14,7 +14,7 @@ function bonesOf({ from, to, muscle }, fitted) {
 /** A mesh of a head with the bones `near` it and how each of its points follows them. It is the same for all bodies. */
 export function hang(head, mesh, { fitted, meshes }) {
   const { near, starts, ends } = bonesOf(head, fitted)
-  return { ...mesh, near, bound: bind(mesh.points, near.map(({ file }) => meshes.get(file)), starts, ends) }
+  return { ...mesh, near, bound: bind(mesh.points, near.map(({ file }) => meshes.get(file)), starts, ends, mesh.along) }
 }
 
 /** The head in a body at rest, for `muscle`. `moves` are those of its fitted bones, and `jointFor` gives the joint of a bone. */

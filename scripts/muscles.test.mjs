@@ -29,6 +29,8 @@ const follow = muscle({ ...BAR, along: bound.map(({ along }) => along), joints: 
 const frame = (place, axis, degrees) => [...place.toArray(), ...new Quaternion().setFromAxisAngle(axis, degrees * Math.PI / 180).toArray()]
 /** The pose with the lower bone turned by so many degrees about an axis, and taken along by `up`. */
 const pose = (degrees, axis, up = 0) => movedBy(REST, [frame(REST[0], axis, 0), frame(new Vector3(0, up, 0), axis, degrees)])
+/** A pose that takes both bones along together. */
+const together = () => ({ turn: new Quaternion().setFromAxisAngle(X, 1), place: point => point.clone().applyAxisAngle(X, 1).add(at(0, 1, 0)) })
 /** A pose no body can take: every place on the same level as all others of its joint. */
 const pressed = joint => ({ turn: new Quaternion(), place: point => point.clone().setY(joint ? 0 : 0.01) })
 const X = new Vector3(1, 0, 0)
@@ -71,6 +73,24 @@ test('a muscle is not wrung flat where its two ends turn far apart', () => {
     const { points } = follow(pose(degrees, axis))
     isAbout(volumeOf(points, BAR.triangles) / volumeOf(BAR.points, BAR.triangles), 1, SAME_VOLUME)
   }
+})
+
+test('a muscle with points at its ends alone goes along with its bones in one piece', () => {
+  const few = box([0.02, 0.3, 0.02], 0)
+  const hung = bind(few.points, BONES, [0], [1])
+  const { points, length } = muscle({ ...few, along: hung.map(({ along }) => along), joints: hung.map(({ pulls }) => pulls) })(together)
+  isAbout(length, 1)
+  few.points.forEach((point, i) => isAbout(points[i].distanceTo(together().place(point)), 0))
+})
+
+const isStart = ({ x, z }) => x * z > 0
+test('a muscle that starts and ends at the same place has no length to change', () => {
+  // Two opposite edges of the bar follow the one bone and two the other, so at rest both ends have the same middle. Then they part.
+  const crossed = muscle({ ...BAR, along: BAR.points.map(point => (isStart(point) ? 0 : 1)), joints: BAR.points.map(point => [[isStart(point) ? 0 : 1, 1]]) })
+  const { points, length, thick } = crossed(pose(0, X, 0.1))
+  assert.equal(length, 1)
+  assert.ok(thick > 0 && thick < 2, `${thick}`)
+  assert.ok(points.every(point => point.length() < 0.3))
 })
 
 test('a muscle pressed flat still has places', () => {

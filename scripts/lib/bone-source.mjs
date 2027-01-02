@@ -37,16 +37,22 @@ export function readBone(text, middle) {
   }
 }
 
-/** The mesh with as few triangles as it can have while its surface moves about `metres` at most. */
-function simpler({ points, triangles }, metres) {
+/** The mesh with as few triangles as it can have, but no fewer than `count`, while its surface moves about `metres` at most. */
+function simpler({ points, triangles }, metres, { count = 0, flags = [] } = {}) {
   const places = new Float32Array(points.flatMap(point => point.toArray()))
-  const [corners] = MeshoptSimplifier.simplify(new Uint32Array(triangles.flat()), places, CORNERS, 0, metres, ['ErrorAbsolute'])
+  const [corners] = MeshoptSimplifier.simplify(new Uint32Array(triangles.flat()), places, CORNERS, count * CORNERS, metres, ['ErrorAbsolute', ...flags])
   const kept = [...new Set(corners)].toSorted((a, b) => a - b)
   const numberOf = new Map(kept.map((point, i) => [point, i]))
   return {
     points: kept.map(point => points[point]),
     triangles: Array.from({ length: corners.length / CORNERS }, (_, i) => [...corners.subarray(i * CORNERS, (i + 1) * CORNERS)].map(point => numberOf.get(point))),
   }
+}
+
+/** All meshes, each with about so many triangles of its own, as even in size as they can be: what has to bend needs them also where it is flat. */
+export async function evenly(meshes, countOf) {
+  await MeshoptSimplifier.ready
+  return new Map([...meshes].map(([file, mesh]) => [file, simpler(mesh, Infinity, { count: countOf(mesh), flags: ['Regularize'] })]))
 }
 
 export const trianglesIn = (used, meshes) => used.reduce((sum, { from }) => sum + meshes.get(from).triangles.length, 0)
