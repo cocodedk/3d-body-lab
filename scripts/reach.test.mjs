@@ -54,6 +54,10 @@ test('a part of the bone can be left out', () => {
   assert.equal(share, 0)
 })
 
+test('a tip that counts is measured though the middle of its face is left out', () => {
+  isAbout(reachOf(...bone(0.045), ({ middle }) => middle.x > 0.051).reach, 0.005)
+})
+
 test('a place is inside or outside the closed skin', () => {
   assert.ok(inside(new Vector3(0.049, 0, 0), ...SKIN))
   assert.ok(!inside(new Vector3(0.051, 0, 0), ...SKIN))

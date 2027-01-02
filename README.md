@@ -76,3 +76,5 @@ One human-proportioned character per project, including individual digits: the n
 The code and documents are under [MITNC-1.0](LICENSE) (MIT + NO CLAUDE).
 
 The body's surface and its skin weights come from MakeHuman and are free for any use (CC0). See the [manifest](assets/body-source.json).
+
+The bones are made from BodyParts3D, © The Database Center for Life Science licensed under [CC Attribution 4.0 International](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html). Their shapes were changed: they have fewer triangles, and each bone was moved, resized and reshaped to fit inside each body. See the [manifest](assets/bones-source.json) and the [notice](web/public/bones-credit.txt) that goes with the file.

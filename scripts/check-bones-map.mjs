@@ -38,7 +38,7 @@ const onItsSide = ({ side, follows }) => !sideOf(follows) || follows.endsWith(EN
 /** Whether a bone says what it is fitted by, or which used bone stands for it. */
 function placed({ name, side, follows, ends, across, points, mirror_of, same_as }) {
   const other = byFile.get(mirror_of ?? same_as)
-  if (side === 'right') return other?.side === 'left' && other.name === mirrored(name) && other.follows === follows.replace(/\.R$/, ENDINGS.left)
+  if (side === 'right') return !same_as && other?.side === 'left' && other.name === mirrored(name) && other.follows === follows.replace(/\.R$/, ENDINGS.left)
   if (same_as) return other?.name === name && !other.same_as && other.follows === follows
   const places = points ?? [...(ends ?? []), ...(across ?? [])]
   return places.length > 0 && places.every(known) && !ends === !across

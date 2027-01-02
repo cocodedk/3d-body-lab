@@ -3,6 +3,8 @@ import { Triangle, Vector3 } from 'three'
 
 /** The reach is found this exactly: the real one is at most so much larger. */
 export const EXACT_METRES = 0.00005
+/** A piece that is left out is first cut up until it is this small, so that a part of it that counts is not left out with it. */
+const SMALL_METRES = 0.005
 
 /** Whether closed skin goes around a place: its triangles then fill the whole view from there. Written out, as it is asked millions of times. */
 export function inside({ x, y, z }, points, triangles) {
@@ -38,7 +40,7 @@ function quarters({ a, b, c }) {
  * Gives, for a bone in this skin, its `reach`: how far its surface gets from the skin at most, in metres. Inside counts as less than
  * nothing, so a bone that stays inside has its room there, with a minus. With it come the `place` on the bone where that is, the
  * place `on` the skin nearest to it, and the `share` of the bone's surface that is outside. `counts` can leave out parts of the surface, by
- * the `middle` and the `reach` of a small piece.
+ * the `middle` and the `reach` of a piece, which is then about 5 mm or smaller.
  */
 export function reachIn(points, triangles) {
   const all = triangles.map(corners => around(new Triangle(...corners.map(i => points[i]))))
@@ -70,16 +72,17 @@ export function reachIn(points, triangles) {
   }
 
   return (bone, corners, counts = () => true) => {
+    const counted = piece => (counts(piece) ? piece : piece.radius > SMALL_METRES ? cut(piece).flatMap(counted) : [])
     let pieces = []
     for (const three of corners) pieces.push(measured(around(new Triangle(...three.map(i => bone[i]))), pieces, all))
     const whole = area(pieces)
-    pieces = pieces.filter(counts)
+    pieces = pieces.flatMap(counted)
     const share = area(pieces.filter(({ reach }) => reach > 0)) / whole
     let most = { reach: -Infinity }
     while (pieces.length) {
       most = pieces.reduce((best, piece) => (piece.reach > best.reach ? piece : best), most)
       // No point of a piece gets farther than its middle does by more than its radius. Only what can still win is cut up.
-      pieces = pieces.filter(({ reach, radius }) => reach + radius > most.reach + EXACT_METRES).flatMap(cut).filter(piece => piece.reach <= most.reach || counts(piece))
+      pieces = pieces.filter(({ reach, radius }) => reach + radius > most.reach + EXACT_METRES).flatMap(cut).flatMap(piece => (piece.reach <= most.reach ? piece : counted(piece)))
     }
     return { reach: most.reach, place: most.middle, on: most.on, share }
   }
